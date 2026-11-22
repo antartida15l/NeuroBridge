@@ -9,7 +9,7 @@ export interface RegistroEjercicio {
   acerto: boolean;
   pistas: number;
 }
-export type TipoEvento = "aviso" | "ausente" | "malestar" | "pausa" | "pista" | "apoyo" | "concentracion";
+export type TipoEvento = "aviso" | "ausente" | "malestar" | "pausa" | "pista" | "apoyo" | "concentracion" | "frustracion" | "senal_baja" | "cansancio";
 export interface EventoSesion { t: number; tipo: TipoEvento }
 
 export interface ResumenEmociones {

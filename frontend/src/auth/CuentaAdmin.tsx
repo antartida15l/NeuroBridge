@@ -2,10 +2,13 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react
 import { useNavigate } from "react-router-dom";
 import { ApiError, api } from "../api/cliente";
 import { Barras, Porcentaje } from "../admin/Graficos";
+import PistasApoyo from "../admin/PistasApoyo";
 import { Icono, type NombreIcono } from "../marca/Iconos";
 import Logo from "../marca/Logo";
 import { fechaCorta, fechaHora, nombreHabilidad } from "../reportes/etiquetas";
 import { useAuth } from "./AuthContext";
+
+const ICONOS_TILE: NombreIcono[] = ["ninos", "usuario", "vivo", "historial", "estrella", "especialista"];
 
 // ---------- Tipos ----------
 interface Cuenta {
@@ -41,7 +44,7 @@ interface Ejercicio {
 interface Especialista { id: string; email: string; creado_en: string; activada: boolean; accesos_vigentes: number }
 interface Evento { id: number; admin_email: string; accion: string; objetivo: string; fecha: string }
 
-type Seccion = "resumen" | "cuentas" | "especialistas" | "ejercicios" | "estadisticas" | "actividad";
+type Seccion = "resumen" | "cuentas" | "especialistas" | "ejercicios" | "apoyo" | "estadisticas" | "actividad";
 const mensaje = (e: unknown) => (e instanceof ApiError || e instanceof Error ? e.message : "Error");
 const ROL: Record<Cuenta["rol"], string> = { padre: "Familia", especialista: "Especialista", admin: "Administración" };
 const PERMISO: Record<string, string> = { camara: "Cámara", investigacion: "Investigación", especialista: "Compartir con especialistas", asistente_ia: "Guía con IA", terminos: "Términos" };
@@ -74,8 +77,8 @@ function Resumen({ ir }: { ir: (s: Seccion) => void }) {
       </div>
       <div className="adm-tiles">
         {tiles.map(([titulo, valor, nota], i) => (
-          <div key={titulo} className="adm-tile anim" style={{ ["--i" as string]: i }}>
-            <span className="adm-tile-t">{titulo}</span>
+          <div key={titulo} className={`adm-tile anim adm-c${i % 6}`} style={{ ["--i" as string]: i }}>
+            <span className="adm-tile-t"><span className="adm-tile-ico" aria-hidden="true"><Icono nombre={ICONOS_TILE[i % ICONOS_TILE.length]} tam={16} /></span>{titulo}</span>
             <strong>{valor}</strong>
             <small>{nota}</small>
           </div>
@@ -542,6 +545,7 @@ const MENU: { id: Seccion; ico: NombreIcono; texto: string }[] = [
   { id: "cuentas", ico: "ninos", texto: "Cuentas" },
   { id: "especialistas", ico: "especialista", texto: "Especialistas" },
   { id: "ejercicios", ico: "libro", texto: "Ejercicios" },
+  { id: "apoyo", ico: "chispa", texto: "Pistas y apoyo" },
   { id: "estadisticas", ico: "reporte", texto: "Estadísticas" },
   { id: "actividad", ico: "historial", texto: "Actividad" },
 ];
@@ -563,8 +567,8 @@ export default function CuentaAdmin() {
           <span className="etiqueta info">Administración</span>
           <div className="cab-espacio" />
           <span className="cab-correo suave">{usuario?.email}</span>
-          <button className="boton secundario pequeno" onClick={async () => { await salir(); navegar("/entrar"); }}>
-            <Icono nombre="salir" tam={16} /> Salir
+          <button className="boton secundario pequeno cab-zona" aria-label="Salir" onClick={async () => { await salir(); navegar("/entrar"); }}>
+            <Icono nombre="salir" tam={16} /> <span className="cab-zona-txt">Salir</span>
           </button>
         </div>
       </header>
@@ -586,6 +590,7 @@ export default function CuentaAdmin() {
             {seccion === "cuentas" && <Cuentas />}
             {seccion === "especialistas" && <Especialistas />}
             {seccion === "ejercicios" && <Ejercicios />}
+            {seccion === "apoyo" && <PistasApoyo />}
             {seccion === "estadisticas" && <EstadisticasVista />}
             {seccion === "actividad" && <Actividad />}
           </section>

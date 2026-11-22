@@ -16,10 +16,12 @@ import { decidir } from "../supervision/decisiones";
 import { EmisorLatidos } from "../supervision/latido";
 import MiniJuego from "../supervision/MiniJuego";
 import { useTransmision } from "../supervision/webrtc";
-import { cargarPreferencias, PREF_INICIAL, SENSIBILIDAD } from "../avisos/preferencias";
+import { ajusteNino, cargarPreferencias, PARAMS_MONITOR, paramsPerfil, PREF_INICIAL, SENSIBILIDAD } from "../avisos/preferencias";
+import { combinarAtencion } from "../emociones/filtroSenales";
 import { ejemploParecido, MotorApoyo, type Ejemplo, type NivelApoyo } from "../apoyo/apoyo";
 import EjemploResuelto from "../apoyo/EjemploResuelto";
 import { construirResumen, type EventoSesion, type RegistroEjercicio } from "../emociones/resumen";
+import { FiltroSenales } from "../emociones/filtroSenales";
 import { BotonPadres, PanelSupervision, PedirPin } from "../supervision/SupervisionPadres";
 
 type Fase = "iniciando" | "jugando" | "pausa" | "cerrando" | "fin" | "error";
@@ -61,6 +63,8 @@ export default function PantallaSesion() {
   const [hablando, setHablando] = useState(false);
   const [ayuda, setAyuda] = useState<"leer" | "descanso" | null>(null);
   const [deFamilia, setDeFamilia] = useState<string | null>(null);
+  // «Aún no lee»: la familia pidió que se le lea todo en voz alta a este niño
+  const [leerNino, setLeerNino] = useState(false);
   // Fase D: apoyo que se adapta (pistas graduadas y ejemplo resuelto)
   const [nivelApoyo, setNivelApoyo] = useState<NivelApoyo>(0);
   const [pista, setPista] = useState<{ nivel: number; texto: string } | null>(null);
@@ -97,6 +101,8 @@ export default function PantallaSesion() {
     ejs: [] as RegistroEjercicio[],
     ejActual: { n: 0, inicio_s: 0, pistas: 0 },
     eventosExtra: [] as EventoSesion[],
+    // Detección mejorada: calibración personal, suavizado y señal combinada emoción + errores
+    filtro: new FiltroSenales(),
   }).current;
 
   const cambiarFase = (f: Fase) => {
@@ -225,11 +231,20 @@ export default function PantallaSesion() {
         if (lote.length === 0) throw new Error("Todavía no hay ejercicios para esta actividad.");
         // Solo en desarrollo: las pruebas pueden acelerar los tiempos del monitor
         const ajustesPrueba = import.meta.env.DEV ? ((window as unknown as { __nbParamsMonitor?: object }).__nbParamsMonitor ?? {}) : {};
-        S.monitor = new Monitor({ ...(s.ajustes.atencion ?? {}), ...ajustesPrueba });
+        const paramsBase = { ...(s.ajustes.atencion ?? {}), ...ajustesPrueba };
+        S.monitor = new Monitor(paramsBase);
         S.inicioMs = performance.now();
         S.ejActual = { n: 0, inicio_s: 0, pistas: 0 };
         void cargarPreferencias().then((p) => {
           S.prefs = p;
+          S.filtro.usarExpresion = p.usar_expresion !== false;
+          // Ajustes de ESTE niño: perfil de detección (estándar, TDAH, TEA) y lectura en voz alta
+          const an = ajusteNino(p, ninoId);
+          S.filtro.perfil = an.perfil;
+          setLeerNino(an.leer_en_voz);
+          // La sensibilidad y el perfil ajustan el Monitor (si aún no terminó de calibrar, se rehace)
+          const conSensibilidad = { ...paramsBase, ...PARAMS_MONITOR[p.sensibilidad] } as Record<string, number>;
+          if (S.monitor && !S.monitor.calibrado) S.monitor = new Monitor({ ...conSensibilidad, ...paramsPerfil(an.perfil, conSensibilidad), ...ajustesPrueba });
         });
         // Siempre avisa que sigue jugando y su avance; las lecturas de cámara solo existen si hay permiso
         S.emisor = new EmisorLatidos(s.id);
@@ -289,9 +304,35 @@ export default function PantallaSesion() {
       `${new Date().toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit", second: "2-digit" })} · ${texto}`,
     ]);
 
-  const onLectura = useCallback((l: LecturaVision) => {
+  const onLectura = useCallback((crudo: LecturaVision) => {
     if (S.fase !== "jugando" || !S.monitor) return;
     const t = segundos();
+    // La lectura de la cámara pasa primero por el filtro (calibración, suavizado, expresión estable)
+    const simple = { rostro: crudo.rostro, atencion: crudo.atencion, emocion: (crudo.emocion as string | null) ?? null, luz: (crudo as { luz?: number }).luz, probs: crudo.extra?.probs, ojos: crudo.ojos, bostezo: crudo.bostezo, mirada: crudo.mirada };
+    const f = S.filtro.procesar(simple, t);
+    const l = { ...crudo, ...f.registro } as LecturaVision;
+    for (const ev of f.eventos) {
+      S.eventosExtra.push({ t, tipo: ev });
+      if (ev === "senal_baja") anotar(S.filtro.motivoSenal === "luz" ? "Está muy oscuro: enciende una luz frente a su cara (no detrás)" : "Casi no se ve su cara: acerca la cámara o centra la pantalla");
+      if (ev === "cansancio") {
+        anotar(S.filtro.motivoCansancio === "ojos" ? "Párpados pesados varias veces: se le ofreció descansar"
+          : S.filtro.motivoCansancio === "bostezos" ? "Bostezó varias veces: se le ofreció descansar"
+          : "Su atención fue bajando durante la sesión: se le ofreció descansar");
+        if (S.prefs.pausas_sugeridas) {
+          setAyuda("descanso");
+          void avisar("Llevas un buen rato trabajando. ¿Quieres descansar un momento?");
+        }
+      }
+      if (ev === "frustracion") {
+        anotar("Parece frustrado/a: expresión negativa y varios errores seguidos");
+        if (S.prefs.apoyo_automatico && S.apoyo.nivel === 0) cambiarApoyo(1);
+        if (S.prefs.juego_malestar) {
+          setOfertaJuego(true);
+          void decir("Esto parece difícil. ¿Descansamos un momento?");
+          window.setTimeout(() => setOfertaJuego(false), 20000);
+        }
+      }
+    }
     const atencion = l.atencion === null ? null : Math.round(l.atencion * 1000) / 1000;
     if (S.lecturas.length < 1500) S.lecturas.push({ t, rostro: l.rostro, atencion, emocion: l.emocion });
     S.emisor?.lectura({ t, rostro: l.rostro, atencion, emocion: l.emocion });
@@ -311,11 +352,16 @@ export default function PantallaSesion() {
     }
 
     // Lo que decide el sistema: aviso con voz si se distrae, juego si parece decaído, pausa si persiste
-    const iv = S.monitor.procesar(t, atencion, l.emocion, l.rostro);
+    // Si está oscuro, la lectura no sirve para decidir: no es que se fue, es que no se ve
+    if (S.filtro.oscuro(simple)) return;
+    // El Monitor ya calibra y suaviza: recibe la lectura ORIGINAL (no la del filtro) para no retrasar los avisos
+    const emoDecide = f.confianza !== null && f.confianza < 0.45 ? null : f.emocionMonitor; // si el modelo duda, la cara no decide
+    // Atención para decidir = cabeza + mirada de los ojos (según el perfil del niño), sin suavizar: el Monitor suaviza
+    const iv = S.monitor.procesar(t, combinarAtencion(crudo.atencion, crudo, S.filtro.perfil), emoDecide, crudo.rostro);
     if (!iv) return;
     if (S.intervenciones.length < 100) S.intervenciones.push(iv);
     const d = decidir(iv, S.nAvisos++);
-    S.emisor?.alerta({ t: iv.t, motivo: iv.motivo, accion: d.accionPadres });
+    S.emisor?.alerta({ t: iv.t, motivo: iv.motivo, accionPadres: d.accionPadres });
     // Fase D: si se distrae seguido, el apoyo sube a «práctica guiada»
     if ((iv.motivo === "atencion_baja" || iv.motivo === "ausente") && S.prefs.apoyo_automatico) {
       const n = S.apoyo.distraccion(t);
@@ -486,6 +532,7 @@ export default function PantallaSesion() {
       });
       if (r.correcta || elecciones.length >= MAX_INTENTOS) {
         S.respuestas.push({ ejercicio_id: ej.id, elecciones, ms: leerYReiniciarReloj() });
+        S.filtro.respuesta(r.correcta && elecciones.length === 1, segundos());
         if (S.ejs.length < 25) {
           S.ejs.push({ n: S.indice, inicio_s: S.ejActual.inicio_s, fin_s: segundos(), intentos: elecciones.length, acerto: r.correcta, pistas: S.ejActual.pistas });
         }
@@ -509,6 +556,7 @@ export default function PantallaSesion() {
         avanzar();
       } else {
         setIntentos(elecciones);
+        S.filtro.respuesta(false, segundos());
         setRetro({ tipo: "reintento", texto: "Casi. Inténtalo otra vez" });
         // Práctica guiada: si falla, la pista llega sola (una vez por ejercicio)
         if (S.apoyo.nivel >= 1 && S.ejActual.pistas === 0 && S.prefs.apoyo_automatico) window.setTimeout(() => void pedirPista(), 900);
@@ -537,14 +585,14 @@ export default function PantallaSesion() {
 
   const idActual = ejercicios[indice]?.id;
   useEffect(() => {
-    if (fase !== "jugando" || !hayVozEs || !audio.leerAutomatico || !idActual) return;
+    if (fase !== "jugando" || !hayVozEs || !(audio.leerAutomatico || leerNino) || !idActual) return;
     const t = window.setTimeout(() => void hablar(textosDe(ejercicios[indice])), 450);
     return () => {
       window.clearTimeout(t);
       callarVoz();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [idActual, fase, hayVozEs, audio.leerAutomatico]);
+  }, [idActual, fase, hayVozEs, audio.leerAutomatico, leerNino]);
 
   // Si no responde en un rato, se le ofrece ayuda; si sigue sin responder, un descanso. No necesita cámara.
   useEffect(() => {
@@ -664,7 +712,7 @@ export default function PantallaSesion() {
       <section className="ss-centro">
         <div className="ss-pregunta" key={ej.id}>
           {hayVozEs && (
-            <button className={`ss-escuchar ${hablando ? "hablando" : ""}`} onClick={() => leerEjercicio(true)} data-testid="leer" aria-label="Escuchar la pregunta y las respuestas">
+            <button className={`ss-escuchar ${hablando ? "hablando" : ""} ${leerNino ? "grande" : ""}`} onClick={() => leerEjercicio(true)} data-testid="leer" aria-label="Escuchar la pregunta y las respuestas">
               <Icono nombre="audio" tam={28} />
             </button>
           )}

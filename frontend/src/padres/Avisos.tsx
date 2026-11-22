@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
-import { PREF_INICIAL, SENSIBILIDAD, usePreferenciasAvisos, type Motivo, type PreferenciasAvisos } from "../avisos/preferencias";
+import { api } from "../api/cliente";
+import type { Nino } from "../api/tipos";
+import { AJUSTE_NINO_INICIAL, PREF_INICIAL, SENSIBILIDAD, usePreferenciasAvisos, type AjusteNino, type Motivo, type PerfilDeteccion, type PreferenciasAvisos } from "../avisos/preferencias";
+import { avatarDe } from "../ninos/avatar";
 import { Icono, type NombreIcono } from "../marca/Iconos";
 
 const NINO: { k: keyof PreferenciasAvisos; ico: NombreIcono; t: string; d: string }[] = [
@@ -8,6 +11,7 @@ const NINO: { k: keyof PreferenciasAvisos; ico: NombreIcono; t: string; d: strin
   { k: "juego_malestar", ico: "corazon", t: "Ofrecerle un juego si parece decaído", d: "Un minijuego corto para cambiar de ánimo." },
   { k: "pausas_sugeridas", ico: "pausa", t: "Sugerirle pausas", d: "Si la distracción sigue después de los avisos." },
   { k: "apoyo_automatico", ico: "chispa", t: "Darle pistas cuando le cuesta", d: "Si falla seguido o se distrae, aparecen pistas y, si hace falta, un ejemplo resuelto." },
+  { k: "usar_expresion", ico: "corazon", t: "Usar la expresión de su cara para decidir", d: "Apágalo si su cara no suele mostrar cómo se siente (pasa a menudo en el autismo). Se seguirá registrando, pero solo decidirán la mirada y sus respuestas." },
 ];
 
 const PADRE: { m: Motivo; ico: NombreIcono; t: string }[] = [
@@ -19,9 +23,19 @@ const PADRE: { m: Motivo; ico: NombreIcono; t: string }[] = [
 
 const ORDEN: PreferenciasAvisos["sensibilidad"][] = ["tranquila", "equilibrada", "atenta"];
 
+const PERFILES: { k: PerfilDeteccion; t: string; d: string }[] = [
+  { k: "estandar", t: "Estándar", d: "Cuenta hacia dónde mira la cabeza y los ojos, y su expresión." },
+  { k: "tdah", t: "TDAH", d: "Se mueve y mira alrededor sin dejar de trabajar: la mirada pesa menos y espera un poco más antes de avisarle." },
+  { k: "tea", t: "TEA", d: "El contacto visual y la expresión pueden ser distintos sin que signifique distracción ni malestar: no deciden los avisos (se siguen registrando)." },
+];
+
 /** Fase B: la familia decide cómo y cuánto se le avisa al niño, y qué avisos le llegan a ella. */
 export default function Avisos() {
   const { pref, listo, guardar } = usePreferenciasAvisos();
+  const [ninos, setNinos] = useState<Nino[]>([]);
+  useEffect(() => {
+    api<Nino[]>("/ninos").then(setNinos, () => undefined);
+  }, []);
   const [borrador, setBorrador] = useState<PreferenciasAvisos>(pref);
   const [estado, setEstado] = useState<"" | "guardando" | "ok" | "error">("");
   useEffect(() => setBorrador(pref), [pref]);
@@ -41,6 +55,8 @@ export default function Avisos() {
     }
   }
   const cfg = SENSIBILIDAD[borrador.sensibilidad];
+  const ajuste = (id: string): AjusteNino => ({ ...AJUSTE_NINO_INICIAL, ...(borrador.ninos?.[id] ?? {}) });
+  const ponerNino = (id: string, cambio: Partial<AjusteNino>) => poner({ ninos: { ...(borrador.ninos ?? {}), [id]: { ...ajuste(id), ...cambio } } });
 
   return (
     <section data-testid="avisos">
@@ -49,6 +65,39 @@ export default function Avisos() {
         <p>Tú decides cómo acompaña NeuroBridge a tu hijo o hija cuando se distrae, y qué avisos te llegan a ti.</p>
       </div>
       {!listo && <p className="suave">Cargando tus ajustes…</p>}
+
+      {ninos.length > 0 && (
+        <>
+          <h3 className="av-titulo">Ajustes de cada niño</h3>
+          <p className="suave" style={{ marginTop: -6 }}>Si declaraste una condición en su perfil, elige aquí el mismo tipo. No es un diagnóstico: solo cambia cómo se interpreta su cámara.</p>
+          <div className="av-ninos">
+            {ninos.map((n) => {
+              const a = ajuste(n.id);
+              const av = avatarDe(n.id);
+              return (
+                <div key={n.id} className="av-nino" data-testid={`ajuste-${n.id}`}>
+                  <div className="av-nino-cab">
+                    <span className="perfil-avatar" style={{ background: av.fondo, width: 42, height: 42, borderRadius: 14 }} aria-hidden="true"><Icono nombre={av.ico} tam={22} /></span>
+                    <strong>{n.nombre}</strong>
+                  </div>
+                  <div className="segmento" role="radiogroup" aria-label={`Cómo leer la cámara de ${n.nombre}`} style={{ marginLeft: 0 }}>
+                    {PERFILES.map((p) => (
+                      <button key={p.k} type="button" role="radio" aria-checked={a.perfil === p.k} className={a.perfil === p.k ? "activo" : ""} onClick={() => ponerNino(n.id, { perfil: p.k })}>{p.t}</button>
+                    ))}
+                  </div>
+                  <p className="av-nino-txt">{PERFILES.find((p) => p.k === a.perfil)?.d}</p>
+                  <div className="av-fila av-fila-sola" onClick={() => ponerNino(n.id, { leer_en_voz: !a.leer_en_voz })}>
+                    <span className="av-ico" aria-hidden="true"><Icono nombre="audio" tam={18} /></span>
+                    <span className="av-txt" id={`leer-${n.id}`}><strong>Aún no lee: leerle todo en voz alta</strong><span>Lee sola cada pregunta, sus respuestas y las pistas, y le dice qué actividades puede elegir.</span></span>
+                    <button type="button" role="switch" aria-checked={a.leer_en_voz} aria-labelledby={`leer-${n.id}`} className="interruptor"
+                      onClick={(e) => { e.stopPropagation(); ponerNino(n.id, { leer_en_voz: !a.leer_en_voz }); }} data-testid={`leer-voz-${n.id}`} />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </>
+      )}
 
       <h3 className="av-titulo">¿Qué tan seguido le hablamos?</h3>
       <div className="av-sensibilidad" role="radiogroup" aria-label="Sensibilidad de los avisos">

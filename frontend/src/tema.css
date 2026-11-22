@@ -1158,3 +1158,41 @@ button.actividad:active { transform: scale(0.98); }
 .ej-modal h2 { text-wrap: balance; }
 .em-barras li { grid-template-columns: minmax(90px, 1.2fr) 2fr 44px; }
 .em-et { white-space: normal; overflow: visible; line-height: 1.25; }
+
+/* ---------- Especialista: emociones por sesión ---------- */
+.ee-lista { display: grid; gap: 8px; }
+.ee-item { border: 1px solid var(--borde); border-radius: 16px; background: #fff; overflow: hidden; }
+.ee-item.abierta { border-color: var(--primario); box-shadow: var(--anillo); }
+.ee-fila { width: 100%; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 14px; border: 0; background: none; font: 600 0.92rem var(--fuente); color: var(--tinta); cursor: pointer; text-align: left; min-height: 48px; }
+.ee-fila:hover { background: #fafbfe; }
+.ee-fecha { min-width: 150px; color: var(--suave); }
+.ee-dur { margin-left: auto; color: var(--tenue); font-variant-numeric: tabular-nums; }
+.ee-detalle { padding: 4px 14px 16px; border-top: 1px solid var(--linea); }
+
+/* ---------- Admin: pistas de cada ejercicio ---------- */
+.pa-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 10px; }
+.pa-item { background: #fff; border: 1px solid var(--borde); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.pa-cab { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; width: 100%; font-size: 0.85rem; }
+.pa-cab code { font-weight: 700; }
+.pa-usos { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; color: var(--violeta); font-weight: 700; }
+.pa-enunciado { margin: 0; font-weight: 700; font-size: 1.02rem; }
+.pa-pista { margin: 0; display: flex; gap: 6px; align-items: flex-start; font-size: 0.88rem; color: var(--suave); line-height: 1.4; }
+.pa-pista .icono { flex: none; margin-top: 2px; }
+.pa-pista.escrita { color: #0b6b35; }
+@media (max-width: 560px) {
+  .segmento { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .segmento button { white-space: nowrap; flex: none; }
+  .lista-filas .fila-item { flex-wrap: wrap; }
+  .lista-filas .fila-item code { white-space: nowrap; }
+}
+
+/* ---------- Avisos: ajustes de cada niño ---------- */
+.av-ninos { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+.av-nino { background: #fff; border: 1px solid var(--borde); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.av-nino-cab { display: flex; align-items: center; gap: 10px; font-size: 1.05rem; }
+.av-nino-txt { margin: 0; font-size: 0.85rem; color: var(--suave); line-height: 1.45; min-height: 2.9em; }
+.av-fila-sola { border: 1px solid var(--borde); border-radius: 14px; padding: 12px; }
+.ss-escuchar.grande { width: 78px; height: 78px; animation: escuchar-llama 2.4s ease-in-out infinite; }
+@keyframes escuchar-llama { 50% { box-shadow: 0 0 0 10px rgba(47, 91, 234, 0.15), var(--sombra-m); } }
+@media (max-width: 560px) { .av-ninos { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .ss-escuchar.grande { animation: none; } }

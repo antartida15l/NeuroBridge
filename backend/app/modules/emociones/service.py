@@ -70,6 +70,32 @@ def agregado(db: Session, padre_id: str, nino_id: str, dias: int) -> dict:
     ).first()
     if ok is None:
         raise NoEncontrado()
+    return agregado_de(db, nino_id, dias)
+
+
+def lista_sesiones(db: Session, nino_id: str, dias: int) -> list[dict]:
+    filas = db.execute(
+        text("""SELECT sesion_id::text, creado_en, resumen FROM emociones_sesion
+                WHERE nino_id = CAST(:n AS uuid) AND creado_en > now() - make_interval(days => :d)
+                ORDER BY creado_en DESC LIMIT 60"""),
+        {"n": nino_id, "d": dias},
+    ).mappings().all()
+    return [{"sesion_id": f["sesion_id"], "creado_en": f["creado_en"], "habilidad": f["resumen"].get("habilidad", ""),
+             "duracion_s": f["resumen"].get("duracion_s", 0), "atencion_media": f["resumen"].get("atencion_media"),
+             "apoyo_max": f["resumen"].get("apoyo_max", 0)} for f in filas]
+
+
+def detalle_de(db: Session, sesion_id: str) -> tuple[str, dict]:
+    f = db.execute(
+        text("SELECT nino_id::text AS nino_id, resumen, creado_en FROM emociones_sesion WHERE sesion_id = CAST(:s AS uuid)"),
+        {"s": sesion_id},
+    ).mappings().first()
+    if f is None:
+        raise NoEncontrado()
+    return f["nino_id"], {**f["resumen"], "creado_en": f["creado_en"]}
+
+
+def agregado_de(db: Session, nino_id: str, dias: int) -> dict:
     filas = db.execute(
         text("""SELECT resumen FROM emociones_sesion
                 WHERE nino_id = CAST(:n AS uuid) AND creado_en > now() - make_interval(days => :d)

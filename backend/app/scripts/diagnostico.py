@@ -24,7 +24,7 @@ def base_de_datos() -> None:
     try:
         with SessionLocal() as db:
             ver = db.execute(text("SELECT version_num FROM alembic_version")).scalar()
-            print(f"{OK} conectada · migración {ver}" + ("" if ver == "0010" else "   ← debería ser 0010: corre  alembic upgrade head"))
+            print(f"{OK} conectada · migración {ver}" + ("" if ver == "0011" else "   ← debería ser 0011: corre  alembic upgrade head"))
             demo = db.execute(text("SELECT count(*) FROM usuarios WHERE email LIKE 'demo.%@example.com'")).scalar()
             print(f"{OK if demo else AVISO} cuentas demo: {demo}" + ("" if demo else "   ← corre  python -m app.scripts.cargar_demo"))
     except Exception as e:  # noqa: BLE001

@@ -29,7 +29,7 @@ class EjercicioEmo(BaseModel):
 class Evento(BaseModel):
     model_config = ConfigDict(extra="forbid")
     t: int = Field(ge=0, le=7200)
-    tipo: Literal["aviso", "ausente", "malestar", "pausa", "pista", "apoyo", "concentracion"]
+    tipo: Literal["aviso", "ausente", "malestar", "pausa", "pista", "apoyo", "concentracion", "frustracion", "senal_baja", "cansancio"]
 
 
 class ResumenIn(BaseModel):
@@ -87,3 +87,12 @@ class AgregadoOut(BaseModel):
     pistas: int
     ejercicios_con_pista: int
     sesiones_apoyo_explicito: int
+
+
+class SesionLista(BaseModel):
+    sesion_id: str
+    creado_en: datetime
+    habilidad: str
+    duracion_s: int
+    atencion_media: float | None
+    apoyo_max: int

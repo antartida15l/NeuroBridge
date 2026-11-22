@@ -27,6 +27,8 @@ from app.modules.video_vivo.router import router as video_vivo_router
 from app.modules.preferencias.router import router as preferencias_router
 from app.modules.emociones.router import router as emociones_router
 from app.modules.apoyo.router import router as apoyo_router
+from app.modules.emociones.especialista import router as emociones_especialista_router
+from app.modules.admin_apoyo.router import router as admin_apoyo_router
 
 app = FastAPI(title="NeuroBridge API")
 app.add_middleware(
@@ -59,6 +61,8 @@ app.include_router(video_vivo_router)
 app.include_router(preferencias_router)
 app.include_router(emociones_router)
 app.include_router(apoyo_router)
+app.include_router(emociones_especialista_router)
+app.include_router(admin_apoyo_router)
 
 @app.get("/salud")
 def salud(db: Session = Depends(get_db)):

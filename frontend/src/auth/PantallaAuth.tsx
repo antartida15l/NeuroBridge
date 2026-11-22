@@ -9,6 +9,12 @@ import BotonGoogle from "./BotonGoogle";
 type Vista = "entrar" | "registro" | "verificar" | "olvide" | "restablecer";
 
 const ESPERA_REENVIO_S = 60;
+// Limpia el aviso que dejaba oculto el botón de Google en versiones anteriores
+try {
+  sessionStorage.removeItem("nb-google-no-disponible");
+} catch {
+  /* sin almacenamiento */
+}
 
 /** Contraseña con botón para mostrarla u ocultarla (útil en celular). */
 function CampoClave({ id, etiqueta, valor, cambiar, nueva, minimo }: { id: string; etiqueta: string; valor: string; cambiar: (v: string) => void; nueva?: boolean; minimo?: number }) {
@@ -178,6 +184,11 @@ export default function PantallaAuth() {
       try {
         await auth.entrarConGoogle(credential, acepta);
       } catch (err) {
+        // El servidor no tiene configurado Google (error 501): el botón sigue visible, solo se explica
+        if (err instanceof ApiError && (err.status === 501 || err.status === 503)) {
+          setError("El ingreso con Google no está disponible ahora. Entra con tu correo y contraseña.");
+          return;
+        }
         if (err instanceof ApiError && err.codigo === "terminos_requeridos") {
           setVista("registro");
           setError("Para crear tu cuenta con Google, acepta los términos de abajo y vuelve a pulsar el botón de Google.");

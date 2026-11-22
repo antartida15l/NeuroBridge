@@ -4,7 +4,7 @@ import { aTensor, TAM_ENTRADA } from "./emociones";
 
 let landmarkerP: Promise<FaceLandmarker> | null = null;
 
-/** Detector de rostro + pose de la cabeza (MediaPipe). Intenta GPU y cae a CPU si no está disponible. */
+/** Detector de rostro + pose de la cabeza + gestos de la cara (MediaPipe). Intenta GPU y cae a CPU si no está disponible. */
 export function cargarLandmarker(): Promise<FaceLandmarker> {
   if (!landmarkerP) {
     landmarkerP = crear().catch((e) => {
@@ -22,6 +22,8 @@ async function crear(): Promise<FaceLandmarker> {
     runningMode: "VIDEO" as const,
     numFaces: 1,
     outputFacialTransformationMatrixes: true,
+    // Gestos de la cara (párpados, boca, dirección de los ojos): números de 0 a 1, nunca imágenes
+    outputFaceBlendshapes: true,
   });
   try {
     return await FaceLandmarker.createFromOptions(fileset, opciones("GPU"));
@@ -30,11 +32,41 @@ async function crear(): Promise<FaceLandmarker> {
   }
 }
 
+/**
+ * Señales de la cara, de 0 a 1:
+ *  - ojosCerrados: promedio de los dos párpados (1 = cerrados).
+ *  - bostezo: boca muy abierta (jawOpen).
+ *  - miradaFuera: cuánto se desvían los ojos hacia un lado o hacia arriba (mirar un poco hacia abajo es
+ *    normal frente a una pantalla, por eso cuenta menos).
+ */
+export interface SenalesCara {
+  ojosCerrados: number;
+  bostezo: number;
+  miradaFuera: number;
+}
+
 export type Deteccion =
   | { rostro: false }
-  | { rostro: true; caja: { x: number; y: number; lado: number }; matriz: number[] };
+  | { rostro: true; caja: { x: number; y: number; lado: number }; matriz: number[]; senales?: SenalesCara };
 
 let ultimaMarca = 0;
+
+function senalesDe(categorias: { categoryName: string; score: number }[] | undefined): SenalesCara | undefined {
+  if (!categorias || categorias.length === 0) return undefined;
+  const v: Record<string, number> = {};
+  for (const c of categorias) v[c.categoryName] = c.score;
+  const g = (k: string) => v[k] ?? 0;
+  // Mirada horizontal: ojo izquierdo hacia afuera + ojo derecho hacia adentro = mira a un lado (y al revés)
+  const lado = Math.max((g("eyeLookOutLeft") + g("eyeLookInRight")) / 2, (g("eyeLookInLeft") + g("eyeLookOutRight")) / 2);
+  const arriba = (g("eyeLookUpLeft") + g("eyeLookUpRight")) / 2;
+  const abajo = (g("eyeLookDownLeft") + g("eyeLookDownRight")) / 2;
+  const r = (x: number) => Math.round(Math.min(1, Math.max(0, x)) * 1000) / 1000;
+  return {
+    ojosCerrados: r((g("eyeBlinkLeft") + g("eyeBlinkRight")) / 2),
+    bostezo: r(g("jawOpen")),
+    miradaFuera: r(Math.max(lado, arriba, abajo * 0.5)),
+  };
+}
 
 export function detectar(lm: FaceLandmarker, video: HTMLVideoElement): Deteccion {
   const ancho = video.videoWidth;
@@ -60,7 +92,12 @@ export function detectar(lm: FaceLandmarker, video: HTMLVideoElement): Deteccion
   const lado = Math.max((maxX - minX) * ancho, (maxY - minY) * alto) * 1.15; // pequeño margen alrededor
   const cx = ((minX + maxX) / 2) * ancho;
   const cy = ((minY + maxY) / 2) * alto;
-  return { rostro: true, caja: { x: cx - lado / 2, y: cy - lado / 2, lado }, matriz: Array.from(matriz) };
+  return {
+    rostro: true,
+    caja: { x: cx - lado / 2, y: cy - lado / 2, lado },
+    matriz: Array.from(matriz),
+    senales: senalesDe(r.faceBlendshapes?.[0]?.categories),
+  };
 }
 
 let lienzo: HTMLCanvasElement | null = null;

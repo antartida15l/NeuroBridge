@@ -9,16 +9,16 @@ import { mmss, pct } from "./util";
 const APOYO = ["Normal", "Con pistas", "Con ejemplo resuelto"];
 
 /** Fase C: cómo estuvo en una sesión, minuto a minuto y ejercicio por ejercicio. */
-export default function DetalleSesion({ sesionId }: { sesionId: string }) {
+export default function DetalleSesion({ sesionId, base = "/emociones", zona = true }: { sesionId: string; base?: string; zona?: boolean }) {
   const [r, setR] = useState<ResumenEmociones | null>(null);
   const [estado, setEstado] = useState<"cargando" | "ok" | "nada">("cargando");
   useEffect(() => {
     setEstado("cargando");
-    api<ResumenEmociones>(`/emociones/sesiones/${sesionId}`, { zona: true }).then(
+    api<ResumenEmociones>(`${base}/sesiones/${sesionId}`, { zona }).then(
       (x) => { setR(x); setEstado("ok"); },
       (e) => setEstado(e instanceof ApiError && e.status === 404 ? "nada" : "nada"),
     );
-  }, [sesionId]);
+  }, [sesionId, base, zona]);
 
   if (estado === "cargando") return <p className="suave">Cargando…</p>;
   if (!r) return <p className="suave">Esta sesión es anterior al registro de emociones por ejercicio.</p>;

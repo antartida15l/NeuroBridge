@@ -11,7 +11,11 @@
         "be",
         "pa"
       ],
-      "correcta": 2
+      "correcta": 2,
+      "pistas": [
+        "Di «pato» muy despacio. Escucha el primer golpe de voz.",
+        "Aplaude mientras la dices: lo que suena en la PRIMERA palmada es la respuesta."
+      ]
     }
   },
   {
@@ -26,7 +30,11 @@
         "ta",
         "so"
       ],
-      "correcta": 1
+      "correcta": 1,
+      "pistas": [
+        "Di «taza» muy despacio. Escucha el primer golpe de voz.",
+        "Aplaude mientras la dices: lo que suena en la PRIMERA palmada es la respuesta."
+      ]
     }
   },
   {
@@ -41,7 +49,11 @@
         "to",
         "lu"
       ],
-      "correcta": 2
+      "correcta": 2,
+      "pistas": [
+        "Di «luna» muy despacio. Escucha el primer golpe de voz.",
+        "Aplaude mientras la dices: lo que suena en la PRIMERA palmada es la respuesta."
+      ]
     }
   },
   {
@@ -56,7 +68,11 @@
         "ta",
         "fo"
       ],
-      "correcta": 0
+      "correcta": 0,
+      "pistas": [
+        "Di «casa» muy despacio. Escucha el primer golpe de voz.",
+        "Aplaude mientras la dices: lo que suena en la PRIMERA palmada es la respuesta."
+      ]
     }
   },
   {
@@ -71,7 +87,11 @@
         "to",
         "ta"
       ],
-      "correcta": 0
+      "correcta": 0,
+      "pistas": [
+        "Di «lima» muy despacio. Escucha el primer golpe de voz.",
+        "Aplaude mientras la dices: lo que suena en la PRIMERA palmada es la respuesta."
+      ]
     }
   },
   {
@@ -86,7 +106,11 @@
         "no",
         "do"
       ],
-      "correcta": 0
+      "correcta": 0,
+      "pistas": [
+        "Di «nube» muy despacio. Escucha el primer golpe de voz.",
+        "Aplaude mientras la dices: lo que suena en la PRIMERA palmada es la respuesta."
+      ]
     }
   },
   {
@@ -101,7 +125,11 @@
         "ma",
         "bo"
       ],
-      "correcta": 1
+      "correcta": 1,
+      "pistas": [
+        "Di «mano» muy despacio. Escucha el primer golpe de voz.",
+        "Aplaude mientras la dices: lo que suena en la PRIMERA palmada es la respuesta."
+      ]
     }
   },
   {
@@ -116,7 +144,11 @@
         "mo",
         "va"
       ],
-      "correcta": 2
+      "correcta": 2,
+      "pistas": [
+        "Di «vaca» muy despacio. Escucha el primer golpe de voz.",
+        "Aplaude mientras la dices: lo que suena en la PRIMERA palmada es la respuesta."
+      ]
     }
   },
   {
@@ -131,7 +163,11 @@
         "ra",
         "do"
       ],
-      "correcta": 1
+      "correcta": 1,
+      "pistas": [
+        "Di «rana» muy despacio. Escucha el primer golpe de voz.",
+        "Aplaude mientras la dices: lo que suena en la PRIMERA palmada es la respuesta."
+      ]
     }
   },
   {
@@ -146,7 +182,11 @@
         "co",
         "do"
       ],
-      "correcta": 0
+      "correcta": 0,
+      "pistas": [
+        "Di «ropa» muy despacio. Escucha el primer golpe de voz.",
+        "Aplaude mientras la dices: lo que suena en la PRIMERA palmada es la respuesta."
+      ]
     }
   },
   {
@@ -161,7 +201,11 @@
         "to",
         "li"
       ],
-      "correcta": 0
+      "correcta": 0,
+      "pistas": [
+        "Di «mono» muy despacio. Escucha el primer golpe de voz.",
+        "Aplaude mientras la dices: lo que suena en la PRIMERA palmada es la respuesta."
+      ]
     }
   },
   {
@@ -176,7 +220,11 @@
         "do",
         "ra"
       ],
-      "correcta": 0
+      "correcta": 0,
+      "pistas": [
+        "Di «gato» muy despacio. Escucha el primer golpe de voz.",
+        "Aplaude mientras la dices: lo que suena en la PRIMERA palmada es la respuesta."
+      ]
     }
   },
   {
@@ -191,7 +239,11 @@
         "nu",
         "co"
       ],
-      "correcta": 0
+      "correcta": 0,
+      "pistas": [
+        "Di «foca» muy despacio. Escucha el primer golpe de voz.",
+        "Aplaude mientras la dices: lo que suena en la PRIMERA palmada es la respuesta."
+      ]
     }
   },
   {
@@ -206,7 +258,11 @@
         "fo",
         "pe"
       ],
-      "correcta": 2
+      "correcta": 2,
+      "pistas": [
+        "Di «pelo» muy despacio. Escucha el primer golpe de voz.",
+        "Aplaude mientras la dices: lo que suena en la PRIMERA palmada es la respuesta."
+      ]
     }
   },
   {
@@ -221,7 +277,11 @@
         "va",
         "mo"
       ],
-      "correcta": 0
+      "correcta": 0,
+      "pistas": [
+        "Di «copa» muy despacio. Escucha el primer golpe de voz.",
+        "Aplaude mientras la dices: lo que suena en la PRIMERA palmada es la respuesta."
+      ]
     }
   },
   {
@@ -236,7 +296,11 @@
         "ca",
         "co"
       ],
-      "correcta": 1
+      "correcta": 1,
+      "pistas": [
+        "Di «vaca» muy despacio. Escucha el último golpe de voz.",
+        "Aplaude mientras la dices: lo que suena en la ÚLTIMA palmada es la respuesta."
+      ]
     }
   },
   {
@@ -251,7 +315,11 @@
         "be",
         "ca"
       ],
-      "correcta": 1
+      "correcta": 1,
+      "pistas": [
+        "Di «nube» muy despacio. Escucha el último golpe de voz.",
+        "Aplaude mientras la dices: lo que suena en la ÚLTIMA palmada es la respuesta."
+      ]
     }
   },
   {
@@ -266,7 +334,11 @@
         "co",
         "ma"
       ],
-      "correcta": 2
+      "correcta": 2,
+      "pistas": [
+        "Di «lima» muy despacio. Escucha el último golpe de voz.",
+        "Aplaude mientras la dices: lo que suena en la ÚLTIMA palmada es la respuesta."
+      ]
     }
   },
   {
@@ -281,7 +353,11 @@
         "mo",
         "na"
       ],
-      "correcta": 2
+      "correcta": 2,
+      "pistas": [
+        "Di «rana» muy despacio. Escucha el último golpe de voz.",
+        "Aplaude mientras la dices: lo que suena en la ÚLTIMA palmada es la respuesta."
+      ]
     }
   },
   {
@@ -296,7 +372,11 @@
         "sa",
         "be"
       ],
-      "correcta": 1
+      "correcta": 1,
+      "pistas": [
+        "Di «casa» muy despacio. Escucha el último golpe de voz.",
+        "Aplaude mientras la dices: lo que suena en la ÚLTIMA palmada es la respuesta."
+      ]
     }
   },
   {
@@ -311,7 +391,11 @@
         "mo",
         "co"
       ],
-      "correcta": 0
+      "correcta": 0,
+      "pistas": [
+        "Di «dedo» muy despacio. Escucha el último golpe de voz.",
+        "Aplaude mientras la dices: lo que suena en la ÚLTIMA palmada es la respuesta."
+      ]
     }
   },
   {
@@ -326,7 +410,11 @@
         "pa",
         "ra"
       ],
-      "correcta": 1
+      "correcta": 1,
+      "pistas": [
+        "Di «sopa» muy despacio. Escucha el último golpe de voz.",
+        "Aplaude mientras la dices: lo que suena en la ÚLTIMA palmada es la respuesta."
+      ]
     }
   },
   {
@@ -341,7 +429,11 @@
         "na",
         "mo"
       ],
-      "correcta": 1
+      "correcta": 1,
+      "pistas": [
+        "Di «luna» muy despacio. Escucha el último golpe de voz.",
+        "Aplaude mientras la dices: lo que suena en la ÚLTIMA palmada es la respuesta."
+      ]
     }
   },
   {
@@ -356,7 +448,11 @@
         "lo",
         "ma"
       ],
-      "correcta": 0
+      "correcta": 0,
+      "pistas": [
+        "Di «copa» muy despacio. Escucha el último golpe de voz.",
+        "Aplaude mientras la dices: lo que suena en la ÚLTIMA palmada es la respuesta."
+      ]
     }
   },
   {
@@ -371,7 +467,11 @@
         "ta",
         "sa"
       ],
-      "correcta": 1
+      "correcta": 1,
+      "pistas": [
+        "Di «bota» muy despacio. Escucha el último golpe de voz.",
+        "Aplaude mientras la dices: lo que suena en la ÚLTIMA palmada es la respuesta."
+      ]
     }
   },
   {
@@ -386,7 +486,11 @@
         "za",
         "ga"
       ],
-      "correcta": 1
+      "correcta": 1,
+      "pistas": [
+        "Di «taza» muy despacio. Escucha el último golpe de voz.",
+        "Aplaude mientras la dices: lo que suena en la ÚLTIMA palmada es la respuesta."
+      ]
     }
   },
   {
@@ -401,7 +505,11 @@
         "ra",
         "no"
       ],
-      "correcta": 2
+      "correcta": 2,
+      "pistas": [
+        "Di «mano» muy despacio. Escucha el último golpe de voz.",
+        "Aplaude mientras la dices: lo que suena en la ÚLTIMA palmada es la respuesta."
+      ]
     }
   },
   {
@@ -416,7 +524,11 @@
         "to",
         "va"
       ],
-      "correcta": 1
+      "correcta": 1,
+      "pistas": [
+        "Di «pato» muy despacio. Escucha el último golpe de voz.",
+        "Aplaude mientras la dices: lo que suena en la ÚLTIMA palmada es la respuesta."
+      ]
     }
   },
   {
@@ -431,7 +543,11 @@
         "sa",
         "mo"
       ],
-      "correcta": 1
+      "correcta": 1,
+      "pistas": [
+        "Di «mesa» muy despacio. Escucha el último golpe de voz.",
+        "Aplaude mientras la dices: lo que suena en la ÚLTIMA palmada es la respuesta."
+      ]
     }
   },
   {
@@ -446,7 +562,11 @@
         "po",
         "ca"
       ],
-      "correcta": 1
+      "correcta": 1,
+      "pistas": [
+        "Di «sapo» muy despacio. Escucha el último golpe de voz.",
+        "Aplaude mientras la dices: lo que suena en la ÚLTIMA palmada es la respuesta."
+      ]
     }
   },
   {
@@ -461,7 +581,11 @@
         "1",
         "4"
       ],
-      "correcta": 0
+      "correcta": 0,
+      "pistas": [
+        "Di «árbol» despacio y aplaude con cada golpe de voz.",
+        "Levanta un dedo por cada aplauso y cuenta tus dedos."
+      ]
     }
   },
   {
@@ -476,7 +600,11 @@
         "3",
         "4"
       ],
-      "correcta": 1
+      "correcta": 1,
+      "pistas": [
+        "Di «camisa» despacio y aplaude con cada golpe de voz.",
+        "Levanta un dedo por cada aplauso y cuenta tus dedos."
+      ]
     }
   },
   {
@@ -491,7 +619,11 @@
         "4",
         "2"
       ],
-      "correcta": 1
+      "correcta": 1,
+      "pistas": [
+        "Di «cocodrilo» despacio y aplaude con cada golpe de voz.",
+        "Levanta un dedo por cada aplauso y cuenta tus dedos."
+      ]
     }
   },
   {
@@ -506,7 +638,11 @@
         "3",
         "2"
       ],
-      "correcta": 1
+      "correcta": 1,
+      "pistas": [
+        "Di «ventana» despacio y aplaude con cada golpe de voz.",
+        "Levanta un dedo por cada aplauso y cuenta tus dedos."
+      ]
     }
   },
   {
@@ -521,7 +657,11 @@
         "2",
         "3"
       ],
-      "correcta": 2
+      "correcta": 2,
+      "pistas": [
+        "Di «pelota» despacio y aplaude con cada golpe de voz.",
+        "Levanta un dedo por cada aplauso y cuenta tus dedos."
+      ]
     }
   },
   {
@@ -536,7 +676,11 @@
         "2",
         "4"
       ],
-      "correcta": 2
+      "correcta": 2,
+      "pistas": [
+        "Di «teléfono» despacio y aplaude con cada golpe de voz.",
+        "Levanta un dedo por cada aplauso y cuenta tus dedos."
+      ]
     }
   },
   {
@@ -551,7 +695,11 @@
         "3",
         "1"
       ],
-      "correcta": 0
+      "correcta": 0,
+      "pistas": [
+        "Di «elefante» despacio y aplaude con cada golpe de voz.",
+        "Levanta un dedo por cada aplauso y cuenta tus dedos."
+      ]
     }
   },
   {
@@ -566,7 +714,11 @@
         "1",
         "2"
       ],
-      "correcta": 1
+      "correcta": 1,
+      "pistas": [
+        "Di «pan» despacio y aplaude con cada golpe de voz.",
+        "Levanta un dedo por cada aplauso y cuenta tus dedos."
+      ]
     }
   },
   {
@@ -581,7 +733,11 @@
         "3",
         "1"
       ],
-      "correcta": 0
+      "correcta": 0,
+      "pistas": [
+        "Di «casa» despacio y aplaude con cada golpe de voz.",
+        "Levanta un dedo por cada aplauso y cuenta tus dedos."
+      ]
     }
   },
   {
@@ -596,7 +752,11 @@
         "2",
         "1"
       ],
-      "correcta": 1
+      "correcta": 1,
+      "pistas": [
+        "Di «gato» despacio y aplaude con cada golpe de voz.",
+        "Levanta un dedo por cada aplauso y cuenta tus dedos."
+      ]
     }
   },
   {
@@ -611,7 +771,11 @@
         "2",
         "4"
       ],
-      "correcta": 0
+      "correcta": 0,
+      "pistas": [
+        "Di «luz» despacio y aplaude con cada golpe de voz.",
+        "Levanta un dedo por cada aplauso y cuenta tus dedos."
+      ]
     }
   },
   {
@@ -626,7 +790,11 @@
         "1",
         "4"
       ],
-      "correcta": 2
+      "correcta": 2,
+      "pistas": [
+        "Di «mariposa» despacio y aplaude con cada golpe de voz.",
+        "Levanta un dedo por cada aplauso y cuenta tus dedos."
+      ]
     }
   },
   {
@@ -641,7 +809,11 @@
         "1",
         "3"
       ],
-      "correcta": 2
+      "correcta": 2,
+      "pistas": [
+        "Di «escuela» despacio y aplaude con cada golpe de voz.",
+        "Levanta un dedo por cada aplauso y cuenta tus dedos."
+      ]
     }
   },
   {
@@ -656,7 +828,11 @@
         "2",
         "3"
       ],
-      "correcta": 0
+      "correcta": 0,
+      "pistas": [
+        "Di «sol» despacio y aplaude con cada golpe de voz.",
+        "Levanta un dedo por cada aplauso y cuenta tus dedos."
+      ]
     }
   },
   {
@@ -671,7 +847,11 @@
         "3",
         "4"
       ],
-      "correcta": 0
+      "correcta": 0,
+      "pistas": [
+        "Di «flor» despacio y aplaude con cada golpe de voz.",
+        "Levanta un dedo por cada aplauso y cuenta tus dedos."
+      ]
     }
   }
 ]

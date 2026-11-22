@@ -12,6 +12,9 @@ const EVENTO: Record<EventoSesion["tipo"], { ico: NombreIcono; t: string }> = {
   pista: { ico: "chispa", t: "Pidió o recibió una pista" },
   apoyo: { ico: "capas", t: "Cambió el nivel de apoyo" },
   concentracion: { ico: "estrella", t: "Estrella de concentración" },
+  frustracion: { ico: "info", t: "Posible frustración (expresión + errores)" },
+  senal_baja: { ico: "camara", t: "Casi no se veía su cara" },
+  cansancio: { ico: "respirar", t: "Parecía cansado/a: se le ofreció descansar" },
 };
 
 const ALTO = 170, M = { i: 40, d: 12, a: 22, b: 26 }, RIEL = 30;

@@ -3,13 +3,14 @@ import { useNavigate } from "react-router-dom";
 import { api } from "../api/cliente";
 import type { NinoCompartido, Reporte } from "../api/tipos";
 import { useAuth } from "../auth/AuthContext";
+import { avatarDe } from "../ninos/avatar";
 import { Icono } from "../marca/Iconos";
 import Logo from "../marca/Logo";
 import { fechaCorta } from "../reportes/etiquetas";
 import VistaReporte from "../reportes/VistaReporte";
 import Conversacion, { type AccesoChat } from "../comunicacion/Conversacion";
+import EmocionesEspecialista from "../emociones/EmocionesEspecialista";
 
-const COLORES = ["#2f5bea", "#12b5a6", "#ff9a2e", "#7c5cfa", "#f0607a"];
 const diasRestantes = (iso: string) => Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 86_400_000));
 
 /** Portal de solo lectura para especialistas: ven únicamente lo que cada familia les compartió, y por cuánto tiempo. */
@@ -23,7 +24,7 @@ export default function PortalEspecialista() {
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [chats, setChats] = useState<AccesoChat[]>([]);
-  const [vista, setVista] = useState<"reporte" | "conversacion">("reporte");
+  const [vista, setVista] = useState<"reporte" | "emociones" | "conversacion">("reporte");
 
   useEffect(() => {
     api<NinoCompartido[]>("/especialista/ninos").then(
@@ -61,8 +62,8 @@ export default function PortalEspecialista() {
           <span className="etiqueta pendiente">Especialista</span>
           <div className="cab-espacio" />
           <span className="cab-correo suave">{usuario?.email}</span>
-          <button className="boton secundario pequeno" onClick={async () => { await salir(); navegar("/entrar"); }}>
-            <Icono nombre="salir" tam={16} /> Salir
+          <button className="boton secundario pequeno cab-zona" aria-label="Salir" onClick={async () => { await salir(); navegar("/entrar"); }}>
+            <Icono nombre="salir" tam={16} /> <span className="cab-zona-txt">Salir</span>
           </button>
         </div>
       </header>
@@ -84,7 +85,7 @@ export default function PortalEspecialista() {
                 const quedan = diasRestantes(n.expira_en);
                 return (
                   <button key={n.nino_id} className="esp-nino" aria-pressed={n.nino_id === ninoId} onClick={() => { setNinoId(n.nino_id); setVista("reporte"); }}>
-                    <span className="avatar-g" style={{ background: COLORES[i % COLORES.length], width: 40, height: 40, fontSize: "1rem" }}>{n.nombre.slice(0, 1).toUpperCase()}</span>
+                    <span className="avatar-g" aria-hidden="true" style={{ background: avatarDe(n.nino_id).fondo, width: 40, height: 40 }}><Icono nombre={avatarDe(n.nino_id).ico} tam={20} /></span>
                     <span className="esp-nino-texto">
                       <strong>{n.nombre} {pendientes(chats.find((c) => c.nino_id === n.nino_id && c.estado === "vigente")) > 0 && <span className="insignia">{pendientes(chats.find((c) => c.nino_id === n.nino_id && c.estado === "vigente"))}</span>}</strong>
                       <small>{n.alcance === "completo" ? "Reporte completo" : "Resumen"} · {quedan === 0 ? "vence hoy" : `quedan ${quedan} días`}</small>
@@ -109,7 +110,7 @@ export default function PortalEspecialista() {
               <div className="esp-elegir">
                 <Icono nombre="reporte" tam={34} />
                 <h2>Elige un niño</h2>
-                <p className="suave">Selecciona a la izquierda de quién quieres ver el reporte.</p>
+                <p className="suave">Toca el nombre de un niño para ver su reporte.</p>
               </div>
             )}
             {elegido && (
@@ -124,11 +125,12 @@ export default function PortalEspecialista() {
                   <div className="fila" style={{ gap: 8 }}>
                     <div className="segmento" role="tablist" style={{ marginLeft: 0 }}>
                       <button role="tab" aria-checked={vista === "reporte"} className="si" onClick={() => setVista("reporte")}><Icono nombre="reporte" tam={15} /> Reporte</button>
+                      <button role="tab" aria-checked={vista === "emociones"} className="si" onClick={() => setVista("emociones")} data-testid="tab-emociones"><Icono nombre="corazon" tam={15} /> Emociones</button>
                       <button role="tab" aria-checked={vista === "conversacion"} className="si" onClick={() => setVista("conversacion")} disabled={!chat}>
                         <Icono nombre="ayuda" tam={15} /> Conversación{pendientes(chat) > 0 && <span className="insignia">{pendientes(chat)}</span>}
                       </button>
                     </div>
-                    {vista === "reporte" && <div className="segmento" role="tablist" style={{ marginLeft: 0 }}>
+                    {vista !== "conversacion" && <div className="segmento" role="tablist" style={{ marginLeft: 0 }}>
                       {[[7, "7 días"], [30, "30 días"], [90, "90 días"]].map(([v, t]) => (
                         <button key={v} role="tab" aria-checked={dias === v} className="si" onClick={() => setDias(Number(v))}>{t}</button>
                       ))}
@@ -136,7 +138,7 @@ export default function PortalEspecialista() {
                     {vista === "reporte" && <button className="boton secundario pequeno" onClick={() => window.print()}><Icono nombre="documento" tam={15} /> Imprimir</button>}
                   </div>
                 </div>
-                {vista === "conversacion" && chat ? <Conversacion acceso={chat} rol="especialista" /> : (
+                {vista === "emociones" ? <EmocionesEspecialista ninoId={elegido.nino_id} alcance={elegido.alcance} dias={dias} /> : vista === "conversacion" && chat ? <Conversacion acceso={chat} rol="especialista" /> : (
                   <>
                     {cargando && <p className="suave">Cargando el reporte…</p>}
                     {reporte && <div className="anim"><VistaReporte r={reporte} /></div>}

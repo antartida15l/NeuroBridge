@@ -5,7 +5,6 @@ Nivel 2: además quita una opción incorrecta (solo si quedan al menos 2 opcione
 El nivel 3 (un ejemplo resuelto PARECIDO, nunca el mismo) se arma en el navegador.
 """
 import hashlib
-import re
 from typing import Literal
 from uuid import UUID
 
@@ -15,6 +14,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.db import get_db
+from app.modules.apoyo.pistas_auto import pistas_para
 from app.modules.zona import padre
 
 router = APIRouter(prefix="/apoyo", tags=["apoyo"])
@@ -31,20 +31,9 @@ class PistaOut(BaseModel):
     descartar: list[int]
 
 
-_OP = re.compile(r"(\d+)\s*([+\-−])\s*(\d+)")
-
-
 def estrategia(habilidad: str, enunciado: str) -> str:
-    m = _OP.search(enunciado or "")
-    if habilidad.endswith("suma") and m:
-        return f"Empieza en {m.group(1)} y cuenta {m.group(3)} más hacia adelante. Puedes usar tus dedos."
-    if habilidad.endswith("resta") and m:
-        return f"Empieza en {m.group(1)} y cuenta {m.group(3)} hacia atrás. Lo que queda es la respuesta."
-    if "silaba" in habilidad:
-        return "Di la palabra despacio, separando cada golpe de voz, y aplaude en cada uno."
-    if "lectura" in habilidad or "comprension" in habilidad:
-        return "Vuelve a leer la frase con calma y busca la palabra más importante."
-    return "Lee la pregunta otra vez, despacio. Piensa qué te pide antes de elegir."
+    """Pista 1 calculada para ESTE ejercicio a partir de su enunciado (la usa también el panel de admin)."""
+    return pistas_para(habilidad, enunciado)[0]
 
 
 @router.post("/sesiones/{sesion_id}/ejercicios/{ejercicio_id}/pista", response_model=PistaOut)
@@ -55,7 +44,10 @@ def pista(sesion_id: UUID, ejercicio_id: UUID, datos: PistaIn, u: dict = Depends
         {"s": str(sesion_id), "p": u["id"]},
     ).first()
     ej = db.execute(
-        text("SELECT habilidad, contenido FROM ejercicios WHERE id = CAST(:e AS uuid)"), {"e": str(ejercicio_id)}
+        text("""SELECT e.habilidad, e.contenido, p.pista1, p.pista2
+                FROM ejercicios e LEFT JOIN pistas_ejercicio p ON p.ejercicio_id = e.id
+                WHERE e.id = CAST(:e AS uuid)"""),
+        {"e": str(ejercicio_id)},
     ).mappings().first()
     if abierta is None or ej is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No encontrado")
@@ -73,7 +65,12 @@ def pista(sesion_id: UUID, ejercicio_id: UUID, datos: PistaIn, u: dict = Depends
         {"s": str(sesion_id), "e": str(ejercicio_id), "n": datos.nivel},
     )
     db.commit()
-    texto = estrategia(ej["habilidad"] or "", c.get("enunciado", ""))
+    # Prioridad: 1) pista escrita por el equipo en el panel  2) pista del banco (contenido.pistas)
+    #            3) pista calculada para ESTE ejercicio (sirve para los ejercicios ya cargados sin pistas)
+    banco = [p for p in (c.get("pistas") or []) if isinstance(p, str) and p.strip()]
+    auto1, auto2 = pistas_para(ej["habilidad"] or "", c.get("enunciado", ""))
+    texto = ej["pista1"] or (banco[0] if banco else None) or auto1
     if datos.nivel == 2:
-        texto = ("Quité una respuesta que no es. " if descartar else "") + texto
+        segunda = ej["pista2"] or (banco[1] if len(banco) > 1 and not ej["pista1"] else None) or (auto2 if not ej["pista1"] else texto)
+        texto = ("Quité una respuesta que no es. " if descartar else "") + segunda
     return {"nivel": datos.nivel, "texto": texto, "descartar": descartar}

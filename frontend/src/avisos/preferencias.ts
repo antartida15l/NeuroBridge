@@ -2,6 +2,9 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "../api/cliente";
 
 export type Motivo = "atencion_baja" | "ausente" | "malestar" | "concentracion";
+export type PerfilDeteccion = "estandar" | "tdah" | "tea";
+/** Ajustes de CADA niño: cómo se interpreta su cámara y si se le lee todo en voz alta. */
+export interface AjusteNino { perfil: PerfilDeteccion; leer_en_voz: boolean }
 export interface PreferenciasAvisos {
   sensibilidad: "tranquila" | "equilibrada" | "atenta";
   voz_distraccion: boolean;
@@ -9,7 +12,9 @@ export interface PreferenciasAvisos {
   juego_malestar: boolean;
   pausas_sugeridas: boolean;
   apoyo_automatico: boolean;
+  usar_expresion: boolean;
   avisar_padre: Motivo[];
+  ninos: Record<string, AjusteNino>;
 }
 
 export const PREF_INICIAL: PreferenciasAvisos = {
@@ -19,14 +24,40 @@ export const PREF_INICIAL: PreferenciasAvisos = {
   juego_malestar: true,
   pausas_sugeridas: true,
   apoyo_automatico: true,
+  usar_expresion: true,
   avisar_padre: ["atencion_baja", "ausente", "malestar", "concentracion"],
+  ninos: {},
 };
+
+export const AJUSTE_NINO_INICIAL: AjusteNino = { perfil: "estandar", leer_en_voz: false };
+export const ajusteNino = (p: PreferenciasAvisos, ninoId: string | undefined): AjusteNino => ({
+  ...AJUSTE_NINO_INICIAL,
+  ...((ninoId && p.ninos?.[ninoId]) || {}),
+});
+
+/** Con perfil TDAH el Monitor pide una lectura más antes de avisar (se mueve y mira alrededor sin dejar de trabajar). */
+export function paramsPerfil(perfil: PerfilDeteccion, actual: Record<string, number>): Record<string, number> {
+  if (perfil === "tdah") return { confirmaciones: (actual.confirmaciones ?? 2) + 1, ausente_confirmaciones: (actual.ausente_confirmaciones ?? 3) + 1 };
+  return {};
+}
 
 /** Cuánto espera entre un aviso con voz y el siguiente, y cuántos como máximo por sesión. */
 export const SENSIBILIDAD: Record<PreferenciasAvisos["sensibilidad"], { espera_s: number; max: number; titulo: string; texto: string }> = {
   tranquila: { espera_s: 90, max: 3, titulo: "Tranquila", texto: "Le habla poco: solo si se distrae mucho. Para niños a los que los avisos los ponen nerviosos." },
   equilibrada: { espera_s: 40, max: 6, titulo: "Equilibrada", texto: "Le recuerda con calma que vuelva a la pantalla, sin insistir. Recomendada para empezar." },
   atenta: { espera_s: 15, max: 12, titulo: "Atenta", texto: "Le avisa enseguida cada vez que se distrae. Útil si se desconecta muy rápido." },
+};
+
+/**
+ * Ajustes del Monitor (ia/monitor.ts) según la sensibilidad. Se suman a los que manda el servidor.
+ *  - confirmaciones: cuántas lecturas seguidas (cada 3 s) tiene que verse distraído antes de avisar.
+ *  - ausente_confirmaciones: lo mismo para «se fue».
+ *  - min_entre_intervenciones_s: tiempo mínimo entre una intervención y la siguiente.
+ */
+export const PARAMS_MONITOR: Record<PreferenciasAvisos["sensibilidad"], Record<string, number>> = {
+  tranquila: { confirmaciones: 3, ausente_confirmaciones: 5, min_entre_intervenciones_s: 90 },
+  equilibrada: {},
+  atenta: { confirmaciones: 2, ausente_confirmaciones: 3, min_entre_intervenciones_s: 30 },
 };
 
 const CLAVE = "nb-pref-avisos";

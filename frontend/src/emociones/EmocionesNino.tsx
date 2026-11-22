@@ -26,13 +26,13 @@ function minutoDeBajada(m: Agregado["por_minuto"]): number | null {
 }
 
 /** Fase C en el reporte: emociones y atención de todas las sesiones del período. */
-export default function EmocionesNino({ ninoId, dias }: { ninoId: string; dias: number }) {
+export default function EmocionesNino({ ninoId, dias, base = "/emociones", zona = true }: { ninoId: string; dias: number; base?: string; zona?: boolean }) {
   const [a, setA] = useState<Agregado | null>(null);
   const [hover, setHover] = useState<number | null>(null);
   useEffect(() => {
     setA(null);
-    api<Agregado>(`/emociones/ninos/${ninoId}?dias=${dias}`, { zona: true }).then(setA, () => undefined);
-  }, [ninoId, dias]);
+    api<Agregado>(`${base}/ninos/${ninoId}?dias=${dias}`, { zona }).then(setA, () => undefined);
+  }, [ninoId, dias, base, zona]);
   if (!a || a.sesiones === 0) return null;
   const bajada = minutoDeBajada(a.por_minuto);
   const maxMin = Math.max(...a.por_minuto.map((m) => m.minuto), 0);

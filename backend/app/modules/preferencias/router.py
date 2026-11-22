@@ -27,6 +27,12 @@ def obtener(u: dict = Depends(padre), db: Session = Depends(get_db)):
 
 @router.put("", response_model=Preferencias)
 def guardar(datos: Preferencias, u: dict = Depends(padre_con_zona), db: Session = Depends(get_db)):
+    # Solo se guardan ajustes de niños de ESTA familia
+    if datos.ninos:
+        propios = set(db.execute(
+            text("SELECT id::text FROM ninos WHERE padre_id = CAST(:p AS uuid)"), {"p": u["id"]}
+        ).scalars().all())
+        datos = datos.model_copy(update={"ninos": {k: v for k, v in datos.ninos.items() if k in propios}})
     db.execute(
         text("""INSERT INTO preferencias_avisos (padre_id, datos) VALUES (CAST(:p AS uuid), CAST(:d AS jsonb))
                 ON CONFLICT (padre_id) DO UPDATE SET datos = EXCLUDED.datos, actualizado_en = now()"""),

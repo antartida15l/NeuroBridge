@@ -11,7 +11,11 @@
         "Un loro",
         "Un carro"
       ],
-      "correcta": 0
+      "correcta": 0,
+      "pistas": [
+        "Lee la frase otra vez y busca la palabra «tiene».",
+        "La respuesta está en la frase, justo después de «Diego tiene»."
+      ]
     }
   },
   {
@@ -26,7 +30,11 @@
         "Un gato",
         "Un libro"
       ],
-      "correcta": 1
+      "correcta": 1,
+      "pistas": [
+        "Lee la frase otra vez y busca la palabra «tiene».",
+        "La respuesta está en la frase, justo después de «Camila tiene»."
+      ]
     }
   },
   {
@@ -41,7 +49,11 @@
         "Un libro",
         "Una pelota"
       ],
-      "correcta": 1
+      "correcta": 1,
+      "pistas": [
+        "Lee la frase otra vez y busca la palabra «tiene».",
+        "La respuesta está en la frase, justo después de «Lucía tiene»."
+      ]
     }
   },
   {
@@ -56,7 +68,11 @@
         "Un loro",
         "Un carro"
       ],
-      "correcta": 0
+      "correcta": 0,
+      "pistas": [
+        "Lee la frase otra vez y busca la palabra «tiene».",
+        "La respuesta está en la frase, justo después de «Diego tiene»."
+      ]
     }
   },
   {
@@ -71,7 +87,11 @@
         "Un libro",
         "Un pez"
       ],
-      "correcta": 1
+      "correcta": 1,
+      "pistas": [
+        "Lee la frase otra vez y busca la palabra «tiene».",
+        "La respuesta está en la frase, justo después de «Andrés tiene»."
+      ]
     }
   },
   {
@@ -86,7 +106,11 @@
         "Un pez",
         "Una flor"
       ],
-      "correcta": 1
+      "correcta": 1,
+      "pistas": [
+        "Lee la frase otra vez y busca la palabra «tiene».",
+        "La respuesta está en la frase, justo después de «Valeria tiene»."
+      ]
     }
   },
   {
@@ -101,7 +125,11 @@
         "Una pelota",
         "Una flor"
       ],
-      "correcta": 2
+      "correcta": 2,
+      "pistas": [
+        "Lee la frase otra vez y busca la palabra «tiene».",
+        "La respuesta está en la frase, justo después de «Ana tiene»."
+      ]
     }
   },
   {
@@ -116,7 +144,11 @@
         "Un carro",
         "Un gato"
       ],
-      "correcta": 1
+      "correcta": 1,
+      "pistas": [
+        "Lee la frase otra vez y busca la palabra «tiene».",
+        "La respuesta está en la frase, justo después de «Valeria tiene»."
+      ]
     }
   },
   {
@@ -131,7 +163,11 @@
         "Un libro",
         "Un pez"
       ],
-      "correcta": 0
+      "correcta": 0,
+      "pistas": [
+        "Lee la frase otra vez y busca la palabra «tiene».",
+        "La respuesta está en la frase, justo después de «Mateo tiene»."
+      ]
     }
   },
   {
@@ -146,7 +182,11 @@
         "Una bici",
         "Un loro"
       ],
-      "correcta": 1
+      "correcta": 1,
+      "pistas": [
+        "Lee la frase otra vez y busca la palabra «tiene».",
+        "La respuesta está en la frase, justo después de «Camila tiene»."
+      ]
     }
   },
   {
@@ -161,7 +201,11 @@
         "Un perro",
         "Una muñeca"
       ],
-      "correcta": 2
+      "correcta": 2,
+      "pistas": [
+        "Lee la frase otra vez y busca la palabra «tiene».",
+        "La respuesta está en la frase, justo después de «Pablo tiene»."
+      ]
     }
   },
   {
@@ -176,7 +220,11 @@
         "Una bici",
         "Una pelota"
       ],
-      "correcta": 2
+      "correcta": 2,
+      "pistas": [
+        "Lee la frase otra vez y busca la palabra «tiene».",
+        "La respuesta está en la frase, justo después de «Camila tiene»."
+      ]
     }
   },
   {
@@ -191,7 +239,11 @@
         "Un perro",
         "Un gato"
       ],
-      "correcta": 0
+      "correcta": 0,
+      "pistas": [
+        "Lee la frase otra vez y busca la palabra «tiene».",
+        "La respuesta está en la frase, justo después de «Andrés tiene»."
+      ]
     }
   },
   {
@@ -206,7 +258,11 @@
         "Un loro",
         "Un carro"
       ],
-      "correcta": 2
+      "correcta": 2,
+      "pistas": [
+        "Lee la frase otra vez y busca la palabra «tiene».",
+        "La respuesta está en la frase, justo después de «Mateo tiene»."
+      ]
     }
   },
   {
@@ -221,7 +277,11 @@
         "Un pez",
         "Un loro"
       ],
-      "correcta": 1
+      "correcta": 1,
+      "pistas": [
+        "Lee la frase otra vez y busca la palabra «tiene».",
+        "La respuesta está en la frase, justo después de «Ana tiene»."
+      ]
     }
   },
   {
@@ -236,7 +296,11 @@
         "azul",
         "celeste"
       ],
-      "correcta": 0
+      "correcta": 0,
+      "pistas": [
+        "Hay dos oraciones. Busca la que habla de Lucía.",
+        "En esa oración, el color está justo después de «bolsa»."
+      ]
     }
   },
   {
@@ -251,7 +315,11 @@
         "verde",
         "azul"
       ],
-      "correcta": 2
+      "correcta": 2,
+      "pistas": [
+        "Hay dos oraciones. Busca la que habla de Pablo.",
+        "En esa oración, el color está justo después de «pelota»."
+      ]
     }
   },
   {
@@ -266,7 +334,11 @@
         "verde",
         "gris"
       ],
-      "correcta": 2
+      "correcta": 2,
+      "pistas": [
+        "Hay dos oraciones. Busca la que habla de Lucía.",
+        "En esa oración, el color está justo después de «bufanda»."
+      ]
     }
   },
   {
@@ -281,7 +353,11 @@
         "celeste",
         "naranja"
       ],
-      "correcta": 1
+      "correcta": 1,
+      "pistas": [
+        "Hay dos oraciones. Busca la que habla de Ana.",
+        "En esa oración, el color está justo después de «bolsa»."
+      ]
     }
   },
   {
@@ -296,7 +372,11 @@
         "gris",
         "celeste"
       ],
-      "correcta": 1
+      "correcta": 1,
+      "pistas": [
+        "Hay dos oraciones. Busca la que habla de Andrés.",
+        "En esa oración, el color está justo después de «gorra»."
+      ]
     }
   },
   {
@@ -311,7 +391,11 @@
         "café",
         "verde"
       ],
-      "correcta": 0
+      "correcta": 0,
+      "pistas": [
+        "Hay dos oraciones. Busca la que habla de Sofía.",
+        "En esa oración, el color está justo después de «bolsa»."
+      ]
     }
   },
   {
@@ -326,7 +410,11 @@
         "celeste",
         "verde"
       ],
-      "correcta": 2
+      "correcta": 2,
+      "pistas": [
+        "Hay dos oraciones. Busca la que habla de Luis.",
+        "En esa oración, el color está justo después de «pelota»."
+      ]
     }
   },
   {
@@ -341,7 +429,11 @@
         "naranja",
         "celeste"
       ],
-      "correcta": 2
+      "correcta": 2,
+      "pistas": [
+        "Hay dos oraciones. Busca la que habla de Luis.",
+        "En esa oración, el color está justo después de «gorra»."
+      ]
     }
   },
   {
@@ -356,7 +448,11 @@
         "celeste",
         "naranja"
       ],
-      "correcta": 1
+      "correcta": 1,
+      "pistas": [
+        "Hay dos oraciones. Busca la que habla de Andrés.",
+        "En esa oración, el color está justo después de «pelota»."
+      ]
     }
   },
   {
@@ -371,7 +467,11 @@
         "verde",
         "celeste"
       ],
-      "correcta": 1
+      "correcta": 1,
+      "pistas": [
+        "Hay dos oraciones. Busca la que habla de Pablo.",
+        "En esa oración, el color está justo después de «bolsa»."
+      ]
     }
   },
   {
@@ -386,7 +486,11 @@
         "verde",
         "café"
       ],
-      "correcta": 2
+      "correcta": 2,
+      "pistas": [
+        "Hay dos oraciones. Busca la que habla de Lucía.",
+        "En esa oración, el color está justo después de «taza»."
+      ]
     }
   },
   {
@@ -401,7 +505,11 @@
         "celeste",
         "café"
       ],
-      "correcta": 1
+      "correcta": 1,
+      "pistas": [
+        "Hay dos oraciones. Busca la que habla de Mateo.",
+        "En esa oración, el color está justo después de «taza»."
+      ]
     }
   },
   {
@@ -416,7 +524,11 @@
         "naranja",
         "café"
       ],
-      "correcta": 0
+      "correcta": 0,
+      "pistas": [
+        "Hay dos oraciones. Busca la que habla de Luis.",
+        "En esa oración, el color está justo después de «mochila»."
+      ]
     }
   },
   {
@@ -431,7 +543,11 @@
         "verde",
         "café"
       ],
-      "correcta": 1
+      "correcta": 1,
+      "pistas": [
+        "Hay dos oraciones. Busca la que habla de Camila.",
+        "En esa oración, el color está justo después de «bolsa»."
+      ]
     }
   },
   {
@@ -446,7 +562,11 @@
         "naranja",
         "celeste"
       ],
-      "correcta": 0
+      "correcta": 0,
+      "pistas": [
+        "Hay dos oraciones. Busca la que habla de Diego.",
+        "En esa oración, el color está justo después de «taza»."
+      ]
     }
   },
   {
@@ -461,7 +581,11 @@
         "Fue a la escuela",
         "Se lavó los dientes"
       ],
-      "correcta": 0
+      "correcta": 0,
+      "pistas": [
+        "Busca en la historia la parte que dice «hizo la tarea».",
+        "Lee la oración que viene justo después: empieza con «Después»."
+      ]
     }
   },
   {
@@ -476,7 +600,11 @@
         "Hizo la tarea",
         "Cenó"
       ],
-      "correcta": 1
+      "correcta": 1,
+      "pistas": [
+        "Busca en la historia la parte que dice «fue a la escuela».",
+        "Lee la oración que viene justo después: empieza con «Después»."
+      ]
     }
   },
   {
@@ -491,7 +619,11 @@
         "Cenó",
         "Jugó con sus amigos"
       ],
-      "correcta": 0
+      "correcta": 0,
+      "pistas": [
+        "Busca en la historia la parte que dice «se lavó los dientes».",
+        "Lee la oración que viene justo después: empieza con «Luego»."
+      ]
     }
   },
   {
@@ -506,7 +638,11 @@
         "Se durmió",
         "Desayunó"
       ],
-      "correcta": 0
+      "correcta": 0,
+      "pistas": [
+        "Busca en la historia la parte que dice «hizo la tarea».",
+        "Lee la oración que viene justo después: empieza con «Después»."
+      ]
     }
   },
   {
@@ -521,7 +657,11 @@
         "Cenó",
         "Fue a la escuela"
       ],
-      "correcta": 2
+      "correcta": 2,
+      "pistas": [
+        "Busca en la historia la parte que dice «se lavó los dientes».",
+        "Lee la oración que viene justo después: empieza con «Después»."
+      ]
     }
   },
   {
@@ -536,7 +676,11 @@
         "Desayunó",
         "Se lavó los dientes"
       ],
-      "correcta": 2
+      "correcta": 2,
+      "pistas": [
+        "Busca en la historia la parte que dice «se levantó».",
+        "Lee la oración que viene justo después: empieza con «Luego»."
+      ]
     }
   },
   {
@@ -551,7 +695,11 @@
         "Se levantó",
         "Se durmió"
       ],
-      "correcta": 2
+      "correcta": 2,
+      "pistas": [
+        "Busca en la historia la parte que dice «hizo la tarea».",
+        "Lee la oración que viene justo después: empieza con «Después»."
+      ]
     }
   },
   {
@@ -566,7 +714,11 @@
         "Hizo la tarea",
         "Se levantó"
       ],
-      "correcta": 0
+      "correcta": 0,
+      "pistas": [
+        "Busca en la historia la parte que dice «se lavó los dientes».",
+        "Lee la oración que viene justo después: empieza con «Luego»."
+      ]
     }
   },
   {
@@ -581,7 +733,11 @@
         "Se durmió",
         "Fue a la escuela"
       ],
-      "correcta": 0
+      "correcta": 0,
+      "pistas": [
+        "Busca en la historia la parte que dice «se lavó los dientes».",
+        "Lee la oración que viene justo después: empieza con «Luego»."
+      ]
     }
   },
   {
@@ -596,7 +752,11 @@
         "Se lavó los dientes",
         "Cenó"
       ],
-      "correcta": 0
+      "correcta": 0,
+      "pistas": [
+        "Busca en la historia la parte que dice «fue a la escuela».",
+        "Lee la oración que viene justo después: empieza con «Después»."
+      ]
     }
   },
   {
@@ -611,7 +771,11 @@
         "Hizo la tarea",
         "Cenó"
       ],
-      "correcta": 1
+      "correcta": 1,
+      "pistas": [
+        "Busca en la historia la parte que dice «fue a la escuela».",
+        "Lee la oración que viene justo después: empieza con «Después»."
+      ]
     }
   },
   {
@@ -626,7 +790,11 @@
         "Se lavó los dientes",
         "Fue a la escuela"
       ],
-      "correcta": 1
+      "correcta": 1,
+      "pistas": [
+        "Busca en la historia la parte que dice «se levantó».",
+        "Lee la oración que viene justo después: empieza con «Luego»."
+      ]
     }
   },
   {
@@ -641,7 +809,11 @@
         "Desayunó",
         "Se durmió"
       ],
-      "correcta": 2
+      "correcta": 2,
+      "pistas": [
+        "Busca en la historia la parte que dice «fue a la escuela».",
+        "Lee la oración que viene justo después: empieza con «Después»."
+      ]
     }
   },
   {
@@ -656,7 +828,11 @@
         "Se lavó los dientes",
         "Cenó"
       ],
-      "correcta": 0
+      "correcta": 0,
+      "pistas": [
+        "Busca en la historia la parte que dice «fue a la escuela».",
+        "Lee la oración que viene justo después: empieza con «Después»."
+      ]
     }
   },
   {
@@ -671,7 +847,11 @@
         "Fue a la escuela",
         "Se lavó los dientes"
       ],
-      "correcta": 2
+      "correcta": 2,
+      "pistas": [
+        "Busca en la historia la parte que dice «desayunó».",
+        "Lee la oración que viene justo después: empieza con «Después»."
+      ]
     }
   }
 ]

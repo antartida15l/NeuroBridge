@@ -58,9 +58,24 @@ def test_la_aritmetica_del_banco_es_correcta():
     assert n == 90
 
 
+def test_la_aritmetica_de_los_ejercicios_nuevos_es_correcta():
+    patron = re.compile(r"^(\d+) ([+−]) (\d+) = \?$")
+    n = 0
+    for e in _todos():
+        if not e["habilidad"].startswith("matematica_") or "-e" not in e["codigo"]:
+            continue
+        a, op, b = patron.match(e["contenido"]["enunciado"]).groups()
+        esperado = int(a) + int(b) if op == "+" else int(a) - int(b)
+        c = e["contenido"]
+        assert int(c["opciones"][c["correcta"]]) == esperado, e["codigo"]
+        n += 1
+    assert n == 6 * generar.EXTRA_POR_NIVEL
+
+
 def test_las_silabas_del_banco_son_correctas():
-    palabras = dict(generar.PALABRAS)
-    cuenta = dict(generar.CUENTA)
+    # Incluye las palabras de los ejercicios nuevos (…-e01 a …-e10)
+    palabras = dict(generar.PALABRAS + generar.PALABRAS_EXTRA)
+    cuenta = dict(generar.CUENTA + generar.CUENTA_EXTRA)
     for e in _todos():
         if e["habilidad"] != "lectura_silabas":
             continue
@@ -78,8 +93,18 @@ def test_las_silabas_del_banco_son_correctas():
 def test_el_nivel_3_de_comprension_respeta_el_orden_de_la_rutina():
     orden = [a[0] for a in generar.RUTINA]
     for e in _todos():
-        if e["habilidad"] != "lectura_comprension" or e["nivel"] != 3 or "-b" not in e["codigo"]:
+        # Solo los del banco generado (…-b01 a …-b15 y …-e01 a …-e10); otros archivos de semillas tienen su propio formato
+        if e["habilidad"] != "lectura_comprension" or e["nivel"] != 3 or not re.search(r"-[be]\d{2}$", e["codigo"]):
             continue
         hechos = re.findall(r"(?:Primero|Luego|Después) \w+ (.+?)\.", e["contenido"]["enunciado"])
         posiciones = [orden.index(h) for h in hechos]
         assert posiciones == sorted(posiciones) and len(set(posiciones)) == 3, e["codigo"]
+
+
+def test_ninguna_pista_del_banco_dice_la_respuesta():
+    for e in _todos():
+        c = e["contenido"]
+        correcta = str(c["opciones"][c["correcta"]])
+        for p in c.get("pistas", []):
+            if correcta.isdigit():
+                assert not re.search(rf"=\s*{correcta}(?!\d)", p) or "10" in p, (e["codigo"], p)

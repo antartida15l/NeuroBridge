@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../api/cliente";
 import type { Nino } from "../api/tipos";
 import { leerAjustes } from "../audio/ajustes";
+import { ajusteNino, cargarPreferencias } from "../avisos/preferencias";
 import { callarVoz, decir } from "../audio/voz";
 import { HABILIDADES } from "../config";
 import { Icono, type NombreIcono } from "../marca/Iconos";
@@ -28,11 +29,21 @@ export default function ElegirActividad() {
     api<Nino[]>("/ninos").then((l) => setNino(l.find((n) => n.id === ninoId) ?? null), () => undefined);
   }, [ninoId]);
 
-  // Saludo en voz alta (lo controla el adulto en Zona de padres → Audio)
+  // Saludo en voz alta: si el adulto lo activó en Audio o marcó «Aún no lee» para este niño en Avisos.
+  // Si aún no lee, también le dice qué puede elegir.
   useEffect(() => {
-    if (!nino || !leerAjustes().leerAutomatico) return;
-    const t = window.setTimeout(() => void decir([`Hola, ${nino.nombre}.`, "¿Qué quieres practicar hoy?"]), 300);
+    if (!nino) return;
+    let t: number | undefined;
+    let vivo = true;
+    void cargarPreferencias().then((p) => {
+      const noLee = ajusteNino(p, nino.id).leer_en_voz;
+      if (!vivo || !(leerAjustes().leerAutomatico || noLee)) return;
+      const textos = [`Hola, ${nino.nombre}.`, "¿Qué quieres practicar hoy?"];
+      if (noLee) textos.push(`Puedes elegir: ${HABILIDADES.map((h) => h.nombre).join(", ")}. Toca el dibujo que quieras.`);
+      t = window.setTimeout(() => void decir(textos), 300);
+    });
     return () => {
+      vivo = false;
       window.clearTimeout(t);
       callarVoz();
     };

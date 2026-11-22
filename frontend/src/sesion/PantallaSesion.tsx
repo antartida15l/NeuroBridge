@@ -1,14 +1,26 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { ApiError, api } from "../api/cliente";
+import { ApiError, api, hayZona } from "../api/cliente";
 import type { CierreEnvio, CierreResultado, Ejercicio, PausaEnvio, RespuestaEnvio, LecturaEnvio, Sesion } from "../api/tipos";
+import PanelAccesibilidad from "../accesibilidad/PanelAccesibilidad";
+import { leerAjustes, useAjustesAudio } from "../audio/ajustes";
+import { sonido } from "../audio/efectos";
+import { avisar, callarVoz, decir, hayVoz } from "../audio/voz";
 import { Monitor, type Intervencion } from "../ia/monitor";
+import { camaraOmitida } from "../ia/camara";
 import { useVision, type LecturaVision } from "../ia/useVision";
+import { Icono } from "../marca/Iconos";
+import { Constancia } from "../supervision/constancia";
+import { decidir } from "../supervision/decisiones";
+import { EmisorLatidos } from "../supervision/latido";
+import MiniJuego from "../supervision/MiniJuego";
+import { BotonPadres, PanelSupervision, PedirPin } from "../supervision/SupervisionPadres";
 
 type Fase = "iniciando" | "jugando" | "pausa" | "cerrando" | "fin" | "error";
 type Retro = { tipo: "ok" | "reintento" | "siguiente"; texto: string } | null;
 
 const MAX_INTENTOS = 3;
+const LETRAS = ["A", "B", "C", "D", "E", "F"];
 const esperar = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
 const mensajeDe = (e: unknown) => (e instanceof ApiError || e instanceof Error ? e.message : "Algo salió mal");
 
@@ -25,12 +37,23 @@ export default function PantallaSesion() {
   const [ejercicios, setEjercicios] = useState<Ejercicio[]>([]);
   const [indice, setIndice] = useState(0);
   const [intentos, setIntentos] = useState<number[]>([]);
+  const [acertada, setAcertada] = useState<number | null>(null);
   const [retro, setRetro] = useState<Retro>(null);
   const [verificando, setVerificando] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
-  const [pausa, setPausa] = useState<{ motivo: PausaEnvio["motivo"]; restante: number } | null>(null);
+  const [pausa, setPausa] = useState<{ motivo: PausaEnvio["motivo"]; restante: number; juego?: boolean } | null>(null);
   const [resultado, setResultado] = useState<CierreResultado | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const [supervisando, setSupervisando] = useState(false);
+  const [pidiendoPin, setPidiendoPin] = useState(false);
+  const [ultima, setUltima] = useState<LecturaVision | null>(null);
+  const [bitacora, setBitacora] = useState<string[]>([]);
+  const [ofertaJuego, setOfertaJuego] = useState(false);
+  const [premio, setPremio] = useState<string | null>(null);
+  const [puntos, setPuntos] = useState(0);
+  const [audio, cambiarAudio] = useAjustesAudio();
+  const [hablando, setHablando] = useState(false);
+  const [ayuda, setAyuda] = useState<"leer" | "descanso" | null>(null);
 
   // Estado mutable que no debe provocar renders ni quedar obsoleto dentro de temporizadores
   const S = useRef({
@@ -48,6 +71,10 @@ export default function PantallaSesion() {
     lecturas: [] as LecturaEnvio[],
     intervenciones: [] as Intervencion[],
     pausas: [] as PausaEnvio[],
+    constancia: new Constancia(),
+    puntos: 0,
+    nAvisos: 0,
+    emisor: null as EmisorLatidos | null,
   }).current;
 
   const cambiarFase = (f: Fase) => {
@@ -69,6 +96,17 @@ export default function PantallaSesion() {
     return ms;
   };
 
+  // ---------- Voz ----------
+  const hablar = async (textos: string | string[], forzar = false) => {
+    setHablando(true);
+    try {
+      await decir(textos, forzar);
+    } finally {
+      setHablando(false);
+    }
+  };
+  const textosDe = (e: Ejercicio | undefined) => (e ? [e.enunciado, ...e.opciones.map((o, i) => `${LETRAS[i]}: ${o}.`)] : []);
+
   // ---------- Pausas ----------
   function registrarPausaAbierta() {
     const p = S.pausaActual;
@@ -78,13 +116,19 @@ export default function PantallaSesion() {
     }
     S.pausaActual = null;
   }
-  function empezarPausa(motivo: PausaEnvio["motivo"]) {
+  function empezarPausa(motivo: PausaEnvio["motivo"], juego = false) {
     if (S.fase !== "jugando") return;
     detenerReloj();
+    callarVoz();
     S.pausaActual = { motivo, inicioS: segundos(), desde: performance.now() };
-    setPausa({ motivo, restante: sesion?.ajustes.pausa_seg ?? 30 });
+    setPausa({ motivo, restante: sesion?.ajustes.pausa_seg ?? 30, juego });
     setAviso(null);
+    setOfertaJuego(false);
     cambiarFase("pausa");
+    if (!juego) {
+      sonido("pausa");
+      void hablar(["Hagamos una pausa.", "Respira despacio, con el círculo."]);
+    }
   }
   function reanudar() {
     registrarPausaAbierta();
@@ -96,6 +140,8 @@ export default function PantallaSesion() {
   // ---------- Cierre ----------
   async function enviar() {
     if (!sesion) return;
+    S.emisor?.detener();
+    await S.emisor?.vaciar(); // último aviso a la zona de padres antes de cerrar
     const cuerpo: CierreEnvio = {
       respuestas: S.respuestas,
       detalle: {
@@ -103,6 +149,7 @@ export default function PantallaSesion() {
         lecturas: S.lecturas.slice(0, 1500),
         intervenciones: S.intervenciones.slice(0, 100),
       },
+      puntos_concentracion: S.puntos,
     };
     try {
       setResultado(await api<CierreResultado>(`/sesiones/${sesion.id}/cerrar`, { cuerpo }));
@@ -118,6 +165,7 @@ export default function PantallaSesion() {
     S.cerrando = true;
     detenerReloj();
     registrarPausaAbierta();
+    callarVoz();
     setPausa(null);
     setAviso(null);
     cambiarFase("cerrando");
@@ -138,8 +186,14 @@ export default function PantallaSesion() {
         const cantidad = Math.min(20, Math.max(1, s.ajustes.ejercicios_objetivo ?? 10));
         const lote = await api<Ejercicio[]>(`/sesiones/${s.id}/ejercicios?cantidad=${cantidad}`);
         if (lote.length === 0) throw new Error("Todavía no hay ejercicios para esta actividad.");
-        S.monitor = new Monitor(s.ajustes.atencion ?? {});
+        // Solo en desarrollo: las pruebas pueden acelerar los tiempos del monitor
+        const ajustesPrueba = import.meta.env.DEV ? ((window as unknown as { __nbParamsMonitor?: object }).__nbParamsMonitor ?? {}) : {};
+        S.monitor = new Monitor({ ...(s.ajustes.atencion ?? {}), ...ajustesPrueba });
         S.inicioMs = performance.now();
+        // Siempre avisa que sigue jugando y su avance; las lecturas de cámara solo existen si hay permiso
+        S.emisor = new EmisorLatidos(s.id);
+        S.emisor.setProgreso(0, lote.length);
+        S.emisor.arrancar();
         setSesion(s);
         setEjercicios(lote);
         arrancarReloj();
@@ -151,6 +205,15 @@ export default function PantallaSesion() {
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ninoId, habilidad]);
+
+  useEffect(
+    () => () => {
+      S.emisor?.detener();
+      callarVoz();
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
 
   // Reloj de la sesión: solo cuenta el tiempo activo (sin pausas). Aplica los ajustes congelados.
   useEffect(() => {
@@ -179,35 +242,93 @@ export default function PantallaSesion() {
   }, [fase]);
 
   // ---------- Cámara (solo si la sesión nació con consentimiento) ----------
+  const anotar = (texto: string) =>
+    setBitacora((b) => [
+      ...b.slice(-9),
+      `${new Date().toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit", second: "2-digit" })} · ${texto}`,
+    ]);
+
   const onLectura = useCallback((l: LecturaVision) => {
     if (S.fase !== "jugando" || !S.monitor) return;
     const t = segundos();
     const atencion = l.atencion === null ? null : Math.round(l.atencion * 1000) / 1000;
     if (S.lecturas.length < 1500) S.lecturas.push({ t, rostro: l.rostro, atencion, emocion: l.emocion });
+    S.emisor?.lectura({ t, rostro: l.rostro, atencion, emocion: l.emocion });
+    setUltima(l);
+
+    // Concentración sostenida → estrella de concentración (aparte de la nota)
+    if (S.constancia.procesar(atencion, l.emocion, l.rostro)) {
+      S.puntos = S.constancia.puntos;
+      setPuntos(S.puntos);
+      S.emisor?.setPuntos(S.puntos);
+      S.emisor?.alertaPremio(t);
+      setPremio("¡Qué concentración! +1 estrella");
+      sonido("estrella");
+      anotar("Ganó 1 estrella de concentración");
+      window.setTimeout(() => setPremio(null), 3500);
+    }
+
+    // Lo que decide el sistema: aviso con voz si se distrae, juego si parece decaído, pausa si persiste
     const iv = S.monitor.procesar(t, atencion, l.emocion, l.rostro);
     if (!iv) return;
     if (S.intervenciones.length < 100) S.intervenciones.push(iv);
-    if (iv.tipo === "pausa") acciones.current.empezarPausa("sugerida");
-    else {
-      setAviso("Vas muy bien 🌟 Si quieres, puedes respirar un momento.");
+    const d = decidir(iv, S.nAvisos++);
+    S.emisor?.alerta({ t: iv.t, motivo: iv.motivo, accion: d.accionPadres });
+    anotar(d.tipo === "pausa" ? "Se sugirió una pausa" : d.tipo === "juego" ? "Se ofreció un juego" : "Aviso con voz: mirar la pantalla");
+    if (d.tipo === "pausa") acciones.current.empezarPausa("sugerida");
+    else if (d.tipo === "juego") {
+      setOfertaJuego(true);
+      sonido("aviso");
+      void decir("¿Quieres un juego para descansar un momento?");
+      window.setTimeout(() => setOfertaJuego(false), 20000);
+    } else {
+      // La frase la elige el adulto en Zona de padres → Audio
+      const a = leerAjustes();
+      const frase = (iv.motivo === "ausente" ? a.fraseAusente : a.fraseDistraccion).trim() || d.texto;
+      setAviso(frase);
+      void avisar(frase);
       window.setTimeout(() => setAviso(null), 9000);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const camaraPermitida = !!sesion?.ajustes.camara;
+  // Solo en desarrollo: permite simular lecturas de la cámara para probar el recorrido completo
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    const w = window as unknown as { __nbInyectar?: (l: Partial<LecturaVision>) => void };
+    w.__nbInyectar = (l) => onLectura({ rostro: l.rostro ?? true, atencion: l.atencion ?? null, emocion: l.emocion ?? null });
+    return () => {
+      delete w.__nbInyectar;
+    };
+  }, [onLectura]);
+
+  // El modo padres se cierra solo cuando vence la zona de padres
+  useEffect(() => {
+    if (!supervisando) return;
+    const id = window.setInterval(() => {
+      if (!hayZona()) setSupervisando(false);
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [supervisando]);
+
+  const camaraPermitida = !!sesion?.ajustes.camara && !camaraOmitida();
   const vision = useVision({
     activo: camaraPermitida && (fase === "jugando" || fase === "pausa"),
     pausado: fase === "pausa",
     intervaloMs: (sesion?.ajustes.atencion?.intervalo_s ?? 3) * 1000,
     videoRef,
-    onLectura,
+    onLectura: (l) => {
+      // Solo en desarrollo: las pruebas pueden silenciar la cámara real para inyectar sus propias lecturas
+      if (import.meta.env.DEV && (window as unknown as { __nbSoloInyectadas?: boolean }).__nbSoloInyectadas) return;
+      onLectura(l);
+    },
   });
 
   // ---------- Respuestas ----------
   function avanzar() {
     setRetro(null);
     setIntentos([]);
+    setAcertada(null);
     const sig = S.indice + 1;
     if (sig >= ejercicios.length) {
       void acciones.current.terminar();
@@ -215,13 +336,16 @@ export default function PantallaSesion() {
     }
     S.indice = sig;
     setIndice(sig);
+    S.emisor?.setProgreso(sig, ejercicios.length);
     if (S.fase === "jugando") arrancarReloj();
   }
 
   async function elegir(i: number) {
     const ej = ejercicios[indice];
-    if (!sesion || !ej || verificando || fase !== "jugando") return;
+    if (!sesion || !ej || verificando || fase !== "jugando" || intentos.includes(i)) return;
     const elecciones = [...intentos, i];
+    callarVoz();
+    setAyuda(null);
     setVerificando(true);
     try {
       const r = await api<{ correcta: boolean }>(`/sesiones/${sesion.id}/ejercicios/${ej.id}/verificar`, {
@@ -229,16 +353,25 @@ export default function PantallaSesion() {
       });
       if (r.correcta || elecciones.length >= MAX_INTENTOS) {
         S.respuestas.push({ ejercicio_id: ej.id, elecciones, ms: leerYReiniciarReloj() });
-        setRetro(
-          r.correcta
-            ? { tipo: "ok", texto: "¡Muy bien! 🎉" }
-            : { tipo: "siguiente", texto: "Vamos con otro. ¡Tú puedes! 💪" },
-        );
-        await esperar(r.correcta ? 900 : 1200);
+        if (r.correcta) {
+          setAcertada(i);
+          setIntentos(elecciones.slice(0, -1));
+          setRetro({ tipo: "ok", texto: "¡Muy bien!" });
+          sonido("acierto");
+          if (audio.felicitarVoz) void decir("¡Muy bien!");
+        } else {
+          setIntentos(elecciones);
+          setRetro({ tipo: "siguiente", texto: "Vamos con otro. ¡Tú puedes!" });
+          sonido("siguiente");
+          if (audio.felicitarVoz) void decir("Vamos con otro. ¡Tú puedes!");
+        }
+        await esperar(r.correcta ? 1300 : 1700);
         avanzar();
       } else {
         setIntentos(elecciones);
-        setRetro({ tipo: "reintento", texto: "Casi. Inténtalo otra vez 🙂" });
+        setRetro({ tipo: "reintento", texto: "Casi. Inténtalo otra vez" });
+        sonido("intento");
+        if (audio.felicitarVoz) void decir("Casi. Inténtalo otra vez.");
       }
     } catch {
       setRetro({ tipo: "reintento", texto: "Hubo un problema de conexión. Inténtalo otra vez." });
@@ -247,23 +380,74 @@ export default function PantallaSesion() {
     }
   }
 
+  // ---------- Lectura en voz alta (voz del equipo; el texto no sale del navegador) ----------
+  const [hayVozEs, setHayVozEs] = useState(false);
+  useEffect(() => {
+    let vivo = true;
+    void hayVoz().then((ok) => vivo && setHayVozEs(ok));
+    return () => {
+      vivo = false;
+      callarVoz();
+    };
+  }, []);
+
+  const leerEjercicio = (forzar = false) => void hablar(textosDe(ejercicios[indice]), forzar);
+
+  const idActual = ejercicios[indice]?.id;
+  useEffect(() => {
+    if (fase !== "jugando" || !hayVozEs || !audio.leerAutomatico || !idActual) return;
+    const t = window.setTimeout(() => void hablar(textosDe(ejercicios[indice])), 450);
+    return () => {
+      window.clearTimeout(t);
+      callarVoz();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [idActual, fase, hayVozEs, audio.leerAutomatico]);
+
+  // Si no responde en un rato, se le ofrece ayuda; si sigue sin responder, un descanso. No necesita cámara.
+  useEffect(() => {
+    setAyuda(null);
+    if (fase !== "jugando" || !audio.ayudaInactividad || !idActual || acertada !== null) return;
+    const ms = Math.max(10, audio.segundosInactividad) * 1000;
+    const t1 = window.setTimeout(() => {
+      setAyuda("leer");
+      anotar("No respondía: se le ofreció ayuda");
+      void avisar("¿Necesitas ayuda? Toca el altavoz y te leo la pregunta.");
+    }, ms);
+    const t2 = window.setTimeout(() => {
+      setAyuda("descanso");
+      anotar("Seguía sin responder: se le ofreció un descanso");
+      void avisar("¿Quieres descansar un momento?");
+    }, ms * 2);
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [idActual, intentos.length, fase, audio.ayudaInactividad, audio.segundosInactividad, acertada]);
+
+  // Celebración al terminar
+  useEffect(() => {
+    if (fase !== "fin") return;
+    sonido("fin");
+    const resp = Number(resultado?.kpi.respondidas ?? 0);
+    void decir(resp > 0 ? "¡Terminaste! Muy buen trabajo." : "¡Gracias por venir!");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fase]);
+
   // ---------- Pantallas ----------
   if (fase === "iniciando") {
-    return (
-      <main className="sesion">
-        <div className="sesion-cuerpo"><p data-testid="fase">Preparando tu actividad…</p></div>
-      </main>
-    );
+    return <main className="ss"><div className="ss-mensaje-centro" data-testid="fase">Preparando tu actividad…</div></main>;
   }
 
   if (fase === "error") {
     return (
-      <main className="sesion">
-        <div className="sesion-cuerpo">
+      <main className="ss">
+        <div className="ss-centro">
           <div className="tarjeta" style={{ maxWidth: 520 }} data-testid="fase-error">
             <h1>Ups</h1>
             <p className="error" role="alert">{error}</p>
-            <div className="fila">
+            <div className="fila" style={{ marginTop: 14 }}>
               {errorEnvio && (
                 <button className="boton" onClick={() => { setError(null); cambiarFase("cerrando"); void acciones.current.enviar(); }}>
                   Reintentar
@@ -278,11 +462,7 @@ export default function PantallaSesion() {
   }
 
   if (fase === "cerrando") {
-    return (
-      <main className="sesion">
-        <div className="sesion-cuerpo"><p data-testid="fase">Guardando tu trabajo…</p></div>
-      </main>
-    );
+    return <main className="ss"><div className="ss-mensaje-centro" data-testid="fase">Guardando tu trabajo…</div></main>;
   }
 
   if (fase === "fin") {
@@ -290,13 +470,17 @@ export default function PantallaSesion() {
     const ok = Number(resultado?.kpi.correctas ?? 0);
     const estrellas = resp === 0 ? 0 : ok / resp >= 0.8 ? 3 : ok / resp >= 0.5 ? 2 : 1;
     return (
-      <main className="sesion">
-        <div className="sesion-cuerpo">
-          <div style={{ textAlign: "center" }} data-testid="fase-fin">
-            <h1>{resp === 0 ? "¡Gracias por venir!" : "¡Terminaste!"}</h1>
-            {estrellas > 0 && <p className="estrellas" aria-label={`${estrellas} estrellas`}>{"⭐".repeat(estrellas)}</p>}
-            <p>{resp > 0 ? `Respondiste ${resp} ${resp === 1 ? "ejercicio" : "ejercicios"}.` : "Vuelve cuando quieras."}</p>
-            <button className="boton" onClick={() => navegar("/")}>Volver al inicio</button>
+      <main className="ss">
+        <div className="ss-centro">
+          <div className="ss-fin" data-testid="fase-fin">
+            <h1 style={{ fontSize: "clamp(2rem,5vw,3rem)" }}>{resp === 0 ? "¡Gracias por venir!" : "¡Terminaste!"}</h1>
+            {estrellas > 0 && (
+              <div className="estrellas-fin" aria-label={`${estrellas} estrellas`}>
+                {Array.from({ length: estrellas }, (_, i) => <Icono key={i} nombre="estrella" tam={64} relleno grosor={1.5} />)}
+              </div>
+            )}
+            <p className="suave" style={{ fontSize: "1.15rem" }}>{resp > 0 ? `Respondiste ${resp} ${resp === 1 ? "ejercicio" : "ejercicios"}.` : "Vuelve cuando quieras."}</p>
+            <button className="boton" style={{ minHeight: 52, padding: "0 28px", fontSize: "1.05rem" }} onClick={() => navegar("/")}>Volver al inicio</button>
           </div>
         </div>
       </main>
@@ -304,53 +488,124 @@ export default function PantallaSesion() {
   }
 
   const ej = ejercicios[indice];
+  const avance = ejercicios.length ? (indice / ejercicios.length) * 100 : 0;
   return (
-    <main className="sesion" data-testid="sesion">
-      <div className="sesion-barra">
-        <div className="puntos" role="img" aria-label={`Ejercicio ${indice + 1} de ${ejercicios.length}`}>
-          {ejercicios.map((e, i) => (
-            <span key={e.id} className={`punto ${i < indice ? "hecho" : i === indice ? "actual" : ""}`} />
-          ))}
+    <main className="ss" data-testid="sesion">
+      <header className="ss-barra">
+        <button className="boton fantasma pequeno" onClick={() => window.confirm("¿Terminar por hoy?") && void terminar()}>
+          <Icono nombre="x" tam={18} /> Terminar
+        </button>
+        <div className="ss-progreso" role="progressbar" aria-valuemin={0} aria-valuemax={ejercicios.length} aria-valuenow={indice + 1} aria-label={`Ejercicio ${indice + 1} de ${ejercicios.length}`}>
+          <div className="ss-pista"><span style={{ width: `${Math.max(4, avance)}%` }} /></div>
+          <span className="ss-contador">{indice + 1} de {ejercicios.length}</span>
         </div>
-        <div className="fila">
-          {camaraPermitida && (
-            <div className="camara" data-testid="camara">
-              <video ref={videoRef} muted playsInline style={{ display: vision.estado === "listo" ? "block" : "none" }} />
-              <span>
-                {vision.estado === "cargando" && "Preparando cámara…"}
-                {vision.estado === "listo" && "📷 Cámara activa · no se guardan imágenes"}
-                {vision.estado === "error" && "Cámara no disponible. Seguimos sin ella."}
-              </span>
-            </div>
+        <div className="ss-acciones">
+          {puntos > 0 && (
+            <span className="ss-estrellas" data-testid="puntos" aria-label={`${puntos} estrellas de concentración`}>
+              <Icono nombre="estrella" tam={16} relleno /> {puntos}
+            </span>
           )}
-          <button className="boton secundario pequeno" onClick={() => empezarPausa("solicitada")} data-testid="pedir-pausa">
-            Necesito una pausa
-          </button>
-          <button
-            className="boton secundario pequeno"
-            onClick={() => window.confirm("¿Terminar por hoy?") && void terminar()}
-          >
-            Terminar
+          <PanelAccesibilidad />
+          <BotonPadres onClick={() => (supervisando ? setSupervisando(false) : setPidiendoPin(true))} />
+          {camaraPermitida && (
+            <span className="ss-camara" title="La cámara ayuda a cuidar tu atención. No se guardan imágenes." aria-label="Cámara activa">
+              <Icono nombre="camara" tam={18} />
+            </span>
+          )}
+          <button className="boton secundario pequeno" onClick={() => empezarPausa("solicitada")} data-testid="pedir-pausa" aria-label="Necesito una pausa">
+            <Icono nombre="pausa" tam={16} /> Pausa
           </button>
         </div>
-      </div>
+      </header>
 
-      <div className="sesion-cuerpo">
-        <div>
-          <h1 className="enunciado" data-testid="enunciado">{ej.enunciado}</h1>
-          <div className="opciones" role="group" aria-label="Respuestas">
-            {ej.opciones.map((o, i) => (
-              <button key={i} className="opcion" data-testid={`opcion-${i}`} disabled={verificando || fase !== "jugando"} onClick={() => void elegir(i)}>
-                {o}
-              </button>
-            ))}
-          </div>
-          <p className={`mensaje ${retro?.tipo ?? ""}`} aria-live="polite" data-testid="retro">{retro?.texto ?? ""}</p>
+      <section className="ss-centro">
+        <div className="ss-pregunta" key={ej.id}>
+          {hayVozEs && (
+            <button className={`ss-escuchar ${hablando ? "hablando" : ""}`} onClick={() => leerEjercicio(true)} data-testid="leer" aria-label="Escuchar la pregunta y las respuestas">
+              <Icono nombre="audio" tam={28} />
+            </button>
+          )}
+          <h1 className="ss-enunciado" data-testid="enunciado">{ej.enunciado}</h1>
         </div>
-      </div>
+        <div className="ss-opciones" role="group" aria-label="Respuestas" key={`op-${ej.id}`}>
+          {ej.opciones.map((o, i) => {
+            const estado = acertada === i ? "acierto" : intentos.includes(i) ? "fallo" : "";
+            return (
+              <button key={i} className={`ss-op ${estado}`} data-testid={`opcion-${i}`} disabled={verificando || fase !== "jugando" || estado !== "" || acertada !== null} onClick={() => void elegir(i)}>
+                <span className="ss-letra">{estado === "acierto" ? <Icono nombre="check" tam={20} grosor={3} /> : LETRAS[i]}</span>
+                <span>{o}</span>
+              </button>
+            );
+          })}
+        </div>
+        <p className={`ss-retro ${retro?.tipo ?? ""}`} aria-live="polite" data-testid="retro">{retro?.texto ?? ""}</p>
+      </section>
+
+      {(camaraPermitida || supervisando) && (
+        <div className={supervisando ? "visor-padres" : "visor-oculto"} data-testid="visor">
+          {/* El vídeo solo se usa para analizar en este navegador. El niño no lo ve; el adulto sí, con su PIN. */}
+          {camaraPermitida && <video ref={videoRef} muted playsInline aria-hidden="true" />}
+          {supervisando && (
+            <PanelSupervision
+              sinCamara={!camaraPermitida}
+              hechos={indice}
+              total={ejercicios.length}
+              lectura={ultima}
+              visionEstado={vision.estado}
+              visionError={vision.error}
+              onReintentar={vision.reintentar}
+              calibrado={!!S.monitor?.calibrado}
+              puntos={puntos}
+              bitacora={bitacora}
+              onOcultar={() => setSupervisando(false)}
+              onDecir={(t) => void hablar(t, true)}
+              onRepetir={() => leerEjercicio(true)}
+              silencio={audio.silencio}
+              onSilencio={(v) => { if (v) callarVoz(); cambiarAudio({ silencio: v }); }}
+            />
+          )}
+        </div>
+      )}
+
+      {pidiendoPin && (
+        <PedirPin
+          onOk={() => {
+            setPidiendoPin(false);
+            setSupervisando(true);
+          }}
+          onCancelar={() => setPidiendoPin(false)}
+        />
+      )}
+
+      {premio && fase === "jugando" && (
+        <div className="ss-premio" role="status" data-testid="premio"><Icono nombre="estrella" tam={18} relleno /> {premio}</div>
+      )}
+
+      {ofertaJuego && fase === "jugando" && (
+        <div className="ss-flotante juego" role="dialog" aria-label="Juego para descansar" data-testid="oferta-juego">
+          <span className="ico-circ"><Icono nombre="corazon" tam={20} /></span>
+          <span>¿Quieres un juego para descansar un momento?</span>
+          <button className="boton pequeno" onClick={() => acciones.current.empezarPausa("sugerida", true)} data-testid="aceptar-juego">Sí, vamos</button>
+          <button className="boton secundario pequeno" onClick={() => setOfertaJuego(false)}>Seguir</button>
+        </div>
+      )}
+
+      {ayuda && !aviso && !ofertaJuego && fase === "jugando" && (
+        <div className="ss-flotante aviso" role="status" data-testid="ayuda">
+          <span className="ico-circ"><Icono nombre={ayuda === "leer" ? "audio" : "respirar"} tam={20} /></span>
+          <span>{ayuda === "leer" ? "¿Necesitas ayuda? Te leo la pregunta." : "¿Quieres descansar un momento?"}</span>
+          {ayuda === "leer" ? (
+            <button className="boton pequeno" onClick={() => { setAyuda(null); leerEjercicio(true); }}>Escuchar</button>
+          ) : (
+            <button className="boton pequeno" onClick={() => { setAyuda(null); empezarPausa("solicitada"); }}>Descansar</button>
+          )}
+          <button className="boton secundario pequeno" onClick={() => setAyuda(null)}>Seguir</button>
+        </div>
+      )}
 
       {aviso && fase === "jugando" && (
-        <div className="aviso-suave" role="status" data-testid="aviso">
+        <div className="ss-flotante aviso" role="status" data-testid="aviso">
+          <span className="ico-circ"><Icono nombre="ojo" tam={20} /></span>
           <span>{aviso}</span>
           <button className="boton secundario pequeno" onClick={() => { setAviso(null); empezarPausa("solicitada"); }}>Descansar</button>
           <button className="boton pequeno" onClick={() => setAviso(null)}>Seguir</button>
@@ -358,16 +613,20 @@ export default function PantallaSesion() {
       )}
 
       {fase === "pausa" && pausa && (
-        <div className="superposicion" role="dialog" aria-modal="true" aria-label="Pausa" data-testid="pausa">
-          <div>
-            <h1>Hagamos una pausa 🌿</h1>
-            <p>Respira despacio: inhala cuando crezca, exhala cuando se achique.</p>
-            <div className="respira" aria-hidden="true" />
-            <p className="cuenta" aria-live="off">{pausa.restante > 0 ? pausa.restante : "¡Listo!"}</p>
-            <button className="boton" disabled={pausa.restante > 0} onClick={reanudar} data-testid="continuar">
-              Continuar
-            </button>
-          </div>
+        <div className="ss-capa" role="dialog" aria-modal="true" aria-label={pausa.juego ? "Juego para descansar" : "Pausa"} data-testid="pausa">
+          {pausa.juego ? (
+            <MiniJuego onTerminar={reanudar} />
+          ) : (
+            <div>
+              <h1>Hagamos una pausa</h1>
+              <p className="suave" style={{ fontSize: "1.1rem" }}>Inhala cuando el círculo crece. Exhala cuando se achica.</p>
+              <div className="ss-respira" aria-hidden="true" />
+              <p className="ss-cuenta" aria-live="off">{pausa.restante > 0 ? pausa.restante : "¡Listo!"}</p>
+              <button className="boton" style={{ minHeight: 52, padding: "0 28px" }} disabled={pausa.restante > 0} onClick={reanudar} data-testid="continuar">
+                Continuar
+              </button>
+            </div>
+          )}
         </div>
       )}
     </main>

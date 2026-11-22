@@ -3,10 +3,16 @@ import { useNavigate } from "react-router-dom";
 import { api } from "../api/cliente";
 import type { NinoCompartido, Reporte } from "../api/tipos";
 import { useAuth } from "../auth/AuthContext";
+import { Icono } from "../marca/Iconos";
+import Logo from "../marca/Logo";
 import { fechaCorta } from "../reportes/etiquetas";
 import VistaReporte from "../reportes/VistaReporte";
+import Conversacion, { type AccesoChat } from "../comunicacion/Conversacion";
 
-/** Zona de solo lectura para especialistas: ven únicamente lo que cada familia les compartió. */
+const COLORES = ["#2f5bea", "#12b5a6", "#ff9a2e", "#7c5cfa", "#f0607a"];
+const diasRestantes = (iso: string) => Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 86_400_000));
+
+/** Portal de solo lectura para especialistas: ven únicamente lo que cada familia les compartió, y por cuánto tiempo. */
 export default function PortalEspecialista() {
   const { usuario, salir } = useAuth();
   const navegar = useNavigate();
@@ -14,69 +20,133 @@ export default function PortalEspecialista() {
   const [ninoId, setNinoId] = useState("");
   const [dias, setDias] = useState(30);
   const [reporte, setReporte] = useState<Reporte | null>(null);
+  const [cargando, setCargando] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [chats, setChats] = useState<AccesoChat[]>([]);
+  const [vista, setVista] = useState<"reporte" | "conversacion">("reporte");
 
   useEffect(() => {
-    api<NinoCompartido[]>("/especialista/ninos").then(setNinos, (e) => setError(e.message));
+    api<NinoCompartido[]>("/especialista/ninos").then(
+      (l) => {
+        setNinos(l);
+        if (l.length === 1) setNinoId(l[0].nino_id);
+      },
+      (e) => setError(e.message),
+    );
+    const cargarChats = () => api<AccesoChat[]>("/comunicacion/accesos").then(setChats, () => undefined);
+    void cargarChats();
+    const id = window.setInterval(() => document.visibilityState === "visible" && void cargarChats(), 10000);
+    return () => window.clearInterval(id);
   }, []);
 
   useEffect(() => {
     if (!ninoId) return;
     setError(null);
     setReporte(null);
-    api<Reporte>(`/especialista/ninos/${ninoId}/reporte?dias=${dias}`).then(setReporte, (e) =>
-      setError(e.status === 404 ? "Ya no tienes acceso a este reporte." : e.message),
-    );
+    setCargando(true);
+    api<Reporte>(`/especialista/ninos/${ninoId}/reporte?dias=${dias}`)
+      .then(setReporte, (e) => setError(e.status === 404 ? "Ya no tienes acceso a este reporte: la familia lo quitó o venció." : e.message))
+      .finally(() => setCargando(false));
   }, [ninoId, dias]);
 
+  const elegido = ninos?.find((n) => n.nino_id === ninoId);
+  const chat = chats.find((c) => c.nino_id === ninoId && c.estado === "vigente");
+  const pendientes = (c?: AccesoChat) => (c ? c.sin_leer + c.citas_por_responder : 0);
+
   return (
-    <>
-      <header className="cabecera no-imprimir">
-        <span className="marca">NeuroBridge · Especialistas</span>
-        <button
-          className="boton secundario pequeno"
-          onClick={async () => {
-            await salir();
-            navegar("/entrar");
-          }}
-        >
-          Salir ({usuario?.email})
-        </button>
-      </header>
-      <main className="contenedor">
-        <h1 className="no-imprimir">Niños compartidos contigo</h1>
-        <p className="suave no-imprimir">
-          Vista de solo lectura. Cada familia decide qué ves y por cuánto tiempo, y puede quitarte el acceso en cualquier
-          momento. Cada consulta queda registrada para la familia.
-        </p>
-        {error && <p className="error" role="alert">{error}</p>}
-        {ninos === null && !error && <p>Cargando…</p>}
-        {ninos?.length === 0 && <p className="tarjeta" data-testid="sin-ninos">Todavía ninguna familia te ha compartido un reporte.</p>}
-
-        <div className="rejilla-ninos no-imprimir">
-          {ninos?.map((n) => (
-            <button key={n.nino_id} className="nino" onClick={() => setNinoId(n.nino_id)} aria-pressed={n.nino_id === ninoId}>
-              <span className="avatar" aria-hidden="true">{n.nombre.slice(0, 1).toUpperCase()}</span>
-              {n.nombre}
-              <small className="suave">
-                {n.alcance === "completo" ? "Completo" : "Resumen"} · hasta {fechaCorta(n.expira_en)}
-              </small>
-            </button>
-          ))}
+    <div data-testid="portal-especialista">
+      <header className="cab no-imprimir">
+        <div className="cab-in">
+          <Logo tam={36} />
+          <span className="etiqueta pendiente">Especialista</span>
+          <div className="cab-espacio" />
+          <span className="cab-correo suave">{usuario?.email}</span>
+          <button className="boton secundario pequeno" onClick={async () => { await salir(); navegar("/entrar"); }}>
+            <Icono nombre="salir" tam={16} /> Salir
+          </button>
         </div>
+      </header>
 
-        {ninoId && (
-          <div className="no-imprimir">
-            <label htmlFor="p-dias">Período</label>
-            <select id="p-dias" value={dias} onChange={(e) => setDias(Number(e.target.value))}>
-              <option value={7}>Última semana</option>
-              <option value={30}>Últimos 30 días</option>
-              <option value={90}>Últimos 90 días</option>
-            </select>
-          </div>
-        )}
-        {reporte && <VistaReporte r={reporte} />}
+      <main className="contenedor">
+        <div className="zona">
+          <aside className="zona-lado no-imprimir">
+            <div className="zona-titulo">Niños compartidos contigo</div>
+            {ninos === null && !error && <p className="suave" style={{ padding: "0 12px" }}>Cargando…</p>}
+            {ninos?.length === 0 && (
+              <div className="esp-vacio" data-testid="sin-ninos">
+                <Icono nombre="ninos" tam={26} />
+                <p>Todavía ninguna familia te ha compartido un reporte.</p>
+                <small>Las familias te dan acceso desde su Zona de padres usando tu correo.</small>
+              </div>
+            )}
+            <div className="esp-lista">
+              {ninos?.map((n, i) => {
+                const quedan = diasRestantes(n.expira_en);
+                return (
+                  <button key={n.nino_id} className="esp-nino" aria-pressed={n.nino_id === ninoId} onClick={() => { setNinoId(n.nino_id); setVista("reporte"); }}>
+                    <span className="avatar-g" style={{ background: COLORES[i % COLORES.length], width: 40, height: 40, fontSize: "1rem" }}>{n.nombre.slice(0, 1).toUpperCase()}</span>
+                    <span className="esp-nino-texto">
+                      <strong>{n.nombre} {pendientes(chats.find((c) => c.nino_id === n.nino_id && c.estado === "vigente")) > 0 && <span className="insignia">{pendientes(chats.find((c) => c.nino_id === n.nino_id && c.estado === "vigente"))}</span>}</strong>
+                      <small>{n.alcance === "completo" ? "Reporte completo" : "Resumen"} · {quedan === 0 ? "vence hoy" : `quedan ${quedan} días`}</small>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="esp-reglas">
+              <strong><Icono nombre="permisos" tam={15} /> Solo lectura</strong>
+              <ul>
+                <li>Ves lo que la familia eligió, por el tiempo que eligió (máximo 90 días).</li>
+                <li>Nunca ves respuestas una por una ni la condición declarada.</li>
+                <li>Cada consulta queda registrada y la familia la ve.</li>
+              </ul>
+            </div>
+          </aside>
+
+          <section className="zona-contenido">
+            {error && <p className="error" role="alert">{error}</p>}
+            {!ninoId && ninos && ninos.length > 0 && (
+              <div className="esp-elegir">
+                <Icono nombre="reporte" tam={34} />
+                <h2>Elige un niño</h2>
+                <p className="suave">Selecciona a la izquierda de quién quieres ver el reporte.</p>
+              </div>
+            )}
+            {elegido && (
+              <>
+                <div className="resumen-saludo no-imprimir">
+                  <div>
+                    <h2 style={{ margin: 0 }}>{elegido.nombre}</h2>
+                    <p className="suave" style={{ margin: 0 }}>
+                      {elegido.alcance === "completo" ? "Reporte completo (incluye atención y recomendaciones)" : "Resumen (sesiones, notas y nivel por habilidad)"} · acceso hasta el {fechaCorta(elegido.expira_en)}
+                    </p>
+                  </div>
+                  <div className="fila" style={{ gap: 8 }}>
+                    <div className="segmento" role="tablist" style={{ marginLeft: 0 }}>
+                      <button role="tab" aria-checked={vista === "reporte"} className="si" onClick={() => setVista("reporte")}><Icono nombre="reporte" tam={15} /> Reporte</button>
+                      <button role="tab" aria-checked={vista === "conversacion"} className="si" onClick={() => setVista("conversacion")} disabled={!chat}>
+                        <Icono nombre="ayuda" tam={15} /> Conversación{pendientes(chat) > 0 && <span className="insignia">{pendientes(chat)}</span>}
+                      </button>
+                    </div>
+                    {vista === "reporte" && <div className="segmento" role="tablist" style={{ marginLeft: 0 }}>
+                      {[[7, "7 días"], [30, "30 días"], [90, "90 días"]].map(([v, t]) => (
+                        <button key={v} role="tab" aria-checked={dias === v} className="si" onClick={() => setDias(Number(v))}>{t}</button>
+                      ))}
+                    </div>}
+                    {vista === "reporte" && <button className="boton secundario pequeno" onClick={() => window.print()}><Icono nombre="documento" tam={15} /> Imprimir</button>}
+                  </div>
+                </div>
+                {vista === "conversacion" && chat ? <Conversacion acceso={chat} rol="especialista" /> : (
+                  <>
+                    {cargando && <p className="suave">Cargando el reporte…</p>}
+                    {reporte && <div className="anim"><VistaReporte r={reporte} /></div>}
+                  </>
+                )}
+              </>
+            )}
+          </section>
+        </div>
       </main>
-    </>
+    </div>
   );
 }

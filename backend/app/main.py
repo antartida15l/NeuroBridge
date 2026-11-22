@@ -17,6 +17,12 @@ from app.modules.ninos.router import router as ninos_router
 from app.modules.contenido.router import router as contenido_router
 from app.modules.sesiones.router import router as sesiones_router
 from app.modules.dominio.router import router as dominio_router
+from app.modules.operacion.router import router as operacion_router
+from app.modules.admin.router import router as admin_router
+from app.modules.supervision.router import router as supervision_router
+from app.modules.asistente.router import router as asistente_router
+from app.modules.gestion.router import router as gestion_router
+from app.modules.comunicacion.router import router as comunicacion_router
 
 app = FastAPI(title="NeuroBridge API")
 app.add_middleware(
@@ -39,6 +45,12 @@ app.include_router(dominio_router)
 app.include_router(reportes_router)
 app.include_router(accesos_router)
 app.include_router(router_especialista)
+app.include_router(operacion_router)  
+app.include_router(admin_router) 
+app.include_router(supervision_router)
+app.include_router(asistente_router)
+app.include_router(gestion_router)
+app.include_router(comunicacion_router)
 
 @app.get("/salud")
 def salud(db: Session = Depends(get_db)):

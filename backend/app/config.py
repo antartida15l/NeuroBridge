@@ -16,6 +16,39 @@ class Settings(BaseSettings):
     zona_padres_minutes: int = 5
     cors_origins: list[str] = ["http://localhost:5173"]
 
+    # --- Correo: confirmación del correo y recuperación de contraseña ---
+    requiere_verificacion_email: bool = True
+    email_modo: str = "consola"      # "consola" (desarrollo) | "smtp" (real) | "memoria" (pruebas)
+    email_remitente: str = "NeuroBridge <no-responder@neurobridge.local>"
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_usuario: str = ""
+    smtp_password: str = ""
+    smtp_ssl: bool = False           # True = puerto 465 (SSL directo); False = 587 con STARTTLS
+    codigo_minutos: int = 10         # vigencia de los códigos
+
+    # --- Asistente guía para padres ---
+    # "local": solo respuestas guiadas, sin enviar nada a nadie. "anthropic": además usa un modelo de IA
+    # (requiere ASISTENTE_API_KEY y que el adulto active el consentimiento «Asistente con IA»).
+    # --- Guía para padres ---
+    asistente_proveedor: str = "local"
+    gemini_api_key: str = ""
+    gemini_api_key_2: str = ""
+    gemini_api_key_3: str = ""
+    gemini_api_key_4: str = ""
+    gemini_api_key_5: str = ""
+    gemini_api_keys: str = ""
+    gemini_modelo: str = "gemini-3.6-flash"
+    gemini_url: str = "https://generativelanguage.googleapis.com/v1beta/models/{modelo}:generateContent"
+    huggingface_api_key: str = ""
+    huggingface_api_keys: str = ""  # Opcional: varias separadas por coma
+    huggingface_url: str = "https://api-inference.huggingface.co/models/mistralai/Mistral-7B-Instruct-v0.3"
+    asistente_limite_diario: int = 30
+
+    # --- Ingreso con Google ---
+    google_client_id: str = ""
+
+    jitsi_dominio: str = "meet.jit.si"
 
 @lru_cache
 def get_settings() -> Settings:

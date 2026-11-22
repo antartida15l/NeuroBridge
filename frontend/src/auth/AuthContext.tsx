@@ -8,12 +8,22 @@ interface Contexto {
   estado: Estado;
   usuario: Usuario | null;
   entrar(email: string, password: string): Promise<void>;
-  registrar(email: string, password: string, aceptaTerminos: boolean): Promise<void>;
+  /** Si el servidor exige confirmar el correo, no abre sesión todavía. */
+  registrar(email: string, password: string, aceptaTerminos: boolean): Promise<{ necesitaVerificacion: boolean }>;
+  verificarEmail(email: string, codigo: string): Promise<void>;
+  reenviarCodigo(email: string): Promise<void>;
+  olvidePassword(email: string): Promise<void>;
+  restablecerPassword(email: string, codigo: string, nuevaPassword: string): Promise<void>;
+  entrarConGoogle(credential: string, aceptaTerminos: boolean): Promise<void>;
   salir(): Promise<void>;
   salirDeTodo(): Promise<void>;
 }
 
 const Ctx = createContext<Contexto | null>(null);
+
+interface RespuestaToken {
+  access_token: string;
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [estado, setEstado] = useState<Estado>("cargando");
@@ -48,22 +58,48 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [],
   );
 
-  const valor = useMemo<Contexto>(
-    () => ({
+  const valor = useMemo<Contexto>(() => {
+    async function abrirSesion(r: RespuestaToken) {
+      fijarToken(r.access_token);
+      await cargarUsuario();
+    }
+    return {
       estado,
       usuario,
       async entrar(email, password) {
-        const r = await api<{ access_token: string }>("/auth/login", { cuerpo: { email, password }, sinAuth: true });
-        fijarToken(r.access_token);
-        await cargarUsuario();
+        await abrirSesion(await api<RespuestaToken>("/auth/login", { cuerpo: { email, password }, sinAuth: true }));
       },
       async registrar(email, password, aceptaTerminos) {
-        const r = await api<{ access_token: string }>("/auth/registro", {
+        const r = await api<{ access_token: string | null; necesita_verificacion: boolean }>("/auth/registro", {
           cuerpo: { email, password, acepta_terminos: aceptaTerminos },
           sinAuth: true,
         });
-        fijarToken(r.access_token);
-        await cargarUsuario();
+        if (r.necesita_verificacion || !r.access_token) return { necesitaVerificacion: true };
+        await abrirSesion({ access_token: r.access_token });
+        return { necesitaVerificacion: false };
+      },
+      async verificarEmail(email, codigo) {
+        await abrirSesion(await api<RespuestaToken>("/auth/verificar-email", { cuerpo: { email, codigo }, sinAuth: true }));
+      },
+      async reenviarCodigo(email) {
+        await api("/auth/verificar-email/reenviar", { cuerpo: { email }, sinAuth: true });
+      },
+      async olvidePassword(email) {
+        await api("/auth/olvide-password", { cuerpo: { email }, sinAuth: true });
+      },
+      async restablecerPassword(email, codigo, nuevaPassword) {
+        await api("/auth/restablecer-password", {
+          cuerpo: { email, codigo, nueva_password: nuevaPassword },
+          sinAuth: true,
+        });
+      },
+      async entrarConGoogle(credential, aceptaTerminos) {
+        await abrirSesion(
+          await api<RespuestaToken>("/auth/google", {
+            cuerpo: { credential, acepta_terminos: aceptaTerminos },
+            sinAuth: true,
+          }),
+        );
       },
       async salir() {
         await api("/auth/logout", { metodo: "POST", sinAuth: true }).catch(() => undefined);
@@ -77,9 +113,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUsuario(null);
         setEstado("anonimo");
       },
-    }),
-    [estado, usuario, cargarUsuario],
-  );
+    };
+  }, [estado, usuario, cargarUsuario]);
 
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>;
 }

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api } from "../api/cliente";
 import type { Nino } from "../api/tipos";
+import { Link } from "react-router-dom";
 
 const CONDICIONES = [
   { valor: "ninguna", texto: "Ninguna / no aplica" },
@@ -19,6 +20,7 @@ export default function ListaNinos() {
   const [condicion, setCondicion] = useState("ninguna");
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
+  const [recien, setRecien] = useState<string | null>(null);
 
   const cargar = useCallback(() => api<Nino[]>("/ninos").then(setNinos, (e) => setError(e.message)), []);
   useEffect(() => {
@@ -31,6 +33,7 @@ export default function ListaNinos() {
     setOcupado(true);
     try {
       await api("/ninos", { zona: true, cuerpo: { nombre, edad: Number(edad), condicion } });
+      setRecien(nombre.trim());
       setNombre("");
       setCondicion("ninguna");
       await cargar();
@@ -54,15 +57,25 @@ export default function ListaNinos() {
   return (
     <section>
       <h2>Perfiles</h2>
-      {ninos.length === 0 && <p className="suave">Aún no hay perfiles.</p>}
-      <ul>
-        {ninos.map((n) => (
-          <li key={n.id} className="fila" style={{ marginBottom: 8 }}>
-            <strong>{n.nombre}</strong> · {n.edad} años
-            <button className="boton peligro pequeno" onClick={() => borrar(n)}>Eliminar</button>
-          </li>
-        ))}
-      </ul>
+            {ninos.length === 0 && (
+        <div className="tarjeta" data-testid="primeros-pasos">
+          <h3 style={{ marginTop: 0 }}>Primeros pasos</h3>
+          <ol>
+            <li><strong>Crea el perfil</strong> de tu hijo o hija con el formulario de abajo (toma un minuto).</li>
+            <li><strong>Decide sobre la cámara</strong> en la pestaña «Consentimientos». Es opcional: sin ella todo funciona igual.</li>
+            <li><strong>Deja que juegue.</strong> Toca «NeuroBridge» arriba para volver al inicio y elegir su perfil.</li>
+            <li><strong>Mira su avance</strong> en la pestaña «Reporte» después de las primeras sesiones.</li>
+          </ol>
+        </div>
+      )}
+      {recien && (
+        <div className="tarjeta" role="status" data-testid="perfil-creado">
+          <strong>¡Listo! {recien} ya puede jugar.</strong>
+          <p style={{ marginBottom: 0 }}>
+            <Link className="boton" to="/">Ir a jugar</Link>
+          </p>
+        </div>
+      )}
 
       <form className="tarjeta" onSubmit={crear}>
         <h3>Agregar un perfil</h3>

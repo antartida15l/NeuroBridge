@@ -5,6 +5,19 @@ diagnósticos."""
 from collections import defaultdict
 from statistics import mean
 
+# Nombres para mostrar en los textos. Una habilidad nueva sin entrada aquí se muestra con su identificador legible.
+NOMBRES_HABILIDAD = {
+    "matematica_suma": "sumas",
+    "matematica_resta": "restas",
+    "lectura_silabas": "sílabas",
+    "lectura_comprension": "comprensión lectora",
+}
+
+
+def _nombre(habilidad: str) -> str:
+    return NOMBRES_HABILIDAD.get(habilidad, habilidad.replace("_", " "))
+
+
 AVISO_REPORTE = (
     "Este reporte es orientativo: lo genera un sistema automático a partir del desempeño en "
     "los ejercicios y, si hubo permiso de cámara, de señales simples de atención. No es una "
@@ -83,6 +96,7 @@ def _atencion(sesiones: list[dict]) -> dict | None:
                          if peso_total else 0.0),
         "avisos": sum(a.get("avisos", 0) for a in con),
         "pausas_sugeridas": sum(a.get("pausas_sugeridas", 0) for a in con),
+        "puntos_concentracion": sum(s["kpi"].get("puntos_concentracion", 0) for s in sesiones),
     }
 
 
@@ -122,7 +136,7 @@ def recomendar(nombre: str, dias: int, resumen: dict, habilidades: list[dict],
 
     for h in habilidades:
         if h["nivel"] >= 3 and h["dominio"] >= 0.8:
-            info(f"En {h['habilidad'].replace('_', ' ')} el dominio es alto en el nivel máximo; "
+            info(f"En {_nombre(h['habilidad'])} el dominio es alto en el nivel máximo; "
                  f"podría ser un buen momento para explorar otra habilidad.")
 
     if atencion:

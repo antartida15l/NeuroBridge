@@ -1,0 +1,92 @@
+import { leerAjustes, VELOCIDAD } from "./ajustes";
+import { sonido } from "./efectos";
+
+/**
+ * Voz para leerle al niño. Reglas:
+ *  - Solo voces en español INSTALADAS en el equipo (localService): el texto no sale a internet.
+ *  - Frases cortas, una tras otra (algunos navegadores cortan las frases largas).
+ *  - Una sola voz a la vez: lo nuevo interrumpe lo anterior.
+ *  - Si no hay voz en español, se usa un sonido suave en su lugar.
+ */
+let voces: SpeechSynthesisVoice[] = [];
+let turno = 0;
+
+const sintesis = (): SpeechSynthesis | null => (typeof window !== "undefined" && "speechSynthesis" in window ? window.speechSynthesis : null);
+
+function cargarVoces(): Promise<SpeechSynthesisVoice[]> {
+  const s = sintesis();
+  if (!s) return Promise.resolve([]);
+  const ya = s.getVoices();
+  if (ya.length) return Promise.resolve((voces = ya));
+  return new Promise((ok) => {
+    const listo = () => ok((voces = s.getVoices()));
+    s.addEventListener?.("voiceschanged", listo, { once: true });
+    window.setTimeout(listo, 1500);
+  });
+}
+
+/** Voces en español de este equipo, primero las de Latinoamérica. */
+export async function vocesEspanol(): Promise<SpeechSynthesisVoice[]> {
+  const todas = await cargarVoces();
+  const es = todas.filter((v) => v.lang?.toLowerCase().startsWith("es") && v.localService !== false);
+  const peso = (v: SpeechSynthesisVoice) => (/-(MX|US|419|PE|CO|AR|CL)/i.test(v.lang) ? 0 : 1);
+  return es.sort((a, b) => peso(a) - peso(b));
+}
+
+export async function hayVoz(): Promise<boolean> {
+  return (await vocesEspanol()).length > 0;
+}
+
+async function elegirVoz(): Promise<SpeechSynthesisVoice | null> {
+  const lista = await vocesEspanol();
+  const pedida = leerAjustes().voz;
+  return lista.find((v) => v.voiceURI === pedida) ?? lista[0] ?? null;
+}
+
+function trocear(textos: string | string[]): string[] {
+  const lista = Array.isArray(textos) ? textos : [textos];
+  return lista.flatMap((t) => t.split(/(?<=[.!?¿¡:;])\s+/)).map((t) => t.trim()).filter(Boolean);
+}
+
+export function callarVoz(): void {
+  turno++;
+  sintesis()?.cancel();
+}
+
+/** Lee en voz alta. `forzar` ignora el silencio (para el botón «Probar voz» del adulto). */
+export async function decir(textos: string | string[], forzar = false): Promise<void> {
+  const s = sintesis();
+  const a = leerAjustes();
+  if (!s || (a.silencio && !forzar)) return;
+  const voz = await elegirVoz();
+  if (!voz) return;
+  callarVoz();
+  const mio = turno;
+  for (const frase of trocear(textos)) {
+    if (mio !== turno) return;
+    await new Promise<void>((fin) => {
+      const u = new SpeechSynthesisUtterance(frase);
+      u.voice = voz;
+      u.lang = voz.lang;
+      u.rate = VELOCIDAD[a.velocidad];
+      u.pitch = 1.05;
+      u.volume = Math.max(0, Math.min(1, a.volumenVoz));
+      u.onend = () => fin();
+      u.onerror = () => fin();
+      s.speak(u);
+      // Seguro: si el navegador nunca avisa el final, se continúa igual
+      window.setTimeout(fin, 1500 + frase.length * 120);
+    });
+  }
+}
+
+/** Recordatorio amable al niño (se distrajo, se ausentó…): voz si el adulto lo permite, si no un sonido. */
+export async function avisar(texto: string): Promise<void> {
+  const a = leerAjustes();
+  if (a.silencio) return;
+  sonido("aviso");
+  if (a.avisosVoz && (await hayVoz())) {
+    await new Promise((r) => window.setTimeout(r, 450));
+    await decir(texto);
+  }
+}

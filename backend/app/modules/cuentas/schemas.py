@@ -7,6 +7,12 @@ class RegistroIn(BaseModel):
     acepta_terminos: bool
 
 
+class RegistroOut(BaseModel):
+    access_token: str | None = None      # None cuando primero hay que confirmar el correo
+    token_type: str = "bearer"
+    necesita_verificacion: bool = False
+
+
 class LoginIn(BaseModel):
     email: EmailStr
     password: str = Field(max_length=128)
@@ -17,15 +23,36 @@ class TokenOut(BaseModel):
     token_type: str = "bearer"
 
 
+class EmailIn(BaseModel):
+    email: EmailStr
+
+
+class CodigoIn(BaseModel):
+    email: EmailStr
+    codigo: str = Field(pattern=r"^\d{6}$")
+
+
+class RestablecerIn(CodigoIn):
+    nueva_password: str = Field(min_length=10, max_length=128)
+
+
+class GoogleIn(BaseModel):
+    credential: str = Field(min_length=20, max_length=4096)
+    acepta_terminos: bool = False        # solo hace falta al crear una cuenta nueva
+
+
 class PinIn(BaseModel):
     pin: str = Field(pattern=r"^\d{4,6}$")
 
 
 class PinSetIn(PinIn):
-    password: str = Field(max_length=128)  # se pide la contraseña para cambiar el PIN
+    password: str | None = Field(default=None, max_length=128)           # cuentas con contraseña
+    pin_actual: str | None = Field(default=None, pattern=r"^\d{4,6}$")   # cuentas de Google que cambian su PIN
 
 
 class UsuarioOut(BaseModel):
     id: str
     email: str
     rol: str
+    tiene_password: bool = True
+    tiene_pin: bool = False

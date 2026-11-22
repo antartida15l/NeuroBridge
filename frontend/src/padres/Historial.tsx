@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/cliente";
 import type { Nino, Observacion, Sesion } from "../api/tipos";
+import { fechaHora, nombreHabilidad } from "../reportes/etiquetas";
 
 interface Dominio {
   habilidades: Record<string, { nivel: number; dominio: number; racha: number; muestras: number }>;
@@ -33,6 +34,12 @@ export default function Historial() {
     );
   }, [ninoId]);
 
+    // Una sesión sin terminar y sin respuestas es una pestaña cerrada a medias: no aporta nada al historial.
+  const DOS_HORAS = 2 * 60 * 60 * 1000;
+  const visibles = sesiones.filter((s) =>
+    s.fin ? Number(s.kpi.respondidas ?? 0) > 0 : Date.now() - new Date(s.inicio).getTime() < DOS_HORAS);
+  const ocultas = sesiones.length - visibles.length;
+
   async function verObservaciones(id: string) {
     setObs({ id, lista: await api<Observacion[]>(`/sesiones/${id}/observaciones`) });
   }
@@ -55,31 +62,37 @@ export default function Historial() {
               <h3>Nivel por habilidad</h3>
               <ul>
                 {Object.entries(dominio.habilidades).map(([h, d]) => (
-                  <li key={h}>{h.replace(/_/g, " ")}: nivel {d.nivel} de 3 · dominio {Math.round(d.dominio * 100)} %</li>
+                  <li key={h}>{nombreHabilidad(h)}: nivel {d.nivel} de 3 · dominio {Math.round(d.dominio * 100)} %</li>
                 ))}
               </ul>
             </div>
           )}
 
-          {sesiones.length === 0 ? (
+                    {visibles.length === 0 ? (
             <p className="suave">Todavía no hay sesiones.</p>
           ) : (
-            <table>
+            <table className="tabla-historial">
               <thead>
-                <tr><th>Fecha</th><th>Actividad</th><th>Aciertos</th><th>Nota (0–20)</th><th /></tr>
+                <tr><th>Fecha</th><th>Actividad</th><th>Aciertos</th><th>Nota</th><th><span className="solo-lectores">Detalle</span></th></tr>
               </thead>
               <tbody>
-                {sesiones.map((s) => (
+                {visibles.map((s) => (
                   <tr key={s.id}>
-                    <td>{new Date(s.inicio).toLocaleString()}</td>
-                    <td>{s.ajustes.habilidad.replace(/_/g, " ")}</td>
-                    <td>{s.fin ? `${s.kpi.correctas ?? 0}/${s.kpi.respondidas ?? 0}` : "sin terminar"}</td>
+                    <td>{fechaHora(s.inicio)}</td>
+                    <td>{nombreHabilidad(s.ajustes.habilidad)}</td>
+                    <td>{s.fin ? `${s.kpi.correctas ?? 0}/${s.kpi.respondidas ?? 0}` : "en curso"}</td>
                     <td>{s.nota ?? "—"}</td>
-                    <td>{s.fin && <button className="boton secundario pequeno" onClick={() => verObservaciones(s.id)}>Observaciones</button>}</td>
+                    <td>{s.fin && <button className="boton secundario pequeno" aria-label={`Ver observaciones de la sesión del ${fechaHora(s.inicio)}`} onClick={() => verObservaciones(s.id)}>Ver</button>}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
+          )}
+
+          {ocultas > 0 && (
+            <p className="suave">
+              No se muestran {ocultas} {ocultas === 1 ? "sesión interrumpida" : "sesiones interrumpidas"} (se abrieron pero no se jugaron).
+            </p>
           )}
 
           {obs && (

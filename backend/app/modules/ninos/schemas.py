@@ -30,7 +30,6 @@ class NinoOut(BaseModel):
     id: str
     nombre: str
     edad: int
-    perfil: str
     dominio: dict
     creado_en: datetime
 

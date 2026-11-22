@@ -7,10 +7,11 @@ from app.db import get_db
 from app.deps import requiere_rol
 from app.modules.consentimientos import service
 from app.modules.consentimientos.schemas import CambioIn, ConsentimientoOut, HistorialOut
+from app.modules.especialistas import service as especialistas 
 
 router = APIRouter(prefix="/consentimientos", tags=["consentimientos"])
 
-Tipo = Literal["terminos", "camara", "investigacion"]
+Tipo = Literal["terminos", "camara", "investigacion", "especialista", "asistente_ia", "llamadas"]
 solo_padres = requiere_rol("padre")
 
 
@@ -27,6 +28,8 @@ def cambiar(tipo: Tipo, datos: CambioIn, u: dict = Depends(solo_padres),
             status.HTTP_409_CONFLICT,
             "Los términos no se pueden retirar. Para hacerlo, elimina tu cuenta.")
     service.cambiar(db, u["id"], tipo, datos.aceptado)
+    if tipo == "especialista" and not datos.aceptado:
+        especialistas.revocar_todos(db, u["id"])
     return service.estado_todos(db, u["id"])
 
 

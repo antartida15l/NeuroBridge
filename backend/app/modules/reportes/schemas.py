@@ -40,6 +40,7 @@ class AtencionReporte(BaseModel):
     pct_malestar: float
     avisos: int
     pausas_sugeridas: int
+    puntos_concentracion: int = 0
 
 
 class Recomendacion(BaseModel):

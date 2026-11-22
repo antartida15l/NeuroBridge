@@ -121,3 +121,13 @@ def test_el_reporte_nunca_diagnostica_ni_revela_la_condicion(alcance):
     assert "perfil" not in plano and "condicion" not in plano
     if alcance == "completo":
         assert textos(r)[-1] == AVISO_REPORTE
+
+def test_las_recomendaciones_usan_nombres_legibles_de_habilidad():
+    from app.modules.reportes.calculo import recomendar
+    resumen = {"sesiones": 6, "tendencia": "estable", "nota_media": 15.0}
+    habs = [{"habilidad": "lectura_silabas", "nivel": 3, "dominio": 0.9},
+            {"habilidad": "matematica_suma", "nivel": 3, "dominio": 0.9},
+            {"habilidad": "dibujo_libre", "nivel": 3, "dominio": 0.9}]
+    textos = " ".join(r["texto"] for r in recomendar("Luis", 30, resumen, habs, None))
+    assert "En sílabas" in textos and "En sumas" in textos and "En dibujo libre" in textos
+    assert "silabas" not in textos and "matematica" not in textos

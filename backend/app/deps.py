@@ -21,7 +21,8 @@ def usuario_actual(
     except TokenInvalido:
         raise _NO_AUTH
     fila = db.execute(
-        text("SELECT id::text AS id, email::text AS email, rol, token_version "
+            text("SELECT id::text AS id, email::text AS email, rol, token_version, tiene_password, "
+             "(pin_hash IS NOT NULL) AS tiene_pin "
              "FROM usuarios WHERE id = CAST(:id AS uuid)"),
         {"id": payload["sub"]},
     ).mappings().first()

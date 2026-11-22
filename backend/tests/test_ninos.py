@@ -11,13 +11,19 @@ def _crear(client, zona, **kw):
     datos = {"nombre": "Luis", "edad": 8, "condicion": "tdah", **kw}
     return client.post("/ninos", json=datos, headers=zona)
 
+def _perfil_en_bd(db, nino_id):
+    return db.execute(text("SELECT perfil FROM ninos WHERE id = CAST(:i AS uuid)"), {"i": nino_id}).scalar()
 
-def test_crear_asigna_perfil_y_no_expone_la_condicion(client, registrar, con_zona):
-    r = _crear(client, con_zona(registrar()))
+def test_crear_asigna_perfil_y_no_expone_ni_condicion_ni_perfil(client, registrar, con_zona, db):
+    h = con_zona(registrar())
+    r = _crear(client, h)
     assert r.status_code == 201
     cuerpo = r.json()
-    assert cuerpo["perfil"] == "tdah"
-    assert "condicion" not in cuerpo and "condicion_cifrada" not in cuerpo
+    assert _perfil_en_bd(db, cuerpo["id"]) == "tdah"
+    for campo in ("condicion", "condicion_cifrada", "perfil"):
+        assert campo not in cuerpo
+    assert "perfil" not in client.get("/ninos", headers=h).json()[0]
+    assert "perfil" not in client.get(f"/ninos/{cuerpo['id']}", headers=h).json()
 
 
 @pytest.mark.parametrize("condicion,perfil", [
@@ -25,10 +31,10 @@ def test_crear_asigna_perfil_y_no_expone_la_condicion(client, registrar, con_zon
     ("discalculia", "discalculia"), ("ninguna", "general"),
     ("otra", "general"), ("prefiero_no_decir", "general"),
 ])
-def test_perfil_segun_condicion_declarada(client, registrar, con_zona, condicion, perfil):
-    r = _crear(client, con_zona(registrar()), condicion=condicion)
-    assert r.json()["perfil"] == perfil
 
+def test_perfil_segun_condicion_declarada(client, registrar, con_zona, db, condicion, perfil):
+    r = _crear(client, con_zona(registrar()), condicion=condicion)
+    assert _perfil_en_bd(db, r.json()["id"]) == perfil
 
 def test_condicion_va_cifrada_en_la_base(client, registrar, con_zona, db):
     z = con_zona(registrar())
@@ -112,22 +118,20 @@ def test_validaciones(client, registrar, con_zona, cuerpo):
     assert client.post("/ninos", json=cuerpo, headers=con_zona(registrar())).status_code == 422
 
 
-def test_actualizar_condicion_cambia_el_perfil(client, registrar, con_zona):
+def test_actualizar_condicion_cambia_el_perfil(client, registrar, con_zona, db):
     z = con_zona(registrar())
     nino = _crear(client, z, condicion="tdah").json()
     r = client.patch(f"/ninos/{nino['id']}", json={"condicion": "dislexia"}, headers=z)
-    assert r.status_code == 200 and r.json()["perfil"] == "dislexia"
-    assert client.get(f"/ninos/{nino['id']}/condicion", headers=z).json() == {
-        "condicion": "dislexia"}
+    assert r.status_code == 200 and "perfil" not in r.json()
+    assert _perfil_en_bd(db, nino["id"]) == "dislexia"
+    assert client.get(f"/ninos/{nino['id']}/condicion", headers=z).json() == {"condicion": "dislexia"}
 
-
-def test_actualizar_nombre_conserva_lo_demas(client, registrar, con_zona):
+def test_actualizar_nombre_conserva_lo_demas(client, registrar, con_zona, db):
     z = con_zona(registrar())
     nino = _crear(client, z, condicion="tea").json()
     r = client.patch(f"/ninos/{nino['id']}", json={"nombre": "  Mateo "}, headers=z).json()
-    assert (r["nombre"], r["edad"], r["perfil"]) == ("Mateo", 8, "tea")
+    assert (r["nombre"], r["edad"], _perfil_en_bd(db, nino["id"])) == ("Mateo", 8, "tea")
     assert client.get(f"/ninos/{nino['id']}/condicion", headers=z).json() == {"condicion": "tea"}
-
 
 def test_actualizar_sin_campos(client, registrar, con_zona):
     z = con_zona(registrar())

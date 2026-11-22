@@ -1,7 +1,6 @@
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from "react-router-dom";
 import { AuthProvider, useAuth } from "./auth/AuthContext";
 import CuentaAdmin from "./auth/CuentaAdmin";
-import PantallaAuth from "./auth/PantallaAuth";
 import Cabecera from "./Cabecera";
 import PortalEspecialista from "./especialista/PortalEspecialista";
 import Laboratorio from "./laboratorio/Laboratorio";
@@ -9,6 +8,9 @@ import ElegirActividad from "./ninos/ElegirActividad";
 import SeleccionNino from "./ninos/SeleccionNino";
 import ZonaPadres from "./padres/ZonaPadres";
 import PantallaSesion from "./sesion/PantallaSesion";
+import ErrorBoundary from "./ErrorBoundary";
+import Entrada from "./auth/Entrada";
+import ExigirPermisos from "./padres/ExigirPermisos";
 
 /** Pantallas de padres e hijos. Cada rol tiene su sitio: no se muestra "Sin permiso" a quien entra por la puerta equivocada. */
 function RutaPadre() {
@@ -17,7 +19,7 @@ function RutaPadre() {
   if (estado === "anonimo") return <Navigate to="/entrar" replace />;
   if (usuario?.rol === "especialista") return <Navigate to="/especialista" replace />;
   if (usuario?.rol === "admin") return <CuentaAdmin />;
-  return <Outlet />;
+  return <ExigirPermisos><Outlet /></ExigirPermisos>;
 }
 
 function RutaEspecialista() {
@@ -32,8 +34,9 @@ export default function App() {
   return (
     <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <AuthProvider>
+        <ErrorBoundary>
         <Routes>
-          <Route path="/entrar" element={<PantallaAuth />} />
+          <Route path="/entrar" element={<Entrada />} />
           <Route path="/laboratorio" element={<Laboratorio />} />
           <Route element={<RutaEspecialista />}>
             <Route path="/especialista" element={<PortalEspecialista />} />
@@ -48,6 +51,7 @@ export default function App() {
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </ErrorBoundary>
       </AuthProvider>
     </BrowserRouter>
   );

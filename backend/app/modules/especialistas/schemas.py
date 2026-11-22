@@ -11,6 +11,7 @@ class AccesoIn(BaseModel):
     alcance: Literal["resumen", "completo"]
     # Máximo 90 días; también lo impone la base de datos.
     dias: int = Field(default=30, ge=1, le=90)
+    acepta_compartir: Literal[True]
 
 
 class AccesoOut(BaseModel):

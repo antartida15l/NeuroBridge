@@ -1,0 +1,677 @@
+[
+  {
+    "codigo": "silabas-n1-b01",
+    "habilidad": "lectura_silabas",
+    "nivel": 1,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "¿Con qué sílaba empieza «pato»?",
+      "opciones": [
+        "pe",
+        "be",
+        "pa"
+      ],
+      "correcta": 2
+    }
+  },
+  {
+    "codigo": "silabas-n1-b02",
+    "habilidad": "lectura_silabas",
+    "nivel": 1,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "¿Con qué sílaba empieza «taza»?",
+      "opciones": [
+        "pa",
+        "ta",
+        "so"
+      ],
+      "correcta": 1
+    }
+  },
+  {
+    "codigo": "silabas-n1-b03",
+    "habilidad": "lectura_silabas",
+    "nivel": 1,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "¿Con qué sílaba empieza «luna»?",
+      "opciones": [
+        "ca",
+        "to",
+        "lu"
+      ],
+      "correcta": 2
+    }
+  },
+  {
+    "codigo": "silabas-n1-b04",
+    "habilidad": "lectura_silabas",
+    "nivel": 1,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "¿Con qué sílaba empieza «casa»?",
+      "opciones": [
+        "ca",
+        "ta",
+        "fo"
+      ],
+      "correcta": 0
+    }
+  },
+  {
+    "codigo": "silabas-n1-b05",
+    "habilidad": "lectura_silabas",
+    "nivel": 1,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "¿Con qué sílaba empieza «lima»?",
+      "opciones": [
+        "li",
+        "to",
+        "ta"
+      ],
+      "correcta": 0
+    }
+  },
+  {
+    "codigo": "silabas-n1-b06",
+    "habilidad": "lectura_silabas",
+    "nivel": 1,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "¿Con qué sílaba empieza «nube»?",
+      "opciones": [
+        "nu",
+        "no",
+        "do"
+      ],
+      "correcta": 0
+    }
+  },
+  {
+    "codigo": "silabas-n1-b07",
+    "habilidad": "lectura_silabas",
+    "nivel": 1,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "¿Con qué sílaba empieza «mano»?",
+      "opciones": [
+        "so",
+        "ma",
+        "bo"
+      ],
+      "correcta": 1
+    }
+  },
+  {
+    "codigo": "silabas-n1-b08",
+    "habilidad": "lectura_silabas",
+    "nivel": 1,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "¿Con qué sílaba empieza «vaca»?",
+      "opciones": [
+        "ra",
+        "mo",
+        "va"
+      ],
+      "correcta": 2
+    }
+  },
+  {
+    "codigo": "silabas-n1-b09",
+    "habilidad": "lectura_silabas",
+    "nivel": 1,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "¿Con qué sílaba empieza «rana»?",
+      "opciones": [
+        "li",
+        "ra",
+        "do"
+      ],
+      "correcta": 1
+    }
+  },
+  {
+    "codigo": "silabas-n1-b10",
+    "habilidad": "lectura_silabas",
+    "nivel": 1,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "¿Con qué sílaba empieza «ropa»?",
+      "opciones": [
+        "ro",
+        "co",
+        "do"
+      ],
+      "correcta": 0
+    }
+  },
+  {
+    "codigo": "silabas-n1-b11",
+    "habilidad": "lectura_silabas",
+    "nivel": 1,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "¿Con qué sílaba empieza «mono»?",
+      "opciones": [
+        "mo",
+        "to",
+        "li"
+      ],
+      "correcta": 0
+    }
+  },
+  {
+    "codigo": "silabas-n1-b12",
+    "habilidad": "lectura_silabas",
+    "nivel": 1,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "¿Con qué sílaba empieza «gato»?",
+      "opciones": [
+        "ga",
+        "do",
+        "ra"
+      ],
+      "correcta": 0
+    }
+  },
+  {
+    "codigo": "silabas-n1-b13",
+    "habilidad": "lectura_silabas",
+    "nivel": 1,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "¿Con qué sílaba empieza «foca»?",
+      "opciones": [
+        "fo",
+        "nu",
+        "co"
+      ],
+      "correcta": 0
+    }
+  },
+  {
+    "codigo": "silabas-n1-b14",
+    "habilidad": "lectura_silabas",
+    "nivel": 1,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "¿Con qué sílaba empieza «pelo»?",
+      "opciones": [
+        "li",
+        "fo",
+        "pe"
+      ],
+      "correcta": 2
+    }
+  },
+  {
+    "codigo": "silabas-n1-b15",
+    "habilidad": "lectura_silabas",
+    "nivel": 1,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "¿Con qué sílaba empieza «copa»?",
+      "opciones": [
+        "co",
+        "va",
+        "mo"
+      ],
+      "correcta": 0
+    }
+  },
+  {
+    "codigo": "silabas-n2-b01",
+    "habilidad": "lectura_silabas",
+    "nivel": 2,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "¿Con qué sílaba termina «vaca»?",
+      "opciones": [
+        "ga",
+        "ca",
+        "co"
+      ],
+      "correcta": 1
+    }
+  },
+  {
+    "codigo": "silabas-n2-b02",
+    "habilidad": "lectura_silabas",
+    "nivel": 2,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "¿Con qué sílaba termina «nube»?",
+      "opciones": [
+        "pa",
+        "be",
+        "ca"
+      ],
+      "correcta": 1
+    }
+  },
+  {
+    "codigo": "silabas-n2-b03",
+    "habilidad": "lectura_silabas",
+    "nivel": 2,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "¿Con qué sílaba termina «lima»?",
+      "opciones": [
+        "de",
+        "co",
+        "ma"
+      ],
+      "correcta": 2
+    }
+  },
+  {
+    "codigo": "silabas-n2-b04",
+    "habilidad": "lectura_silabas",
+    "nivel": 2,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "¿Con qué sílaba termina «rana»?",
+      "opciones": [
+        "pe",
+        "mo",
+        "na"
+      ],
+      "correcta": 2
+    }
+  },
+  {
+    "codigo": "silabas-n2-b05",
+    "habilidad": "lectura_silabas",
+    "nivel": 2,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "¿Con qué sílaba termina «casa»?",
+      "opciones": [
+        "za",
+        "sa",
+        "be"
+      ],
+      "correcta": 1
+    }
+  },
+  {
+    "codigo": "silabas-n2-b06",
+    "habilidad": "lectura_silabas",
+    "nivel": 2,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "¿Con qué sílaba termina «dedo»?",
+      "opciones": [
+        "do",
+        "mo",
+        "co"
+      ],
+      "correcta": 0
+    }
+  },
+  {
+    "codigo": "silabas-n2-b07",
+    "habilidad": "lectura_silabas",
+    "nivel": 2,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "¿Con qué sílaba termina «sopa»?",
+      "opciones": [
+        "to",
+        "pa",
+        "ra"
+      ],
+      "correcta": 1
+    }
+  },
+  {
+    "codigo": "silabas-n2-b08",
+    "habilidad": "lectura_silabas",
+    "nivel": 2,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "¿Con qué sílaba termina «luna»?",
+      "opciones": [
+        "va",
+        "na",
+        "mo"
+      ],
+      "correcta": 1
+    }
+  },
+  {
+    "codigo": "silabas-n2-b09",
+    "habilidad": "lectura_silabas",
+    "nivel": 2,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "¿Con qué sílaba termina «copa»?",
+      "opciones": [
+        "pa",
+        "lo",
+        "ma"
+      ],
+      "correcta": 0
+    }
+  },
+  {
+    "codigo": "silabas-n2-b10",
+    "habilidad": "lectura_silabas",
+    "nivel": 2,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "¿Con qué sílaba termina «bota»?",
+      "opciones": [
+        "co",
+        "ta",
+        "sa"
+      ],
+      "correcta": 1
+    }
+  },
+  {
+    "codigo": "silabas-n2-b11",
+    "habilidad": "lectura_silabas",
+    "nivel": 2,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "¿Con qué sílaba termina «taza»?",
+      "opciones": [
+        "pe",
+        "za",
+        "ga"
+      ],
+      "correcta": 1
+    }
+  },
+  {
+    "codigo": "silabas-n2-b12",
+    "habilidad": "lectura_silabas",
+    "nivel": 2,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "¿Con qué sílaba termina «mano»?",
+      "opciones": [
+        "ma",
+        "ra",
+        "no"
+      ],
+      "correcta": 2
+    }
+  },
+  {
+    "codigo": "silabas-n2-b13",
+    "habilidad": "lectura_silabas",
+    "nivel": 2,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "¿Con qué sílaba termina «pato»?",
+      "opciones": [
+        "ga",
+        "to",
+        "va"
+      ],
+      "correcta": 1
+    }
+  },
+  {
+    "codigo": "silabas-n2-b14",
+    "habilidad": "lectura_silabas",
+    "nivel": 2,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "¿Con qué sílaba termina «mesa»?",
+      "opciones": [
+        "de",
+        "sa",
+        "mo"
+      ],
+      "correcta": 1
+    }
+  },
+  {
+    "codigo": "silabas-n2-b15",
+    "habilidad": "lectura_silabas",
+    "nivel": 2,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "¿Con qué sílaba termina «sapo»?",
+      "opciones": [
+        "so",
+        "po",
+        "ca"
+      ],
+      "correcta": 1
+    }
+  },
+  {
+    "codigo": "silabas-n3-b01",
+    "habilidad": "lectura_silabas",
+    "nivel": 3,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "¿Cuántas sílabas tiene «árbol»? (aplaude al decirla)",
+      "opciones": [
+        "2",
+        "1",
+        "4"
+      ],
+      "correcta": 0
+    }
+  },
+  {
+    "codigo": "silabas-n3-b02",
+    "habilidad": "lectura_silabas",
+    "nivel": 3,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "¿Cuántas sílabas tiene «camisa»? (aplaude al decirla)",
+      "opciones": [
+        "1",
+        "3",
+        "4"
+      ],
+      "correcta": 1
+    }
+  },
+  {
+    "codigo": "silabas-n3-b03",
+    "habilidad": "lectura_silabas",
+    "nivel": 3,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "¿Cuántas sílabas tiene «cocodrilo»? (aplaude al decirla)",
+      "opciones": [
+        "3",
+        "4",
+        "2"
+      ],
+      "correcta": 1
+    }
+  },
+  {
+    "codigo": "silabas-n3-b04",
+    "habilidad": "lectura_silabas",
+    "nivel": 3,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "¿Cuántas sílabas tiene «ventana»? (aplaude al decirla)",
+      "opciones": [
+        "4",
+        "3",
+        "2"
+      ],
+      "correcta": 1
+    }
+  },
+  {
+    "codigo": "silabas-n3-b05",
+    "habilidad": "lectura_silabas",
+    "nivel": 3,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "¿Cuántas sílabas tiene «pelota»? (aplaude al decirla)",
+      "opciones": [
+        "4",
+        "2",
+        "3"
+      ],
+      "correcta": 2
+    }
+  },
+  {
+    "codigo": "silabas-n3-b06",
+    "habilidad": "lectura_silabas",
+    "nivel": 3,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "¿Cuántas sílabas tiene «teléfono»? (aplaude al decirla)",
+      "opciones": [
+        "1",
+        "2",
+        "4"
+      ],
+      "correcta": 2
+    }
+  },
+  {
+    "codigo": "silabas-n3-b07",
+    "habilidad": "lectura_silabas",
+    "nivel": 3,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "¿Cuántas sílabas tiene «elefante»? (aplaude al decirla)",
+      "opciones": [
+        "4",
+        "3",
+        "1"
+      ],
+      "correcta": 0
+    }
+  },
+  {
+    "codigo": "silabas-n3-b08",
+    "habilidad": "lectura_silabas",
+    "nivel": 3,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "¿Cuántas sílabas tiene «pan»? (aplaude al decirla)",
+      "opciones": [
+        "3",
+        "1",
+        "2"
+      ],
+      "correcta": 1
+    }
+  },
+  {
+    "codigo": "silabas-n3-b09",
+    "habilidad": "lectura_silabas",
+    "nivel": 3,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "¿Cuántas sílabas tiene «casa»? (aplaude al decirla)",
+      "opciones": [
+        "2",
+        "3",
+        "1"
+      ],
+      "correcta": 0
+    }
+  },
+  {
+    "codigo": "silabas-n3-b10",
+    "habilidad": "lectura_silabas",
+    "nivel": 3,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "¿Cuántas sílabas tiene «gato»? (aplaude al decirla)",
+      "opciones": [
+        "3",
+        "2",
+        "1"
+      ],
+      "correcta": 1
+    }
+  },
+  {
+    "codigo": "silabas-n3-b11",
+    "habilidad": "lectura_silabas",
+    "nivel": 3,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "¿Cuántas sílabas tiene «luz»? (aplaude al decirla)",
+      "opciones": [
+        "1",
+        "2",
+        "4"
+      ],
+      "correcta": 0
+    }
+  },
+  {
+    "codigo": "silabas-n3-b12",
+    "habilidad": "lectura_silabas",
+    "nivel": 3,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "¿Cuántas sílabas tiene «mariposa»? (aplaude al decirla)",
+      "opciones": [
+        "2",
+        "1",
+        "4"
+      ],
+      "correcta": 2
+    }
+  },
+  {
+    "codigo": "silabas-n3-b13",
+    "habilidad": "lectura_silabas",
+    "nivel": 3,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "¿Cuántas sílabas tiene «escuela»? (aplaude al decirla)",
+      "opciones": [
+        "2",
+        "1",
+        "3"
+      ],
+      "correcta": 2
+    }
+  },
+  {
+    "codigo": "silabas-n3-b14",
+    "habilidad": "lectura_silabas",
+    "nivel": 3,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "¿Cuántas sílabas tiene «sol»? (aplaude al decirla)",
+      "opciones": [
+        "1",
+        "2",
+        "3"
+      ],
+      "correcta": 0
+    }
+  },
+  {
+    "codigo": "silabas-n3-b15",
+    "habilidad": "lectura_silabas",
+    "nivel": 3,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "¿Cuántas sílabas tiene «flor»? (aplaude al decirla)",
+      "opciones": [
+        "1",
+        "3",
+        "4"
+      ],
+      "correcta": 0
+    }
+  }
+]

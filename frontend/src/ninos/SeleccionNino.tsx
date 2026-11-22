@@ -1,35 +1,53 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "../api/cliente";
-import type { Nino } from "../api/tipos";
+import type { Consentimiento, Nino } from "../api/tipos";
+import { camaraPreparada } from "../ia/camara";
+import PrepararCamara from "./PrepararCamara";
 
 export default function SeleccionNino() {
   const [ninos, setNinos] = useState<Nino[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [pideCamara, setPideCamara] = useState(false);
+  const [lista, setLista] = useState(camaraPreparada());
+  const [sinCamara, setSinCamara] = useState(false);
   const navegar = useNavigate();
 
   useEffect(() => {
     api<Nino[]>("/ninos").then(setNinos, (e) => setError(e instanceof Error ? e.message : "Error"));
+    api<Consentimiento[]>("/consentimientos").then(
+      (c) => setPideCamara(!!c.find((x) => x.tipo === "camara")?.aceptado),
+      () => undefined,
+    );
   }, []);
 
+  const falta = pideCamara && !lista && !sinCamara;
+
   return (
-    <main className="contenedor">
+    <main className="contenedor inicio-nino">
       <h1>¿Quién va a jugar hoy?</h1>
+      <p className="sub">Toca tu nombre para empezar.</p>
       {error && <p className="error" role="alert">{error}</p>}
       {ninos === null && !error && <p>Cargando…</p>}
       {ninos?.length === 0 && (
-        <p className="tarjeta">
-          Todavía no hay perfiles. Un adulto puede crear uno en la <Link to="/padres">zona de padres</Link>.
-        </p>
+        <div className="tarjeta" style={{ maxWidth: 560, margin: "0 auto" }}>
+          <h2 style={{ marginTop: 0 }}>Todavía no hay perfiles</h2>
+          <p className="suave">Un adulto puede crear el primero en la Zona de padres. Toma un minuto.</p>
+          <Link className="boton" to="/padres">Ir a la Zona de padres</Link>
+        </div>
       )}
-      <div className="rejilla-ninos">
-        {ninos?.map((n) => (
-          <button key={n.id} className="nino" onClick={() => navegar(`/jugar/${n.id}`)}>
+      {falta && <PrepararCamara onLista={() => setLista(true)} onSinCamara={() => setSinCamara(true)} />}
+      <div className="rejilla-ninos" style={falta ? { opacity: 0.5, pointerEvents: "none" } : undefined} aria-disabled={falta}>
+        {ninos?.map((n, i) => (
+          <button key={n.id} className={`nino nino-c${i % 5}`} onClick={() => navegar(`/jugar/${n.id}`)}>
             <span className="avatar" aria-hidden="true">{n.nombre.slice(0, 1).toUpperCase()}</span>
             {n.nombre}
           </button>
         ))}
       </div>
+      {ninos && ninos.length > 0 && (
+        <p className="suave" style={{ marginTop: 48, fontSize: "0.95rem" }}>¿Eres mamá, papá o tutor? <Link to="/padres">Entra a la Zona de padres</Link></p>
+      )}
     </main>
   );
 }

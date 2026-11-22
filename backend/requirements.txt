@@ -19,4 +19,5 @@ slowapi>=0.1.9
 
 # --- Logs y utilidades ---
 structlog>=24.4
-tzdata
+tzdatagoogle-auth>=2.34
+requests>=2.32

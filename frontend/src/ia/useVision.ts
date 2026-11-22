@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import { angulosCabeza, puntuacionAtencion } from "./atencion";
 import { cargarClasificador, type ClasificadorEmociones } from "./clasificador";
 import { emocionDominante, SuavizadorEmocion, type Emocion } from "./emociones";
+import { mensajeCamara, tomarCamara } from "./camara";
 import { cargarLandmarker, detectar, recortarATensor } from "./vision";
 
 export type EstadoVision = "inactivo" | "cargando" | "listo" | "error";
@@ -21,14 +22,6 @@ interface Opciones {
   primeraLecturaMs?: number;
   videoRef: RefObject<HTMLVideoElement>;
   onLectura: (l: LecturaVision) => void;
-}
-
-async function abrirCamara(): Promise<MediaStream> {
-  if (!navigator.mediaDevices?.getUserMedia) throw new Error("Este navegador no permite usar la cámara");
-  return navigator.mediaDevices.getUserMedia({
-    video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: "user" },
-    audio: false,
-  });
 }
 
 async function leer(
@@ -62,6 +55,7 @@ async function leer(
 export function useVision({ activo, pausado = false, intervaloMs = 3000, primeraLecturaMs, videoRef, onLectura }: Opciones) {
   const [estado, setEstado] = useState<EstadoVision>("inactivo");
   const [error, setError] = useState<string | null>(null);
+  const [intento, setIntento] = useState(0);
   const onLecturaRef = useRef(onLectura);
   const pausadoRef = useRef(pausado);
   onLecturaRef.current = onLectura;
@@ -74,23 +68,28 @@ export function useVision({ activo, pausado = false, intervaloMs = 3000, primera
     }
     let cancelado = false;
     let temporizador: number | undefined;
-    let flujo: MediaStream | undefined;
+    let soltar: (() => void) | undefined;
     const suavizador = new SuavizadorEmocion(0.4);
 
     (async () => {
       setEstado("cargando");
       setError(null);
       try {
-        const [lm, clasificador, camara] = await Promise.all([cargarLandmarker(), cargarClasificador(), abrirCamara()]);
-        flujo = camara;
-        if (cancelado) {
-          camara.getTracks().forEach((t) => t.stop());
-          return;
-        }
+        const camara = await tomarCamara();
+        soltar = camara.soltar;
+        const [lm, clasificador] = await Promise.all([cargarLandmarker(), cargarClasificador()]);
+        if (cancelado) return;
         const video = videoRef.current;
         if (!video) throw new Error("No hay elemento de vídeo");
-        video.srcObject = camara;
-        await video.play();
+        video.srcObject = camara.flujo;
+        try {
+          await video.play();
+        } catch (e) {
+          // «play() interrumpido» ocurre si la pantalla se redibuja justo ahora: un segundo intento basta
+          if (cancelado) return;
+          await new Promise((r) => window.setTimeout(r, 300));
+          await video.play();
+        }
         if (cancelado) return;
         setEstado("listo");
 
@@ -112,16 +111,7 @@ export function useVision({ activo, pausado = false, intervaloMs = 3000, primera
         temporizador = window.setTimeout(ciclo, primeraLecturaMs ?? intervaloMs);
       } catch (e) {
         if (cancelado) return;
-        const nombre = e instanceof DOMException ? e.name : "";
-        setError(
-          nombre === "NotAllowedError"
-            ? "No se dio permiso para usar la cámara."
-            : nombre === "NotFoundError"
-              ? "No se encontró ninguna cámara."
-              : e instanceof Error
-                ? e.message
-                : String(e),
-        );
+        setError(mensajeCamara(e));
         setEstado("error");
       }
     })();
@@ -129,10 +119,10 @@ export function useVision({ activo, pausado = false, intervaloMs = 3000, primera
     return () => {
       cancelado = true;
       window.clearTimeout(temporizador);
-      flujo?.getTracks().forEach((t) => t.stop());
+      soltar?.();
       if (videoRef.current) videoRef.current.srcObject = null;
     };
-  }, [activo, intervaloMs, primeraLecturaMs, videoRef]);
+  }, [activo, intervaloMs, primeraLecturaMs, videoRef, intento]);
 
-  return { estado, error };
+  return { estado, error, reintentar: () => setIntento((n) => n + 1) };
 }

@@ -5,6 +5,9 @@ export interface Usuario {
   id: string;
   email: string;
   rol: string;
+  /** false en cuentas creadas con Google que aún no definieron una contraseña */
+  tiene_password: boolean;
+  tiene_pin?: boolean;
 }
 
 /** Lo que ve la aplicación del niño. La condición declarada NUNCA viaja aquí. */
@@ -45,7 +48,12 @@ export interface Ejercicio {
 }
 
 export interface Consentimiento {
-  tipo: "terminos" | "camara" | "investigacion";
+  tipo:
+    | "terminos"
+    | "camara"
+    | "investigacion"
+    | "asistente_ia"
+    | "especialista";
   version_vigente: string;
   aceptado: boolean;
   version_aceptada: string | null;
@@ -80,6 +88,7 @@ export interface PausaEnvio {
 export interface CierreEnvio {
   respuestas: RespuestaEnvio[];
   detalle: { pausas: PausaEnvio[]; lecturas: LecturaEnvio[]; intervenciones: Intervencion[] };
+  puntos_concentracion?: number;
 }
 
 export interface CierreResultado {

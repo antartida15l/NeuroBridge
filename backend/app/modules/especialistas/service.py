@@ -4,6 +4,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.modules.reportes import service as reportes
+from app.modules.consentimientos import service as consentimientos
 
 _ACCESO_SEL = """a.id::text AS id, a.nino_id::text AS nino_id,
         u.email::text AS especialista_email, a.alcance, a.creado_en, a.expira_en, a.revocado_en,
@@ -74,6 +75,7 @@ def otorgar(db: Session, padre_id: str, nino_id: str, email: str, alcance: str, 
     ).scalar_one()
     _auditar(db, nino_id, acceso_id, esp["id"], esp["email"], padre_id, "otorgado", alcance,
              {"dias": dias})
+    consentimientos.registrar(db, padre_id, "especialista", True)
     db.commit()
     return obtener_acceso(db, padre_id, acceso_id)
 
@@ -172,3 +174,21 @@ def reporte_como_especialista(db: Session, especialista: dict, nino_id: str, dia
              "consultado", alcance, {"dias": dias})
     db.commit()
     return reporte
+
+def revocar_todos(db: Session, padre_id: str) -> int:
+    """Revoca todos los accesos vigentes de los niños de este padre (al retirar el consentimiento)."""
+    filas = db.execute(
+        text("""UPDATE accesos_especialista a SET revocado_en = now()
+                FROM ninos n, usuarios u
+                WHERE a.nino_id = n.id AND n.padre_id = CAST(:p AS uuid)
+                  AND u.id = a.especialista_id
+                  AND a.revocado_en IS NULL AND a.expira_en > now()
+                RETURNING a.id::text AS id, a.nino_id::text AS nino_id, a.especialista_id::text AS eid,
+                          u.email::text AS email, a.alcance"""),
+        {"p": padre_id},
+    ).mappings().all()
+    for f in filas:
+        _auditar(db, f["nino_id"], f["id"], f["eid"], f["email"], padre_id, "revocado", f["alcance"],
+                 {"motivo": "consentimiento retirado"})
+    db.commit()
+    return len(filas)

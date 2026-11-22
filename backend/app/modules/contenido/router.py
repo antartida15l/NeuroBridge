@@ -7,6 +7,7 @@ from app.db import get_db
 from app.deps import requiere_rol
 from app.modules.contenido import service
 from app.modules.contenido.schemas import EjercicioAdminOut, EjercicioIn
+from app.modules.admin import service as admin_service
 
 router = APIRouter(prefix="/contenido", tags=["contenido"])
 solo_admin = requiere_rol("admin")
@@ -30,6 +31,8 @@ def activar(ejercicio_id: UUID, u: dict = Depends(solo_admin), db: Session = Dep
     fila = service.activar(db, str(ejercicio_id), u["email"])
     if fila is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Ejercicio no encontrado")
+    admin_service.auditar(db, u, "activar_ejercicio", f'{fila["codigo"]} v{fila["version"]}')
+    db.commit()
     return fila
 
 
@@ -39,4 +42,6 @@ def desactivar(ejercicio_id: UUID, u: dict = Depends(solo_admin),
     fila = service.desactivar(db, str(ejercicio_id))
     if fila is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Ejercicio no encontrado")
+    admin_service.auditar(db, u, "desactivar_ejercicio", f'{fila["codigo"]} v{fila["version"]}')
+    db.commit()
     return fila

@@ -85,7 +85,8 @@ class DetalleIn(_Estricto):
 class CierreIn(BaseModel):
     respuestas: list[RespuestaIn] = Field(max_length=100)
     detalle: DetalleIn = Field(default_factory=DetalleIn)
-
+    # Premio por mantener la concentración. Es aparte de la nota: la atención nunca califica.
+    puntos_concentracion: int = Field(default=0, ge=0, le=200)
 
 class CierreOut(BaseModel):
     nota: float | None

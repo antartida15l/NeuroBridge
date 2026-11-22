@@ -8,6 +8,9 @@ _env = dotenv_values(Path(__file__).resolve().parents[2] / ".env")
 if "DATABASE_URL_TEST" not in _env:
     raise RuntimeError("Falta DATABASE_URL_TEST en el .env de la raíz")
 os.environ["DATABASE_URL"] = _env["DATABASE_URL_TEST"]  # nunca tocar la base de desarrollo
+os.environ["REQUIERE_VERIFICACION_EMAIL"] = "false"  # los tests antiguos crean cuentas sin confirmar el correo
+os.environ["EMAIL_MODO"] = "memoria"                 # los correos "enviados" quedan en app.core.correo.BUZON
+os.environ["GOOGLE_CLIENT_ID"] = "id-de-prueba.apps.googleusercontent.com"
 
 from fastapi.testclient import TestClient  # noqa: E402
 from sqlalchemy import text  # noqa: E402
@@ -117,3 +120,18 @@ def especialista_de(registrar, db):
         db.commit()
         return h
     return _crear
+
+@pytest.fixture
+def buzon():
+    """Lista de los correos 'enviados' durante la prueba."""
+    from app.core import correo
+    correo.BUZON.clear()
+    yield correo.BUZON
+    correo.BUZON.clear()
+
+
+@pytest.fixture
+def exigir_verificacion(monkeypatch):
+    """Activa la confirmación del correo (en los tests viejos está desactivada)."""
+    from app.config import get_settings
+    monkeypatch.setattr(get_settings(), "requiere_verificacion_email", True)

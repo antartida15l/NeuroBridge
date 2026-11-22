@@ -1,17 +1,30 @@
-import { useState, type FormEvent } from "react";
+import { useState,useEffect, type FormEvent } from "react";
 import { ApiError, api, guardarZona } from "../api/cliente";
+import { useAuth } from "../auth/AuthContext";
+import type { Usuario } from "../api/tipos";
 
 interface Props {
   onAbierta: () => void;
 }
 
 export default function PuertaPin({ onAbierta }: Props) {
+  const { usuario } = useAuth();
+  // Las cuentas creadas con Google no tienen contraseña: no se les pide para crear el PIN
+  const pideContraseña = usuario?.tiene_password !== false;
   const [modo, setModo] = useState<"verificar" | "crear">("verificar");
   const [pin, setPin] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
-
+  
+    // Familia nueva: se le pide crear el PIN desde el primer momento, en vez de fallar y pedirlo de nuevo.
+  useEffect(() => {
+    let vivo = true;
+    api<Usuario>("/auth/yo").then((u) => vivo && u.tiene_pin === false && setModo("crear"), () => undefined);
+    return () => {
+      vivo = false;
+    };
+  }, []);
   async function verificar(): Promise<boolean> {
     try {
       const r = await api<{ zona_token: string; expira_en_min: number }>("/auth/pin/verificar", { cuerpo: { pin } });
@@ -35,7 +48,7 @@ export default function PuertaPin({ onAbierta }: Props) {
     try {
       if (modo === "crear") {
         try {
-          await api("/auth/pin", { metodo: "PUT", cuerpo: { pin, password } });
+          await api("/auth/pin", { metodo: "PUT", cuerpo: { pin, password: pideContraseña ? password : undefined } });
         } catch (err) {
           setError(err instanceof ApiError && err.status === 403 ? "La contraseña no es correcta." : err instanceof Error ? err.message : "No se pudo guardar el PIN");
           return;
@@ -54,12 +67,14 @@ export default function PuertaPin({ onAbierta }: Props) {
       <p className="suave">
         {modo === "verificar"
           ? "Escribe tu PIN para continuar. Así los niños no pueden entrar aquí."
-          : "Elige un PIN de 4 a 6 números y confirma con tu contraseña."}
+          : pideContraseña
+            ? "Elige un PIN de 4 a 6 números y confirma con tu contraseña."
+            : "Elige un PIN de 4 a 6 números. Lo pediremos cada vez que se entre a esta zona."}
       </p>
       <form className="tarjeta" onSubmit={enviar}>
         <label htmlFor="pin">PIN</label>
         <input id="pin" type="password" inputMode="numeric" pattern="\d{4,6}" maxLength={6} autoComplete="off" required value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))} />
-        {modo === "crear" && (
+        {modo === "crear" && pideContraseña && (
           <>
             <label htmlFor="pw">Contraseña de la cuenta</label>
             <input id="pw" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />

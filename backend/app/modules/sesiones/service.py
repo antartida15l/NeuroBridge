@@ -92,7 +92,7 @@ def ejercicios_para(db: Session, padre_id: str, sesion_id: str, cantidad: int) -
 
 
 def cerrar(db: Session, padre_id: str, sesion_id: str,
-           respuestas: list[dict], detalle: dict) -> dict:
+           respuestas: list[dict], detalle: dict, puntos_concentracion: int = 0) -> dict:
     s = db.execute(
         text("""SELECT s.ajustes, s.fin, s.nino_id::text AS nino_id,
                        EXTRACT(EPOCH FROM (now() - s.inicio))::int AS duracion
@@ -150,6 +150,8 @@ def cerrar(db: Session, padre_id: str, sesion_id: str,
         **comp,
     }
     kpi["dominio"] = dominio_srv.aplicar_sesion(db, s["nino_id"], habilidad, items)
+    if puntos_concentracion:
+        kpi["puntos_concentracion"] = puntos_concentracion   # no entra en la nota
     
     # Las lecturas emocionales solo se guardan con consentimiento de cámara vigente,
     # tanto al iniciar la sesión como al cerrarla. Si no, se descartan sin perder la sesión.

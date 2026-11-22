@@ -1,0 +1,677 @@
+[
+  {
+    "codigo": "comprension-n1-b01",
+    "habilidad": "lectura_comprension",
+    "nivel": 1,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "Diego tiene una pelota. ¿Qué tiene Diego?",
+      "opciones": [
+        "Una pelota",
+        "Un loro",
+        "Un carro"
+      ],
+      "correcta": 0
+    }
+  },
+  {
+    "codigo": "comprension-n1-b02",
+    "habilidad": "lectura_comprension",
+    "nivel": 1,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "Camila tiene un gato. ¿Qué tiene Camila?",
+      "opciones": [
+        "Un pez",
+        "Un gato",
+        "Un libro"
+      ],
+      "correcta": 1
+    }
+  },
+  {
+    "codigo": "comprension-n1-b03",
+    "habilidad": "lectura_comprension",
+    "nivel": 1,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "Lucía tiene un libro. ¿Qué tiene Lucía?",
+      "opciones": [
+        "Una flor",
+        "Un libro",
+        "Una pelota"
+      ],
+      "correcta": 1
+    }
+  },
+  {
+    "codigo": "comprension-n1-b04",
+    "habilidad": "lectura_comprension",
+    "nivel": 1,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "Diego tiene una flor. ¿Qué tiene Diego?",
+      "opciones": [
+        "Una flor",
+        "Un loro",
+        "Un carro"
+      ],
+      "correcta": 0
+    }
+  },
+  {
+    "codigo": "comprension-n1-b05",
+    "habilidad": "lectura_comprension",
+    "nivel": 1,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "Andrés tiene un libro. ¿Qué tiene Andrés?",
+      "opciones": [
+        "Un gato",
+        "Un libro",
+        "Un pez"
+      ],
+      "correcta": 1
+    }
+  },
+  {
+    "codigo": "comprension-n1-b06",
+    "habilidad": "lectura_comprension",
+    "nivel": 1,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "Valeria tiene un pez. ¿Qué tiene Valeria?",
+      "opciones": [
+        "Un libro",
+        "Un pez",
+        "Una flor"
+      ],
+      "correcta": 1
+    }
+  },
+  {
+    "codigo": "comprension-n1-b07",
+    "habilidad": "lectura_comprension",
+    "nivel": 1,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "Ana tiene una flor. ¿Qué tiene Ana?",
+      "opciones": [
+        "Un pez",
+        "Una pelota",
+        "Una flor"
+      ],
+      "correcta": 2
+    }
+  },
+  {
+    "codigo": "comprension-n1-b08",
+    "habilidad": "lectura_comprension",
+    "nivel": 1,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "Valeria tiene un carro. ¿Qué tiene Valeria?",
+      "opciones": [
+        "Una flor",
+        "Un carro",
+        "Un gato"
+      ],
+      "correcta": 1
+    }
+  },
+  {
+    "codigo": "comprension-n1-b09",
+    "habilidad": "lectura_comprension",
+    "nivel": 1,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "Mateo tiene una bici. ¿Qué tiene Mateo?",
+      "opciones": [
+        "Una bici",
+        "Un libro",
+        "Un pez"
+      ],
+      "correcta": 0
+    }
+  },
+  {
+    "codigo": "comprension-n1-b10",
+    "habilidad": "lectura_comprension",
+    "nivel": 1,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "Camila tiene una bici. ¿Qué tiene Camila?",
+      "opciones": [
+        "Un perro",
+        "Una bici",
+        "Un loro"
+      ],
+      "correcta": 1
+    }
+  },
+  {
+    "codigo": "comprension-n1-b11",
+    "habilidad": "lectura_comprension",
+    "nivel": 1,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "Pablo tiene una muñeca. ¿Qué tiene Pablo?",
+      "opciones": [
+        "Un libro",
+        "Un perro",
+        "Una muñeca"
+      ],
+      "correcta": 2
+    }
+  },
+  {
+    "codigo": "comprension-n1-b12",
+    "habilidad": "lectura_comprension",
+    "nivel": 1,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "Camila tiene una pelota. ¿Qué tiene Camila?",
+      "opciones": [
+        "Un carro",
+        "Una bici",
+        "Una pelota"
+      ],
+      "correcta": 2
+    }
+  },
+  {
+    "codigo": "comprension-n1-b13",
+    "habilidad": "lectura_comprension",
+    "nivel": 1,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "Andrés tiene una flor. ¿Qué tiene Andrés?",
+      "opciones": [
+        "Una flor",
+        "Un perro",
+        "Un gato"
+      ],
+      "correcta": 0
+    }
+  },
+  {
+    "codigo": "comprension-n1-b14",
+    "habilidad": "lectura_comprension",
+    "nivel": 1,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "Mateo tiene un carro. ¿Qué tiene Mateo?",
+      "opciones": [
+        "Un perro",
+        "Un loro",
+        "Un carro"
+      ],
+      "correcta": 2
+    }
+  },
+  {
+    "codigo": "comprension-n1-b15",
+    "habilidad": "lectura_comprension",
+    "nivel": 1,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "Ana tiene un pez. ¿Qué tiene Ana?",
+      "opciones": [
+        "Un carro",
+        "Un pez",
+        "Un loro"
+      ],
+      "correcta": 1
+    }
+  },
+  {
+    "codigo": "comprension-n2-b01",
+    "habilidad": "lectura_comprension",
+    "nivel": 2,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "Lucía tiene una bolsa verde. Luis tiene una bolsa azul. ¿De qué color es la bolsa de Lucía?",
+      "opciones": [
+        "verde",
+        "azul",
+        "celeste"
+      ],
+      "correcta": 0
+    }
+  },
+  {
+    "codigo": "comprension-n2-b02",
+    "habilidad": "lectura_comprension",
+    "nivel": 2,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "Sofía tiene una pelota verde. Pablo tiene una pelota azul. ¿De qué color es la pelota de Pablo?",
+      "opciones": [
+        "naranja",
+        "verde",
+        "azul"
+      ],
+      "correcta": 2
+    }
+  },
+  {
+    "codigo": "comprension-n2-b03",
+    "habilidad": "lectura_comprension",
+    "nivel": 2,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "Camila tiene una bufanda naranja. Lucía tiene una bufanda gris. ¿De qué color es la bufanda de Lucía?",
+      "opciones": [
+        "celeste",
+        "verde",
+        "gris"
+      ],
+      "correcta": 2
+    }
+  },
+  {
+    "codigo": "comprension-n2-b04",
+    "habilidad": "lectura_comprension",
+    "nivel": 2,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "Ana tiene una bolsa celeste. Andrés tiene una bolsa naranja. ¿De qué color es la bolsa de Ana?",
+      "opciones": [
+        "gris",
+        "celeste",
+        "naranja"
+      ],
+      "correcta": 1
+    }
+  },
+  {
+    "codigo": "comprension-n2-b05",
+    "habilidad": "lectura_comprension",
+    "nivel": 2,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "Andrés tiene una gorra gris. Luis tiene una gorra verde. ¿De qué color es la gorra de Andrés?",
+      "opciones": [
+        "azul",
+        "gris",
+        "celeste"
+      ],
+      "correcta": 1
+    }
+  },
+  {
+    "codigo": "comprension-n2-b06",
+    "habilidad": "lectura_comprension",
+    "nivel": 2,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "Sofía tiene una bolsa naranja. Lucía tiene una bolsa celeste. ¿De qué color es la bolsa de Sofía?",
+      "opciones": [
+        "naranja",
+        "café",
+        "verde"
+      ],
+      "correcta": 0
+    }
+  },
+  {
+    "codigo": "comprension-n2-b07",
+    "habilidad": "lectura_comprension",
+    "nivel": 2,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "Luis tiene una pelota verde. Pablo tiene una pelota café. ¿De qué color es la pelota de Luis?",
+      "opciones": [
+        "gris",
+        "celeste",
+        "verde"
+      ],
+      "correcta": 2
+    }
+  },
+  {
+    "codigo": "comprension-n2-b08",
+    "habilidad": "lectura_comprension",
+    "nivel": 2,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "Luis tiene una gorra celeste. Andrés tiene una gorra verde. ¿De qué color es la gorra de Luis?",
+      "opciones": [
+        "verde",
+        "naranja",
+        "celeste"
+      ],
+      "correcta": 2
+    }
+  },
+  {
+    "codigo": "comprension-n2-b09",
+    "habilidad": "lectura_comprension",
+    "nivel": 2,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "Ana tiene una pelota azul. Andrés tiene una pelota celeste. ¿De qué color es la pelota de Andrés?",
+      "opciones": [
+        "verde",
+        "celeste",
+        "naranja"
+      ],
+      "correcta": 1
+    }
+  },
+  {
+    "codigo": "comprension-n2-b10",
+    "habilidad": "lectura_comprension",
+    "nivel": 2,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "Luis tiene una bolsa naranja. Pablo tiene una bolsa verde. ¿De qué color es la bolsa de Pablo?",
+      "opciones": [
+        "café",
+        "verde",
+        "celeste"
+      ],
+      "correcta": 1
+    }
+  },
+  {
+    "codigo": "comprension-n2-b11",
+    "habilidad": "lectura_comprension",
+    "nivel": 2,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "Pablo tiene una taza gris. Lucía tiene una taza café. ¿De qué color es la taza de Lucía?",
+      "opciones": [
+        "gris",
+        "verde",
+        "café"
+      ],
+      "correcta": 2
+    }
+  },
+  {
+    "codigo": "comprension-n2-b12",
+    "habilidad": "lectura_comprension",
+    "nivel": 2,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "Mateo tiene una taza celeste. Camila tiene una taza gris. ¿De qué color es la taza de Mateo?",
+      "opciones": [
+        "naranja",
+        "celeste",
+        "café"
+      ],
+      "correcta": 1
+    }
+  },
+  {
+    "codigo": "comprension-n2-b13",
+    "habilidad": "lectura_comprension",
+    "nivel": 2,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "Pablo tiene una mochila café. Luis tiene una mochila gris. ¿De qué color es la mochila de Luis?",
+      "opciones": [
+        "gris",
+        "naranja",
+        "café"
+      ],
+      "correcta": 0
+    }
+  },
+  {
+    "codigo": "comprension-n2-b14",
+    "habilidad": "lectura_comprension",
+    "nivel": 2,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "Camila tiene una bolsa verde. Pablo tiene una bolsa naranja. ¿De qué color es la bolsa de Camila?",
+      "opciones": [
+        "naranja",
+        "verde",
+        "café"
+      ],
+      "correcta": 1
+    }
+  },
+  {
+    "codigo": "comprension-n2-b15",
+    "habilidad": "lectura_comprension",
+    "nivel": 2,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "Diego tiene una taza azul. Mateo tiene una taza café. ¿De qué color es la taza de Diego?",
+      "opciones": [
+        "azul",
+        "naranja",
+        "celeste"
+      ],
+      "correcta": 0
+    }
+  },
+  {
+    "codigo": "comprension-n3-b01",
+    "habilidad": "lectura_comprension",
+    "nivel": 3,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "Primero Diego se levantó. Luego Diego hizo la tarea. Después Diego se durmió. ¿Qué hizo Diego justo después de que hizo la tarea?",
+      "opciones": [
+        "Se durmió",
+        "Fue a la escuela",
+        "Se lavó los dientes"
+      ],
+      "correcta": 0
+    }
+  },
+  {
+    "codigo": "comprension-n3-b02",
+    "habilidad": "lectura_comprension",
+    "nivel": 3,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "Primero Lucía se levantó. Luego Lucía fue a la escuela. Después Lucía hizo la tarea. ¿Qué hizo Lucía justo después de que fue a la escuela?",
+      "opciones": [
+        "Se lavó los dientes",
+        "Hizo la tarea",
+        "Cenó"
+      ],
+      "correcta": 1
+    }
+  },
+  {
+    "codigo": "comprension-n3-b03",
+    "habilidad": "lectura_comprension",
+    "nivel": 3,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "Primero Lucía se lavó los dientes. Luego Lucía fue a la escuela. Después Lucía hizo la tarea. ¿Qué hizo Lucía justo después de que se lavó los dientes?",
+      "opciones": [
+        "Fue a la escuela",
+        "Cenó",
+        "Jugó con sus amigos"
+      ],
+      "correcta": 0
+    }
+  },
+  {
+    "codigo": "comprension-n3-b04",
+    "habilidad": "lectura_comprension",
+    "nivel": 3,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "Primero Andrés fue a la escuela. Luego Andrés hizo la tarea. Después Andrés jugó con sus amigos. ¿Qué hizo Andrés justo después de que hizo la tarea?",
+      "opciones": [
+        "Jugó con sus amigos",
+        "Se durmió",
+        "Desayunó"
+      ],
+      "correcta": 0
+    }
+  },
+  {
+    "codigo": "comprension-n3-b05",
+    "habilidad": "lectura_comprension",
+    "nivel": 3,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "Primero Diego desayunó. Luego Diego se lavó los dientes. Después Diego fue a la escuela. ¿Qué hizo Diego justo después de que se lavó los dientes?",
+      "opciones": [
+        "Se durmió",
+        "Cenó",
+        "Fue a la escuela"
+      ],
+      "correcta": 2
+    }
+  },
+  {
+    "codigo": "comprension-n3-b06",
+    "habilidad": "lectura_comprension",
+    "nivel": 3,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "Primero Luis se levantó. Luego Luis se lavó los dientes. Después Luis cenó. ¿Qué hizo Luis justo después de que se levantó?",
+      "opciones": [
+        "Fue a la escuela",
+        "Desayunó",
+        "Se lavó los dientes"
+      ],
+      "correcta": 2
+    }
+  },
+  {
+    "codigo": "comprension-n3-b07",
+    "habilidad": "lectura_comprension",
+    "nivel": 3,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "Primero Sofía se lavó los dientes. Luego Sofía hizo la tarea. Después Sofía se durmió. ¿Qué hizo Sofía justo después de que hizo la tarea?",
+      "opciones": [
+        "Jugó con sus amigos",
+        "Se levantó",
+        "Se durmió"
+      ],
+      "correcta": 2
+    }
+  },
+  {
+    "codigo": "comprension-n3-b08",
+    "habilidad": "lectura_comprension",
+    "nivel": 3,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "Primero Ana se lavó los dientes. Luego Ana cenó. Después Ana se durmió. ¿Qué hizo Ana justo después de que se lavó los dientes?",
+      "opciones": [
+        "Cenó",
+        "Hizo la tarea",
+        "Se levantó"
+      ],
+      "correcta": 0
+    }
+  },
+  {
+    "codigo": "comprension-n3-b09",
+    "habilidad": "lectura_comprension",
+    "nivel": 3,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "Primero Valeria se lavó los dientes. Luego Valeria jugó con sus amigos. Después Valeria cenó. ¿Qué hizo Valeria justo después de que se lavó los dientes?",
+      "opciones": [
+        "Jugó con sus amigos",
+        "Se durmió",
+        "Fue a la escuela"
+      ],
+      "correcta": 0
+    }
+  },
+  {
+    "codigo": "comprension-n3-b10",
+    "habilidad": "lectura_comprension",
+    "nivel": 3,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "Primero Camila desayunó. Luego Camila fue a la escuela. Después Camila jugó con sus amigos. ¿Qué hizo Camila justo después de que fue a la escuela?",
+      "opciones": [
+        "Jugó con sus amigos",
+        "Se lavó los dientes",
+        "Cenó"
+      ],
+      "correcta": 0
+    }
+  },
+  {
+    "codigo": "comprension-n3-b11",
+    "habilidad": "lectura_comprension",
+    "nivel": 3,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "Primero Sofía se levantó. Luego Sofía fue a la escuela. Después Sofía hizo la tarea. ¿Qué hizo Sofía justo después de que fue a la escuela?",
+      "opciones": [
+        "Se durmió",
+        "Hizo la tarea",
+        "Cenó"
+      ],
+      "correcta": 1
+    }
+  },
+  {
+    "codigo": "comprension-n3-b12",
+    "habilidad": "lectura_comprension",
+    "nivel": 3,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "Primero Camila se levantó. Luego Camila se lavó los dientes. Después Camila hizo la tarea. ¿Qué hizo Camila justo después de que se levantó?",
+      "opciones": [
+        "Se durmió",
+        "Se lavó los dientes",
+        "Fue a la escuela"
+      ],
+      "correcta": 1
+    }
+  },
+  {
+    "codigo": "comprension-n3-b13",
+    "habilidad": "lectura_comprension",
+    "nivel": 3,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "Primero Luis se lavó los dientes. Luego Luis fue a la escuela. Después Luis se durmió. ¿Qué hizo Luis justo después de que fue a la escuela?",
+      "opciones": [
+        "Cenó",
+        "Desayunó",
+        "Se durmió"
+      ],
+      "correcta": 2
+    }
+  },
+  {
+    "codigo": "comprension-n3-b14",
+    "habilidad": "lectura_comprension",
+    "nivel": 3,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "Primero Andrés se levantó. Luego Andrés fue a la escuela. Después Andrés hizo la tarea. ¿Qué hizo Andrés justo después de que fue a la escuela?",
+      "opciones": [
+        "Hizo la tarea",
+        "Se lavó los dientes",
+        "Cenó"
+      ],
+      "correcta": 0
+    }
+  },
+  {
+    "codigo": "comprension-n3-b15",
+    "habilidad": "lectura_comprension",
+    "nivel": 3,
+    "contenido": {
+      "tipo": "opcion_multiple",
+      "enunciado": "Primero Andrés se levantó. Luego Andrés desayunó. Después Andrés se lavó los dientes. ¿Qué hizo Andrés justo después de que desayunó?",
+      "opciones": [
+        "Hizo la tarea",
+        "Fue a la escuela",
+        "Se lavó los dientes"
+      ],
+      "correcta": 2
+    }
+  }
+]

@@ -19,7 +19,8 @@ def escena(client, registrar, con_zona, nino_de, especialista_de):
 
 def otorgar(client, e, alcance="completo", dias=30, email="doc@test.pe", zona=True):
     return client.post("/accesos", headers=e["zona"] if zona else e["padre"],
-                       json={"nino_id": e["nino"], "email": email, "alcance": alcance, "dias": dias})
+                       json={"nino_id": e["nino"], "email": email, "alcance": alcance, "dias": dias,
+                            "acepta_compartir": True})
 
 
 def accesos(client, e):
@@ -82,7 +83,7 @@ def test_otra_familia_no_puede_dar_acceso_a_mi_hijo(client, escena, registrar, c
     otra = registrar("otra@test.pe")
     z = con_zona(otra)
     r = client.post("/accesos", headers=z, json={
-        "nino_id": escena["nino"], "email": "doc@test.pe", "alcance": "completo", "dias": 30})
+        "nino_id": escena["nino"], "email": "doc@test.pe", "alcance": "completo", "dias": 30, "acepta_compartir": True})
     assert r.status_code == 404
     assert accesos(client, escena) == []
 
@@ -237,3 +238,30 @@ def test_si_se_borra_la_cuenta_del_especialista_la_auditoria_conserva_su_correo(
     eventos = auditoria(client, escena)
     assert eventos and eventos[0]["especialista_email"] == "doc@test.pe"
     assert accesos(client, escena) == []
+
+# ---------- Consentimiento para compartir ----------
+
+def test_dar_acceso_exige_aceptar_compartir(client, escena):
+    r = client.post("/accesos", headers=escena["zona"], json={
+        "nino_id": escena["nino"], "email": "doc@test.pe", "alcance": "completo", "dias": 30})
+    assert r.status_code == 422
+    r = client.post("/accesos", headers=escena["zona"], json={
+        "nino_id": escena["nino"], "email": "doc@test.pe", "alcance": "completo", "dias": 30,
+        "acepta_compartir": False})
+    assert r.status_code == 422
+    assert accesos(client, escena) == []
+
+
+def test_dar_acceso_deja_consentimiento_registrado(client, escena):
+    assert otorgar(client, escena).status_code == 201
+    estado = {c["tipo"]: c for c in client.get("/consentimientos", headers=escena["padre"]).json()}
+    assert estado["especialista"]["aceptado"] is True and estado["especialista"]["version_aceptada"]
+
+
+def test_retirar_consentimiento_revoca_todos_los_accesos(client, escena):
+    assert otorgar(client, escena).status_code == 201
+    r = client.put("/consentimientos/especialista", headers=escena["padre"], json={"aceptado": False})
+    assert r.status_code == 200
+    assert [a["estado"] for a in accesos(client, escena)] == ["revocado"]
+    assert auditoria(client, escena)[0]["accion"] == "revocado"
+    assert client.get("/especialista/ninos", headers=escena["esp"]).json() == []

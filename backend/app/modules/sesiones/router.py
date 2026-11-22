@@ -60,7 +60,7 @@ def cerrar(sesion_id: UUID, datos: CierreIn, u: dict = Depends(solo_padres),
     respuestas = [{"ejercicio_id": str(r.ejercicio_id), "elecciones": r.elecciones, "ms": r.ms}
                   for r in datos.respuestas]
     try:
-            return service.cerrar(db, u["id"], str(sesion_id), respuestas, datos.detalle.model_dump())
+            return service.cerrar(db, u["id"], str(sesion_id), respuestas, datos.detalle.model_dump(), datos.puntos_concentracion)
     except service.NoEncontrada:
         raise _404
     except service.SesionCerrada:

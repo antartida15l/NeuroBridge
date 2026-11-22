@@ -2,7 +2,7 @@ import type { Consentimiento } from "../api/tipos";
 import type { NombreIcono } from "../marca/Iconos";
 
 export interface InfoPermiso {
-  tipo: Consentimiento["tipo"] | "asistente_ia" | "llamadas";
+  tipo: Consentimiento["tipo"] | "asistente_ia" | "llamadas" | "video_en_vivo";
   icono: NombreIcono;
   color: "azul" | "turquesa" | "sol" | "violeta";
   titulo: string;
@@ -102,6 +102,30 @@ export const PERMISOS: InfoPermiso[] = [
     ],
     porque:
       "Las respuestas escritas cubren lo básico sin internet. La IA es un extra para preguntas distintas y para revisar tareas en foto. No subas fotos con la cara o el nombre de tu hijo o hija.",
+    decisionInicial: true,
+  },
+  {
+    tipo: "video_en_vivo",
+    icono: "ojo",
+    color: "violeta",
+    titulo: "Ver la cámara en vivo desde la zona de padres",
+    corto: "Cámara en vivo",
+    resumen: "Te deja ver a tu hijo o hija en tiempo real mientras juega, desde otro celular o computadora, junto con su atención y su expresión.",
+    hace: [
+      "Muestra el video solo cuando tú lo pides con tu PIN, y solo mientras está jugando",
+      "El video va directo de su dispositivo al tuyo, sin pasar por el servidor de NeuroBridge",
+      "Tu hijo o hija ve un aviso: «Tu familia te está acompañando»",
+      "Puedes mandarle frases de ánimo que se leen en voz alta en su pantalla",
+      "Cada vista dura como máximo 10 minutos y queda en un registro (sin imágenes)",
+    ],
+    noHace: [
+      "No graba ni guarda imágenes ni video",
+      "No envía su micrófono: solo la imagen",
+      "No funciona si la cámara del juego está desactivada",
+      "No deja que otras personas o especialistas lo vean",
+    ],
+    porque:
+      "Algunas familias quieren acompañar sin estar al lado (por ejemplo, desde otra habitación). Es opcional y necesita también el permiso de Cámara. La atención y la expresión son estimaciones, no diagnósticos.",
     decisionInicial: true,
   },
   {

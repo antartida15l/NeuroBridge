@@ -41,8 +41,8 @@ export default function Cabecera() {
           <Link to="/" className="logo" aria-label="NeuroBridge: ir al inicio"><Logo tam={36} /></Link>
           <div className="cab-espacio" />
           <PanelAccesibilidad />
-          <Link to="/padres" className="boton secundario pequeno" data-testid="ir-zona-padres">
-            <Icono nombre="candado" tam={16} /> Zona de padres
+          <Link to="/padres" className="boton secundario pequeno cab-zona" data-testid="ir-zona-padres" aria-label="Zona de padres">
+            <Icono nombre="candado" tam={16} /> <span className="cab-zona-txt">Zona de padres</span>
           </Link>
           <div className="cab-menu" ref={caja}>
             <button className="cab-usuario" onClick={() => setAbierto((a) => !a)} aria-haspopup="menu" aria-expanded={abierto} aria-label="Menú de la cuenta" data-testid="menu-cuenta">

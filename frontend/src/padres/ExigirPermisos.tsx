@@ -60,7 +60,22 @@ export default function ExigirPermisos({ children }: { children?: ReactNode }) {
           Lee cada permiso y elige <strong>Sí</strong> o <strong>No</strong>. Tu decisión queda registrada con la fecha y puedes cambiarla cuando quieras.
           Respondas lo que respondas, NeuroBridge funciona.
         </p>
-        <div className="pasos-barra" aria-hidden="true"><span style={{ width: `${((paso + (elegido ? 1 : 0)) / pendientes.length) * 100}%` }} /></div>
+        <ol className="pasos-iconos" aria-label="Permisos por decidir">
+          {pendientes.map((p, i) => {
+            const decidido = typeof elegidas[p.tipo] === "boolean";
+            const estado = i === paso ? "actual" : decidido ? "hecho" : "pendiente";
+            const alcanzable = i <= paso || pendientes.slice(0, i).every((q) => typeof elegidas[q.tipo] === "boolean");
+            return (
+              <li key={p.tipo} className={`pi pi-${estado} pi-${p.color}`}>
+                <button type="button" onClick={() => alcanzable && setPaso(i)} disabled={!alcanzable || ocupado}
+                  aria-current={i === paso ? "step" : undefined} aria-label={`${p.corto}: ${decidido ? (elegidas[p.tipo] ? "aceptado" : "no aceptado") : "por decidir"}`}>
+                  <span className="pi-circulo"><Icono nombre={estado === "hecho" ? (elegidas[p.tipo] ? "check" : "x") : p.icono} tam={18} grosor={2.2} /></span>
+                  <span className="pi-nombre">{p.corto}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
 
         <TarjetaPermiso key={actual.tipo} info={actual} guardado={lista.find((x) => x.tipo === actual.tipo)} abierto
           eleccion={elegido ? elegidas[actual.tipo] : null} ocupado={ocupado}

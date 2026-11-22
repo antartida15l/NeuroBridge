@@ -3,13 +3,15 @@ import { Link } from "react-router-dom";
 import { api } from "../api/cliente";
 import type { Consentimiento, Nino } from "../api/tipos";
 import { Icono, type NombreIcono } from "../marca/Iconos";
+import { avatarDe } from "../ninos/avatar";
+import Particulas from "../marca/Particulas";
 import { nombreHabilidad } from "../reportes/etiquetas";
 import type { Vivo } from "../supervision/EnVivo";
 import { PERMISOS } from "./permisosInfo";
 
 export const COLORES_NINO = ["#2f5bea", "#12b5a6", "#ff9a2e", "#7c5cfa", "#f0607a"];
 
-export type SeccionZona = "resumen" | "ninos" | "vivo" | "reporte" | "audio" | "guia" | "especialistas" | "consentimientos" | "historial" | "cuenta";
+export type SeccionZona = "resumen" | "ninos" | "vivo" | "avisos" | "reporte" | "audio" | "guia" | "especialistas" | "consentimientos" | "historial" | "cuenta";
 
 /** Primera pantalla de la Zona de padres: tus niños, tus permisos y atajos. Nada más. */
 export default function Resumen({ irA }: { irA: (s: SeccionZona) => void }) {
@@ -27,21 +29,27 @@ export default function Resumen({ irA }: { irA: (s: SeccionZona) => void }) {
   }, []);
 
   const sinLeer = vivos.reduce((s, v) => s + v.sin_leer, 0);
+  const jugando = vivos.filter((v) => v.jugando).length;
   const atajos: { s: SeccionZona; ico: NombreIcono; t: string; d: string }[] = [
     { s: "vivo", ico: "vivo", t: "En vivo", d: sinLeer > 0 ? `${sinLeer} aviso(s) sin leer` : "Quién juega y avisos recientes" },
     { s: "reporte", ico: "reporte", t: "Reporte", d: "Aciertos, niveles y evolución" },
-    { s: "audio", ico: "audio", t: "Audio", d: "Voz, volumen y sonidos" },
+    { s: "avisos", ico: "campana", t: "Avisos", d: "Cuándo le hablamos y qué te avisamos" },
     { s: "guia", ico: "ayuda", t: "Ayuda", d: "Preguntas frecuentes y guía" },
   ];
 
   return (
     <section data-testid="resumen">
       <div className="resumen-saludo">
-        <div>
+        <Particulas densidad={0.7} distancia={110} interactivo={false} velocidad={0.25} />
+        <div className="resumen-saludo-txt">
           <h2>Hola de nuevo</h2>
-          <p className="suave" style={{ margin: 0 }}>Todo lo de tu familia, en un solo lugar.</p>
+          <p>{jugando > 0 ? `${jugando === 1 ? "Hay un niño jugando" : `Hay ${jugando} niños jugando`} ahora mismo.` : "Todo lo de tu familia, en un solo lugar."}{sinLeer > 0 ? ` Tienes ${sinLeer} aviso${sinLeer === 1 ? "" : "s"} sin leer.` : ""}</p>
+          <div className="resumen-saludo-acc">
+            {sinLeer > 0 && <button className="boton pequeno claro" onClick={() => irA("vivo")}><Icono nombre="vivo" tam={16} /> Ver avisos</button>}
+            <button className="boton pequeno translucido" onClick={() => irA("ninos")}><Icono nombre="mas" tam={16} /> Agregar perfil</button>
+          </div>
         </div>
-        <button className="boton secundario pequeno" onClick={() => irA("ninos")}><Icono nombre="mas" tam={16} /> Agregar perfil</button>
+        <svg className="resumen-puente" viewBox="0 0 64 40" aria-hidden="true"><path d="M4 36 Q32 -6 60 36" /><path d="M16 22v14M32 15v21M48 22v14" /><path d="M2 37h60" /></svg>
       </div>
 
       <div className="seccion-titulo">Tus niños</div>
@@ -59,7 +67,7 @@ export default function Resumen({ irA }: { irA: (s: SeccionZona) => void }) {
           return (
             <div key={n.id} className="hijo anim" style={{ ["--i" as string]: i }} data-testid="tarjeta-hijo">
               <div className="hijo-cab">
-                <div className="avatar-g" style={{ background: COLORES_NINO[i % COLORES_NINO.length] }} aria-hidden="true">{n.nombre.slice(0, 1).toUpperCase()}</div>
+                <div className="avatar-g" style={{ background: avatarDe(n.id).fondo }} aria-hidden="true"><Icono nombre={avatarDe(n.id).ico} tam={24} /></div>
                 <div>
                   <h3>{n.nombre}</h3>
                   <span className="suave" style={{ fontSize: "0.88rem" }}>{n.edad} años</span>

@@ -11,7 +11,7 @@ from app.modules.especialistas import service as especialistas
 
 router = APIRouter(prefix="/consentimientos", tags=["consentimientos"])
 
-Tipo = Literal["terminos", "camara", "investigacion", "especialista", "asistente_ia", "llamadas"]
+Tipo = Literal["terminos", "camara", "investigacion", "especialista", "asistente_ia", "llamadas", "video_en_vivo"]
 solo_padres = requiere_rol("padre")
 
 

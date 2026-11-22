@@ -8,6 +8,7 @@ import { liberarCamara } from "../ia/camara";
 import { Icono, type NombreIcono } from "../marca/Iconos";
 import EnVivo, { type Vivo } from "../supervision/EnVivo";
 import AudioPadres from "./Audio";
+import Avisos from "./Avisos";
 import Consentimientos from "./Consentimientos";
 import Especialistas from "./Especialistas";
 import Historial from "./Historial";
@@ -21,6 +22,7 @@ const MENU: { id: SeccionZona; ico: NombreIcono; texto: string }[] = [
   { id: "resumen", ico: "inicio", texto: "Resumen" },
   { id: "ninos", ico: "ninos", texto: "Perfiles" },
   { id: "vivo", ico: "vivo", texto: "En vivo" },
+  { id: "avisos", ico: "campana", texto: "Avisos" },
   { id: "reporte", ico: "reporte", texto: "Reporte" },
   { id: "audio", ico: "audio", texto: "Audio" },
   { id: "guia", ico: "ayuda", texto: "Ayuda" },
@@ -44,8 +46,11 @@ function Reloj() {
   );
 }
 
+const PRINCIPALES: SeccionZona[] = ["resumen", "vivo", "reporte", "especialistas"];
+
 export default function ZonaPadres() {
   const [abierta, setAbierta] = useState(hayZona());
+  const [mas, setMas] = useState(false);
   const [seccion, setSeccion] = useState<SeccionZona>("resumen");
   const { salir, salirDeTodo } = useAuth();
   const navegar = useNavigate();
@@ -93,25 +98,14 @@ export default function ZonaPadres() {
 
   const ir = (s: SeccionZona) => {
     setSeccion(s);
+    setMas(false);
     window.scrollTo?.({ top: 0, behavior: "smooth" });
   };
 
-  return (
-    <main className="contenedor" data-testid="zona-padres">
-      <div className="zona">
-        <aside className="zona-lado no-imprimir">
-          <div className="zona-titulo">Zona de padres</div>
-          <nav className="zona-nav" aria-label="Secciones de la Zona de padres">
-            {MENU.map((m) => (
-              <button key={m.id} aria-current={seccion === m.id ? "page" : undefined} onClick={() => ir(m.id)} data-testid={`nav-${m.id}`}>
-                <Icono nombre={m.ico} tam={19} />
-                {m.texto}
-                {m.id === "vivo" && sinLeer > 0 && <span className="insignia">{sinLeer}</span>}
-                {m.id === "especialistas" && mensajes > 0 && <span className="insignia">{mensajes}</span>}
-              </button>
-            ))}
-          </nav>
-          <Reloj />
+  const insignia = (id: SeccionZona) =>
+    id === "vivo" && sinLeer > 0 ? <span className="insignia">{sinLeer}</span> : id === "especialistas" && mensajes > 0 ? <span className="insignia">{mensajes}</span> : null;
+  const acciones = (
+    <>
           <button className="boton fantasma pequeno" onClick={() => { salirDeZona(); navegar("/"); }}>
             <Icono nombre="abierto" tam={16} /> Cerrar zona
           </button>
@@ -138,12 +132,33 @@ export default function ZonaPadres() {
           >
             <Icono nombre="salir" tam={16} /> Salir en todos los equipos
           </button>
+    </>
+  );
+  const enMas = !PRINCIPALES.includes(seccion);
+
+  return (
+    <main className="contenedor con-tabbar" data-testid="zona-padres">
+      <div className="zona">
+        <aside className="zona-lado no-imprimir">
+          <div className="zona-titulo">Zona de padres</div>
+          <nav className="zona-nav" aria-label="Secciones de la Zona de padres">
+            {MENU.map((m) => (
+              <button key={m.id} aria-current={seccion === m.id ? "page" : undefined} onClick={() => ir(m.id)} data-testid={`nav-${m.id}`}>
+                <Icono nombre={m.ico} tam={19} />
+                {m.texto}
+                {insignia(m.id)}
+              </button>
+            ))}
+          </nav>
+          <Reloj />
+          {acciones}
         </aside>
         <section className="zona-contenido" key={seccion}>
           <ErrorBoundary clave={seccion}>
             {seccion === "resumen" && <Resumen irA={ir} />}
             {seccion === "ninos" && <ListaNinos />}
             {seccion === "vivo" && <EnVivo />}
+            {seccion === "avisos" && <Avisos />}
             {seccion === "reporte" && <ReportePadre />}
             {seccion === "audio" && <AudioPadres />}
             {seccion === "guia" && <Guia />}
@@ -154,6 +169,40 @@ export default function ZonaPadres() {
           </ErrorBoundary>
         </section>
       </div>
+
+      {/* Celular y tableta pequeña: barra inferior como en una app, y «Más» con el resto */}
+      <nav className="tabbar no-imprimir" aria-label="Secciones principales">
+        {PRINCIPALES.map((id) => {
+          const m = MENU.find((x) => x.id === id)!;
+          return (
+            <button key={id} aria-current={seccion === id ? "page" : undefined} onClick={() => ir(id)} data-testid={`tab-${id}`}>
+              <span className="tabbar-ico"><Icono nombre={m.ico} tam={22} />{insignia(id)}</span>
+              <span>{id === "especialistas" ? "Especialistas" : m.texto}</span>
+            </button>
+          );
+        })}
+        <button aria-expanded={mas} aria-current={enMas ? "page" : undefined} onClick={() => setMas(true)} data-testid="tab-mas">
+          <span className="tabbar-ico"><Icono nombre="ajustes" tam={22} /></span>
+          <span>Más</span>
+        </button>
+      </nav>
+      {mas && (
+        <div className="hoja-fondo" role="dialog" aria-modal="true" aria-label="Más secciones" onClick={(e) => e.target === e.currentTarget && setMas(false)} onKeyDown={(e) => e.key === "Escape" && setMas(false)}>
+          <div className="hoja">
+            <div className="hoja-asa" aria-hidden="true" />
+            <div className="hoja-rejilla">
+              {MENU.filter((m) => !PRINCIPALES.includes(m.id)).map((m) => (
+                <button key={m.id} className="hoja-item" aria-current={seccion === m.id ? "page" : undefined} onClick={() => ir(m.id)} autoFocus={m.id === "ninos"}>
+                  <span className="hoja-ico"><Icono nombre={m.ico} tam={22} /></span>
+                  {m.texto}
+                </button>
+              ))}
+            </div>
+            <Reloj />
+            <div className="hoja-acciones">{acciones}</div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

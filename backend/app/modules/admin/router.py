@@ -58,7 +58,7 @@ def crear(request: Request, datos: EspecialistaIn, tareas: BackgroundTasks,
     codigo = codigos.crear(db, nuevo["id"], "recuperar")
     db.commit()
     # El especialista entra con «Olvidé mi contraseña» usando este código y elige la suya.
-    tareas.add_task(correo.enviar_codigo_recuperacion, nuevo["email"], codigo)
+    tareas.add_task(correo.enviar_invitacion_cuenta, nuevo["email"], codigo)
     return next(e for e in service.listar_especialistas(db) if e["id"] == nuevo["id"])
 
 

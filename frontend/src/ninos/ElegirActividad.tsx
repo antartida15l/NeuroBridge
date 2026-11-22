@@ -6,12 +6,14 @@ import { leerAjustes } from "../audio/ajustes";
 import { callarVoz, decir } from "../audio/voz";
 import { HABILIDADES } from "../config";
 import { Icono, type NombreIcono } from "../marca/Iconos";
+import { avatarDe } from "./avatar";
+import Cielo from "./Cielo";
 
-const ESTILO: Record<string, { ico: NombreIcono; color: string }> = {
-  matematica_suma: { ico: "suma", color: "linear-gradient(145deg,#3d6cf2,#2f5bea)" },
-  matematica_resta: { ico: "resta", color: "linear-gradient(145deg,#9a80ff,#7c5cfa)" },
-  lectura_silabas: { ico: "letras", color: "linear-gradient(145deg,#2ccab9,#12b5a6)" },
-  lectura_comprension: { ico: "libro", color: "linear-gradient(145deg,#ffbe4d,#ff9a2e)" },
+const ESTILO: Record<string, { ico: NombreIcono; color: string; pista: string }> = {
+  matematica_suma: { ico: "suma", color: "linear-gradient(150deg,#4d7bff 0%,#2f5bea 100%)", pista: "Juntar números" },
+  matematica_resta: { ico: "resta", color: "linear-gradient(150deg,#a993ff 0%,#7254f5 100%)", pista: "Quitar y ver cuánto queda" },
+  lectura_silabas: { ico: "letras", color: "linear-gradient(150deg,#33d1bf 0%,#0d9c8e 100%)", pista: "Armar palabras" },
+  lectura_comprension: { ico: "libro", color: "linear-gradient(150deg,#ffc24f 0%,#f58a1f 100%)", pista: "Leer y entender" },
 };
 
 type Dominio = Record<string, { nivel?: number } | undefined>;
@@ -37,24 +39,37 @@ export default function ElegirActividad() {
   }, [nino]);
 
   const dominio = (nino?.dominio ?? {}) as Dominio;
+  const avatar = ninoId ? avatarDe(ninoId) : null;
   return (
     <main className="contenedor actividades">
+      <Cielo />
       <Link to="/" className="volver"><Icono nombre="atras" tam={18} /> Cambiar de jugador</Link>
       <div className="actividades-cab">
+        {avatar && (
+          <span className="actividades-avatar" aria-hidden="true" style={{ background: avatar.fondo }}>
+            <Icono nombre={avatar.ico} tam={34} />
+          </span>
+        )}
         <h1>{nino ? `¡Hola, ${nino.nombre}!` : "¡Hola!"}</h1>
         <p>¿Qué quieres practicar hoy?</p>
       </div>
       <div className="rejilla-act">
         {HABILIDADES.map((h, i) => {
-          const e = ESTILO[h.id] ?? { ico: "estrella" as NombreIcono, color: "var(--primario)" };
+          const e = ESTILO[h.id] ?? { ico: "estrella" as NombreIcono, color: "linear-gradient(150deg,#4d7bff,#2f5bea)", pista: "" };
           const nivel = Math.max(1, Math.min(3, dominio[h.id]?.nivel ?? 1));
           return (
-            <button key={h.id} className="actividad" style={{ animationDelay: `${i * 70}ms` }} onClick={() => navegar(`/sesion/${ninoId}?h=${h.id}`)}>
-              <span className="act-ico" style={{ background: e.color }}><Icono nombre={e.ico} tam={34} grosor={2.4} /></span>
-              {h.nombre}
-              <span style={{ display: "grid", gap: 6 }}>
-                <span className="act-niveles" aria-hidden="true">{[1, 2, 3].map((n) => <i key={n} className={n <= nivel ? "lleno" : ""} />)}</span>
-                <span className="act-nivel-texto">Nivel {nivel}</span>
+            <button key={h.id} className="actividad" style={{ animationDelay: `${i * 70}ms`, background: e.color }} onClick={() => navegar(`/sesion/${ninoId}?h=${h.id}`)}>
+              <span className="act-fondo" aria-hidden="true"><Icono nombre={e.ico} tam={180} grosor={1.4} /></span>
+              <span className="act-ico" aria-hidden="true"><Icono nombre={e.ico} tam={36} grosor={2.4} /></span>
+              <span className="act-texto">
+                <span className="act-nombre">{h.nombre}</span>
+                {e.pista && <span className="act-pista">{e.pista}</span>}
+              </span>
+              <span className="act-pie">
+                <span className="act-estrellas" aria-label={`Nivel ${nivel} de 3`}>
+                  {[1, 2, 3].map((n) => <Icono key={n} nombre="estrella" tam={20} relleno={n <= nivel} grosor={2} className={n <= nivel ? "llena" : ""} />)}
+                </span>
+                <span className="act-play" aria-hidden="true"><Icono nombre="jugar" tam={20} relleno /></span>
               </span>
             </button>
           );

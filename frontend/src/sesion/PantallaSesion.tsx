@@ -10,10 +10,16 @@ import { Monitor, type Intervencion } from "../ia/monitor";
 import { camaraOmitida } from "../ia/camara";
 import { useVision, type LecturaVision } from "../ia/useVision";
 import { Icono } from "../marca/Iconos";
+import Cielo from "../ninos/Cielo";
 import { Constancia } from "../supervision/constancia";
 import { decidir } from "../supervision/decisiones";
 import { EmisorLatidos } from "../supervision/latido";
 import MiniJuego from "../supervision/MiniJuego";
+import { useTransmision } from "../supervision/webrtc";
+import { cargarPreferencias, PREF_INICIAL, SENSIBILIDAD } from "../avisos/preferencias";
+import { ejemploParecido, MotorApoyo, type Ejemplo, type NivelApoyo } from "../apoyo/apoyo";
+import EjemploResuelto from "../apoyo/EjemploResuelto";
+import { construirResumen, type EventoSesion, type RegistroEjercicio } from "../emociones/resumen";
 import { BotonPadres, PanelSupervision, PedirPin } from "../supervision/SupervisionPadres";
 
 type Fase = "iniciando" | "jugando" | "pausa" | "cerrando" | "fin" | "error";
@@ -54,6 +60,13 @@ export default function PantallaSesion() {
   const [audio, cambiarAudio] = useAjustesAudio();
   const [hablando, setHablando] = useState(false);
   const [ayuda, setAyuda] = useState<"leer" | "descanso" | null>(null);
+  const [deFamilia, setDeFamilia] = useState<string | null>(null);
+  // Fase D: apoyo que se adapta (pistas graduadas y ejemplo resuelto)
+  const [nivelApoyo, setNivelApoyo] = useState<NivelApoyo>(0);
+  const [pista, setPista] = useState<{ nivel: number; texto: string } | null>(null);
+  const [descartadas, setDescartadas] = useState<number[]>([]);
+  const [ejemplo, setEjemplo] = useState<Ejemplo | null>(null);
+  const [pidiendoPista, setPidiendoPista] = useState(false);
 
   // Estado mutable que no debe provocar renders ni quedar obsoleto dentro de temporizadores
   const S = useRef({
@@ -75,6 +88,15 @@ export default function PantallaSesion() {
     puntos: 0,
     nAvisos: 0,
     emisor: null as EmisorLatidos | null,
+    // Fase B: lo que decidió la familia sobre los avisos
+    prefs: PREF_INICIAL,
+    ultimaVozT: -9999,
+    avisosVoz: 0,
+    // Fase C y D: registro por ejercicio, eventos y nivel de apoyo
+    apoyo: new MotorApoyo(),
+    ejs: [] as RegistroEjercicio[],
+    ejActual: { n: 0, inicio_s: 0, pistas: 0 },
+    eventosExtra: [] as EventoSesion[],
   }).current;
 
   const cambiarFase = (f: Fase) => {
@@ -154,6 +176,21 @@ export default function PantallaSesion() {
     try {
       setResultado(await api<CierreResultado>(`/sesiones/${sesion.id}/cerrar`, { cuerpo }));
       cambiarFase("fin");
+      // Fase C: resumen de emociones y atención por ejercicio (solo números; sin cámara no lleva datos de la cámara)
+      if (S.ejs.length > 0 || S.lecturas.length > 0) {
+        const resumen = construirResumen({
+          habilidad: habilidad ?? "",
+          duracion_s: segundos(),
+          intervalo_s: Number(sesion.ajustes.atencion?.intervalo_s ?? 3),
+          lecturas: S.lecturas,
+          intervenciones: S.intervenciones as unknown as { t: number; motivo: string }[],
+          pausas: S.pausas,
+          ejercicios: S.ejs,
+          eventos: S.eventosExtra,
+          apoyo_max: S.apoyo.maximo,
+        });
+        void api(`/emociones/sesiones/${sesion.id}`, { cuerpo: resumen }).catch(() => undefined);
+      }
     } catch (e) {
       setError(mensajeDe(e));
       setErrorEnvio(true);
@@ -190,6 +227,10 @@ export default function PantallaSesion() {
         const ajustesPrueba = import.meta.env.DEV ? ((window as unknown as { __nbParamsMonitor?: object }).__nbParamsMonitor ?? {}) : {};
         S.monitor = new Monitor({ ...(s.ajustes.atencion ?? {}), ...ajustesPrueba });
         S.inicioMs = performance.now();
+        S.ejActual = { n: 0, inicio_s: 0, pistas: 0 };
+        void cargarPreferencias().then((p) => {
+          S.prefs = p;
+        });
         // Siempre avisa que sigue jugando y su avance; las lecturas de cámara solo existen si hay permiso
         S.emisor = new EmisorLatidos(s.id);
         S.emisor.setProgreso(0, lote.length);
@@ -262,6 +303,7 @@ export default function PantallaSesion() {
       setPuntos(S.puntos);
       S.emisor?.setPuntos(S.puntos);
       S.emisor?.alertaPremio(t);
+      S.eventosExtra.push({ t, tipo: "concentracion" });
       setPremio("¡Qué concentración! +1 estrella");
       sonido("estrella");
       anotar("Ganó 1 estrella de concentración");
@@ -274,6 +316,29 @@ export default function PantallaSesion() {
     if (S.intervenciones.length < 100) S.intervenciones.push(iv);
     const d = decidir(iv, S.nAvisos++);
     S.emisor?.alerta({ t: iv.t, motivo: iv.motivo, accion: d.accionPadres });
+    // Fase D: si se distrae seguido, el apoyo sube a «práctica guiada»
+    if ((iv.motivo === "atencion_baja" || iv.motivo === "ausente") && S.prefs.apoyo_automatico) {
+      const n = S.apoyo.distraccion(t);
+      if (n !== null) cambiarApoyo(n);
+    }
+    // Fase B: se respeta lo que decidió la familia (tipo de aviso, cada cuánto y cuántos por sesión)
+    const P = S.prefs;
+    const cfg = SENSIBILIDAD[P.sensibilidad] ?? SENSIBILIDAD.equilibrada;
+    let permitido = true;
+    if (d.tipo === "pausa") permitido = P.pausas_sugeridas;
+    else if (d.tipo === "juego") permitido = P.juego_malestar;
+    else {
+      const quiere = iv.motivo === "ausente" ? P.voz_ausente : P.voz_distraccion;
+      permitido = quiere && t - S.ultimaVozT >= cfg.espera_s && S.avisosVoz < cfg.max;
+      if (permitido) {
+        S.ultimaVozT = t;
+        S.avisosVoz += 1;
+      }
+    }
+    if (!permitido) {
+      anotar("Se distrajo (sin aviso, por los ajustes de la familia)");
+      return;
+    }
     anotar(d.tipo === "pausa" ? "Se sugirió una pausa" : d.tipo === "juego" ? "Se ofreció un juego" : "Aviso con voz: mirar la pantalla");
     if (d.tipo === "pausa") acciones.current.empezarPausa("sugerida");
     else if (d.tipo === "juego") {
@@ -324,6 +389,71 @@ export default function PantallaSesion() {
     },
   });
 
+  // ---------- Cámara en vivo para la familia (solo con su PIN y su permiso) ----------
+  const transmision = useTransmision({
+    ninoId,
+    activo: camaraPermitida && (fase === "jugando" || fase === "pausa"),
+    videoRef,
+    onFrase: (texto) => {
+      setDeFamilia(texto);
+      void avisar(texto);
+      window.setTimeout(() => setDeFamilia((t) => (t === texto ? null : t)), 7000);
+    },
+  });
+  const enviarVivo = transmision.enviar;
+  useEffect(() => {
+    if (!ultima) return;
+    enviarVivo({
+      t: "lectura",
+      atencion: ultima.atencion,
+      emocion: (ultima.emocion as string | null) ?? null,
+      rostro: ultima.rostro,
+      puntos,
+      hechos: indice,
+      total: ejercicios.length,
+    });
+  }, [ultima, puntos, indice, ejercicios.length, enviarVivo]);
+
+  // ---------- Fase D: apoyo ----------
+  function cambiarApoyo(n: NivelApoyo) {
+    setNivelApoyo(n);
+    S.eventosExtra.push({ t: segundos(), tipo: "apoyo" });
+    anotar(n === 2 ? "Apoyo: ejemplo resuelto antes de responder" : n === 1 ? "Apoyo: pistas cuando le cuesta" : "Apoyo: vuelve al modo normal");
+    if (n === 2) {
+      const e = ejercicios[S.indice];
+      if (e) {
+        setEjemplo(ejemploParecido(habilidad ?? "", e.enunciado));
+        detenerReloj();
+      }
+    }
+  }
+
+  async function pedirPista() {
+    const e = ejercicios[S.indice];
+    if (!sesion || !e || pidiendoPista || S.fase !== "jugando") return;
+    const nivel = Math.min(3, S.ejActual.pistas + 1);
+    S.ejActual.pistas = nivel;
+    S.eventosExtra.push({ t: segundos(), tipo: "pista" });
+    setAyuda(null);
+    if (nivel === 3) {
+      setEjemplo(ejemploParecido(habilidad ?? "", e.enunciado));
+      detenerReloj();
+      return;
+    }
+    setPidiendoPista(true);
+    try {
+      const r = await api<{ nivel: number; texto: string; descartar: number[] }>(`/apoyo/sesiones/${sesion.id}/ejercicios/${e.id}/pista`, { cuerpo: { nivel } });
+      if (S.ejActual.n !== S.indice) return;
+      setPista({ nivel, texto: r.texto });
+      if (r.descartar.length) setDescartadas(r.descartar);
+      void hablar(r.texto, true);
+    } catch {
+      setPista({ nivel, texto: "Lee la pregunta otra vez, despacio. Piensa qué te pide antes de elegir." });
+    } finally {
+      setPidiendoPista(false);
+    }
+  }
+
   // ---------- Respuestas ----------
   function avanzar() {
     setRetro(null);
@@ -336,6 +466,9 @@ export default function PantallaSesion() {
     }
     S.indice = sig;
     setIndice(sig);
+    S.ejActual = { n: sig, inicio_s: segundos(), pistas: 0 };
+    setPista(null);
+    setDescartadas([]);
     S.emisor?.setProgreso(sig, ejercicios.length);
     if (S.fase === "jugando") arrancarReloj();
   }
@@ -353,6 +486,13 @@ export default function PantallaSesion() {
       });
       if (r.correcta || elecciones.length >= MAX_INTENTOS) {
         S.respuestas.push({ ejercicio_id: ej.id, elecciones, ms: leerYReiniciarReloj() });
+        if (S.ejs.length < 25) {
+          S.ejs.push({ n: S.indice, inicio_s: S.ejActual.inicio_s, fin_s: segundos(), intentos: elecciones.length, acerto: r.correcta, pistas: S.ejActual.pistas });
+        }
+        if (S.prefs.apoyo_automatico) {
+          const n = S.apoyo.ejercicio(r.correcta && elecciones.length === 1);
+          if (n !== null) cambiarApoyo(n);
+        }
         if (r.correcta) {
           setAcertada(i);
           setIntentos(elecciones.slice(0, -1));
@@ -370,6 +510,8 @@ export default function PantallaSesion() {
       } else {
         setIntentos(elecciones);
         setRetro({ tipo: "reintento", texto: "Casi. Inténtalo otra vez" });
+        // Práctica guiada: si falla, la pista llega sola (una vez por ejercicio)
+        if (S.apoyo.nivel >= 1 && S.ejActual.pistas === 0 && S.prefs.apoyo_automatico) window.setTimeout(() => void pedirPista(), 900);
         sonido("intento");
         if (audio.felicitarVoz) void decir("Casi. Inténtalo otra vez.");
       }
@@ -491,6 +633,7 @@ export default function PantallaSesion() {
   const avance = ejercicios.length ? (indice / ejercicios.length) * 100 : 0;
   return (
     <main className="ss" data-testid="sesion">
+      <Cielo />
       <header className="ss-barra">
         <button className="boton fantasma pequeno" onClick={() => window.confirm("¿Terminar por hoy?") && void terminar()}>
           <Icono nombre="x" tam={18} /> Terminar
@@ -529,7 +672,7 @@ export default function PantallaSesion() {
         </div>
         <div className="ss-opciones" role="group" aria-label="Respuestas" key={`op-${ej.id}`}>
           {ej.opciones.map((o, i) => {
-            const estado = acertada === i ? "acierto" : intentos.includes(i) ? "fallo" : "";
+            const estado = acertada === i ? "acierto" : intentos.includes(i) ? "fallo" : descartadas.includes(i) ? "descartada" : "";
             return (
               <button key={i} className={`ss-op ${estado}`} data-testid={`opcion-${i}`} disabled={verificando || fase !== "jugando" || estado !== "" || acertada !== null} onClick={() => void elegir(i)}>
                 <span className="ss-letra">{estado === "acierto" ? <Icono nombre="check" tam={20} grosor={3} /> : LETRAS[i]}</span>
@@ -539,6 +682,24 @@ export default function PantallaSesion() {
           })}
         </div>
         <p className={`ss-retro ${retro?.tipo ?? ""}`} aria-live="polite" data-testid="retro">{retro?.texto ?? ""}</p>
+        {pista && acertada === null && (
+          <div className="ss-pista-globo" role="status" data-testid="pista">
+            <span className="ss-pista-ico"><Icono nombre="chispa" tam={20} /></span>
+            <span>{pista.texto}</span>
+          </div>
+        )}
+        {acertada === null && fase === "jugando" && (
+          <div className="ss-ayudas">
+            <button className={`ss-pista-btn ${nivelApoyo >= 1 && !pista ? "brilla" : ""}`} onClick={() => void pedirPista()} disabled={pidiendoPista || (pista?.nivel ?? 0) >= 3} data-testid="pedir-pista">
+              <Icono nombre="chispa" tam={18} /> {!pista ? "Dame una pista" : pista.nivel === 1 ? "Otra pista" : "Ver un ejemplo"}
+            </button>
+            {nivelApoyo === 2 && (
+              <button className="ss-pista-btn" onClick={() => { const e = ejercicios[indice]; if (e) { setEjemplo(ejemploParecido(habilidad ?? "", e.enunciado)); detenerReloj(); } }} data-testid="ver-ejemplo">
+                <Icono nombre="libro" tam={18} /> Ver cómo se hace
+              </button>
+            )}
+          </div>
+        )}
       </section>
 
       {(camaraPermitida || supervisando) && (
@@ -600,6 +761,22 @@ export default function PantallaSesion() {
             <button className="boton pequeno" onClick={() => { setAyuda(null); empezarPausa("solicitada"); }}>Descansar</button>
           )}
           <button className="boton secundario pequeno" onClick={() => setAyuda(null)}>Seguir</button>
+        </div>
+      )}
+
+      {ejemplo && (
+        <EjemploResuelto ejemplo={ejemplo} hablar={(t) => void hablar(t, true)} onCerrar={() => { setEjemplo(null); if (S.fase === "jugando") arrancarReloj(); }} />
+      )}
+
+      {transmision.mirando && (
+        <div className="ss-acompanando" role="status" data-testid="acompanando">
+          <Icono nombre="ojo" tam={16} /> Tu familia te está acompañando
+        </div>
+      )}
+      {deFamilia && (
+        <div className="ss-flotante familia" role="status" data-testid="frase-familia">
+          <span className="ico-circ"><Icono nombre="corazon" tam={20} /></span>
+          <span>{deFamilia}</span>
         </div>
       )}
 

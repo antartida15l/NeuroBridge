@@ -1,7 +1,7 @@
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-TIPOS = ("terminos", "camara", "investigacion", "especialista", "asistente_ia", "llamadas")
+TIPOS = ("terminos", "camara", "investigacion", "especialista", "asistente_ia", "llamadas", "video_en_vivo")
 
 # Subir la versión de un tipo cuando cambie su texto legal (validado por el abogado).
 # Todos los usuarios tendrán que aceptar de nuevo ese tipo.
@@ -11,7 +11,8 @@ VERSIONES = {
     "investigacion": "2026-01",
     "especialista": "2026-01",
     "asistente_ia": "2026-01",
-    "llamadas": "2026-01"
+    "llamadas": "2026-01",
+    "video_en_vivo": "2026-01"
 }
 
 

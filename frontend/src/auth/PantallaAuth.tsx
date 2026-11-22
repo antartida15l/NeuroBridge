@@ -1,13 +1,72 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Navigate } from "react-router-dom";
 import { ApiError } from "../api/cliente";
 import { GOOGLE_CLIENT_ID } from "../config";
+import { Icono, type NombreIcono } from "../marca/Iconos";
 import { useAuth } from "./AuthContext";
 import BotonGoogle from "./BotonGoogle";
 
 type Vista = "entrar" | "registro" | "verificar" | "olvide" | "restablecer";
 
 const ESPERA_REENVIO_S = 60;
+
+/** Contraseña con botón para mostrarla u ocultarla (útil en celular). */
+function CampoClave({ id, etiqueta, valor, cambiar, nueva, minimo }: { id: string; etiqueta: string; valor: string; cambiar: (v: string) => void; nueva?: boolean; minimo?: number }) {
+  const [ver, setVer] = useState(false);
+  return (
+    <>
+      <label htmlFor={id}>{etiqueta}</label>
+      <div className="campo-clave">
+        <input id={id} type={ver ? "text" : "password"} autoComplete={nueva ? "new-password" : "current-password"} required minLength={minimo} value={valor} onChange={(e) => cambiar(e.target.value)} />
+        <button type="button" className="campo-clave-ver" onClick={() => setVer((v) => !v)} aria-label={ver ? "Ocultar contraseña" : "Mostrar contraseña"} aria-pressed={ver}>
+          <Icono nombre={ver ? "ocultar" : "ojo"} tam={18} />
+        </button>
+      </div>
+    </>
+  );
+}
+
+/** Barra de fuerza: solo cuenta lo que pide NeuroBridge (10+ caracteres) y suma si mezcla tipos. */
+function Fuerza({ clave }: { clave: string }) {
+  if (!clave) return <p className="ayuda-campo">Mínimo 10 caracteres. Una frase corta es fácil de recordar y segura.</p>;
+  const tipos = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter((r) => r.test(clave)).length;
+  const nivel = clave.length < 10 ? 0 : clave.length >= 14 || tipos >= 3 ? 2 : 1;
+  const texto = ["Muy corta: faltan " + (10 - clave.length) + " caracteres", "Aceptable", "Segura"][nivel];
+  return (
+    <div className={`fuerza fuerza-${nivel}`} aria-live="polite">
+      <span className="fuerza-barra"><i /><i /><i /></span>
+      <span>{texto}</span>
+    </div>
+  );
+}
+
+/** Código de 6 dígitos: un solo campo (funciona con el autocompletar del celular) que se ve como 6 casillas. */
+function CampoCodigo({ id, valor, cambiar }: { id: string; valor: string; cambiar: (v: string) => void }) {
+  const ref = useRef<HTMLInputElement>(null);
+  return (
+    <>
+      <label htmlFor={id}>Código de 6 dígitos</label>
+      <div className="codigo" onClick={() => ref.current?.focus()}>
+        <input ref={ref} id={id} inputMode="numeric" autoComplete="one-time-code" pattern="\d{6}" maxLength={6} required value={valor} onChange={(e) => cambiar(e.target.value.replace(/\D/g, ""))} />
+        <div className="codigo-cajas" aria-hidden="true">
+          {Array.from({ length: 6 }, (_, i) => (
+            <span key={i} className={i === Math.min(valor.length, 5) ? "actual" : valor[i] ? "lleno" : ""}>{valor[i] ?? ""}</span>
+          ))}
+        </div>
+      </div>
+    </>
+  );
+}
+
+function Cabeza({ ico, titulo, children }: { ico: NombreIcono; titulo: string; children?: ReactNode }) {
+  return (
+    <div className="auth-cabeza">
+      <span className="auth-cabeza-ico"><Icono nombre={ico} tam={24} /></span>
+      <h2>{titulo}</h2>
+      {children && <p className="suave">{children}</p>}
+    </div>
+  );
+}
 
 export default function PantallaAuth() {
   const auth = useAuth();
@@ -131,122 +190,106 @@ export default function PantallaAuth() {
   const campoCorreo = (
     <>
       <label htmlFor="email">Correo</label>
-      <input id="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+      <div className="campo-ico">
+        <Icono nombre="sobre" tam={18} />
+        <input id="email" type="email" autoComplete="email" required placeholder="tu@correo.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+      </div>
     </>
   );
   const mensajes = (
     <>
-      {info && <p className="exito" role="status">{info}</p>}
-      {error && <p className="error" role="alert">{error}</p>}
+      {info && <p className="msg-auth ok" role="status"><Icono nombre="check" tam={16} /> {info}</p>}
+      {error && <p className="msg-auth mal" role="alert"><Icono nombre="info" tam={16} /> {error}</p>}
     </>
   );
-  const enlace = (texto: string, destino: Vista) => (
-    <button type="button" className="boton secundario pequeno" onClick={() => ir(destino)}>{texto}</button>
+  const volver = (
+    <button type="button" className="auth-volver" onClick={() => ir("entrar")}>
+      <Icono nombre="atras" tam={16} /> Volver a entrar
+    </button>
   );
   const google = GOOGLE_CLIENT_ID && (
     <>
-      <p className="suave" style={{ textAlign: "center" }}>o</p>
-      <BotonGoogle onCredential={conGoogle} />
+      <p className="auth-o"><span>o</span></p>
+      <div className="auth-google"><BotonGoogle onCredential={conGoogle} /></div>
     </>
   );
 
   return (
-    <main className="contenedor estrecho">
-      <h1>NeuroBridge</h1>
-      <p className="suave">Aprender a tu ritmo, con apoyo.</p>
-
+    <div className="auth" data-vista={vista}>
       {(vista === "entrar" || vista === "registro") && (
         <>
-          <div className="pestanas" role="tablist">
-            <button role="tab" aria-selected={vista === "entrar"} className={`boton pestana ${vista === "entrar" ? "" : "secundario"}`} onClick={() => ir("entrar")}>
-              Entrar
-            </button>
-            <button role="tab" aria-selected={vista === "registro"} className={`boton pestana ${vista === "registro" ? "" : "secundario"}`} onClick={() => ir("registro")}>
-              Crear cuenta
-            </button>
+          <div className="pestanas auth-pestanas" role="tablist" data-activa={vista}>
+            <span className="auth-pestanas-marca" aria-hidden="true" />
+            <button role="tab" aria-selected={vista === "entrar"} className="pestana" onClick={() => ir("entrar")}>Entrar</button>
+            <button role="tab" aria-selected={vista === "registro"} className="pestana" onClick={() => ir("registro")}>Crear cuenta</button>
           </div>
-          <form className="tarjeta" onSubmit={vista === "entrar" ? enviarEntrar : enviarRegistro}>
+          <form className="auth-form" onSubmit={vista === "entrar" ? enviarEntrar : enviarRegistro} key={vista}>
             {campoCorreo}
-            <label htmlFor="password">Contraseña</label>
-            <input
-              id="password"
-              type="password"
-              autoComplete={vista === "entrar" ? "current-password" : "new-password"}
-              required
-              minLength={vista === "registro" ? 10 : undefined}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
+            <CampoClave id="password" etiqueta="Contraseña" valor={password} cambiar={setPassword} nueva={vista === "registro"} minimo={vista === "registro" ? 10 : undefined} />
+            {vista === "entrar" && (
+              <div className="auth-olvide">
+                <button type="button" className="enlace" onClick={() => ir("olvide")}>Olvidé mi contraseña</button>
+              </div>
+            )}
             {vista === "registro" && (
               <>
-                <p className="suave">Mínimo 10 caracteres. Te enviaremos un código para confirmar tu correo.</p>
-                <label className="fila">
+                <Fuerza clave={password} />
+                <label className={`auth-acepto ${acepta ? "si" : ""}`}>
                   <input type="checkbox" checked={acepta} onChange={(e) => setAcepta(e.target.checked)} />
-                  <span>Acepto los términos de uso y el tratamiento de datos personales de mi hijo o hija.</span>
+                  <span className="auth-acepto-caja" aria-hidden="true"><Icono nombre="check" tam={14} grosor={3} /></span>
+                  <span>Acepto los términos de uso y el tratamiento de datos personales de mi hijo o hija.<small>Textos legales pendientes de validación por un abogado.</small></span>
                 </label>
-                <p className="suave">(Textos legales pendientes de validación por un abogado.)</p>
               </>
             )}
             {mensajes}
-            <p>
-              <button className="boton" type="submit" disabled={ocupado || (vista === "registro" && !acepta)}>
-                {ocupado ? "Un momento…" : vista === "entrar" ? "Entrar" : "Crear cuenta"}
-              </button>
-            </p>
-            {vista === "entrar" && <p>{enlace("Olvidé mi contraseña", "olvide")}</p>}
+            <button className="boton auth-principal" type="submit" disabled={ocupado || (vista === "registro" && !acepta)}>
+              {ocupado ? <><span className="girando" aria-hidden="true" /> Un momento…</> : vista === "entrar" ? "Entrar" : "Crear cuenta"}
+            </button>
+            {vista === "registro" && <p className="ayuda-campo" style={{ textAlign: "center" }}>Te enviaremos un código para confirmar tu correo.</p>}
             {google}
           </form>
         </>
       )}
 
       {vista === "verificar" && (
-        <form className="tarjeta" onSubmit={enviarCodigo}>
-          <h2>Confirma tu correo</h2>
+        <form className="auth-form" onSubmit={enviarCodigo}>
+          <Cabeza ico="sobre" titulo="Confirma tu correo">Revisa tu bandeja de entrada (y la carpeta de spam).</Cabeza>
           {campoCorreo}
-          <label htmlFor="codigo">Código de 6 dígitos</label>
-          <input id="codigo" inputMode="numeric" autoComplete="one-time-code" pattern="\d{6}" maxLength={6} required value={codigo} onChange={(e) => setCodigo(e.target.value.replace(/\D/g, ""))} />
+          <CampoCodigo id="codigo" valor={codigo} cambiar={setCodigo} />
           {mensajes}
-          <p className="fila">
-            <button className="boton" type="submit" disabled={ocupado || codigo.length !== 6}>Confirmar</button>
-            <button type="button" className="boton secundario" disabled={ocupado || espera > 0 || !email} onClick={reenviar}>
-              {espera > 0 ? `Reenviar código (${espera} s)` : "Enviarme un código"}
-            </button>
-          </p>
-          <p>{enlace("Volver", "entrar")}</p>
+          <button className="boton auth-principal" type="submit" disabled={ocupado || codigo.length !== 6}>Confirmar</button>
+          <button type="button" className="boton secundario auth-secundario" disabled={ocupado || espera > 0 || !email} onClick={reenviar}>
+            {espera > 0 ? `Reenviar código (${espera} s)` : "Enviarme un código"}
+          </button>
+          {volver}
         </form>
       )}
 
       {vista === "olvide" && (
-        <form className="tarjeta" onSubmit={enviarOlvide}>
-          <h2>Recuperar contraseña</h2>
-          <p className="suave">Escribe tu correo y te enviaremos un código para elegir una contraseña nueva.</p>
+        <form className="auth-form" onSubmit={enviarOlvide}>
+          <Cabeza ico="candado" titulo="Recuperar contraseña">Escribe tu correo y te enviaremos un código para elegir una contraseña nueva.</Cabeza>
           {campoCorreo}
           {mensajes}
-          <p className="fila">
-            <button className="boton" type="submit" disabled={ocupado}>Enviar código</button>
-            {enlace("Volver", "entrar")}
-          </p>
+          <button className="boton auth-principal" type="submit" disabled={ocupado}>Enviar código</button>
+          {volver}
         </form>
       )}
 
       {vista === "restablecer" && (
-        <form className="tarjeta" onSubmit={enviarRestablecer}>
-          <h2>Elige una contraseña nueva</h2>
+        <form className="auth-form" onSubmit={enviarRestablecer}>
+          <Cabeza ico="candado" titulo="Elige una contraseña nueva" />
           {campoCorreo}
-          <label htmlFor="codigo-r">Código de 6 dígitos</label>
-          <input id="codigo-r" inputMode="numeric" autoComplete="one-time-code" pattern="\d{6}" maxLength={6} required value={codigo} onChange={(e) => setCodigo(e.target.value.replace(/\D/g, ""))} />
-          <label htmlFor="nueva">Contraseña nueva (mínimo 10 caracteres)</label>
-          <input id="nueva" type="password" autoComplete="new-password" required minLength={10} value={nueva} onChange={(e) => setNueva(e.target.value)} />
+          <CampoCodigo id="codigo-r" valor={codigo} cambiar={setCodigo} />
+          <CampoClave id="nueva" etiqueta="Contraseña nueva" valor={nueva} cambiar={setNueva} nueva minimo={10} />
+          <Fuerza clave={nueva} />
           {mensajes}
-          <p className="fila">
-            <button className="boton" type="submit" disabled={ocupado || codigo.length !== 6}>Cambiar contraseña</button>
-            <button type="button" className="boton secundario" disabled={ocupado || espera > 0 || !email} onClick={pedirOtroCodigo}>
-              {espera > 0 ? `Pedir otro código (${espera} s)` : "Pedir otro código"}
-            </button>
-          </p>
-          <p>{enlace("Volver", "entrar")}</p>
+          <button className="boton auth-principal" type="submit" disabled={ocupado || codigo.length !== 6}>Cambiar contraseña</button>
+          <button type="button" className="boton secundario auth-secundario" disabled={ocupado || espera > 0 || !email} onClick={pedirOtroCodigo}>
+            {espera > 0 ? `Pedir otro código (${espera} s)` : "Pedir otro código"}
+          </button>
+          {volver}
         </form>
       )}
-    </main>
+    </div>
   );
 }

@@ -1,0 +1,83 @@
+import { useCallback, useEffect, useState } from "react";
+import { api } from "../api/cliente";
+
+export type Motivo = "atencion_baja" | "ausente" | "malestar" | "concentracion";
+export interface PreferenciasAvisos {
+  sensibilidad: "tranquila" | "equilibrada" | "atenta";
+  voz_distraccion: boolean;
+  voz_ausente: boolean;
+  juego_malestar: boolean;
+  pausas_sugeridas: boolean;
+  apoyo_automatico: boolean;
+  avisar_padre: Motivo[];
+}
+
+export const PREF_INICIAL: PreferenciasAvisos = {
+  sensibilidad: "equilibrada",
+  voz_distraccion: true,
+  voz_ausente: true,
+  juego_malestar: true,
+  pausas_sugeridas: true,
+  apoyo_automatico: true,
+  avisar_padre: ["atencion_baja", "ausente", "malestar", "concentracion"],
+};
+
+/** Cuánto espera entre un aviso con voz y el siguiente, y cuántos como máximo por sesión. */
+export const SENSIBILIDAD: Record<PreferenciasAvisos["sensibilidad"], { espera_s: number; max: number; titulo: string; texto: string }> = {
+  tranquila: { espera_s: 90, max: 3, titulo: "Tranquila", texto: "Le habla poco: solo si se distrae mucho. Para niños a los que los avisos los ponen nerviosos." },
+  equilibrada: { espera_s: 40, max: 6, titulo: "Equilibrada", texto: "Le recuerda con calma que vuelva a la pantalla, sin insistir. Recomendada para empezar." },
+  atenta: { espera_s: 15, max: 12, titulo: "Atenta", texto: "Le avisa enseguida cada vez que se distrae. Útil si se desconecta muy rápido." },
+};
+
+const CLAVE = "nb-pref-avisos";
+
+function guardadas(): PreferenciasAvisos {
+  try {
+    return { ...PREF_INICIAL, ...(JSON.parse(localStorage.getItem(CLAVE) ?? "{}") as Partial<PreferenciasAvisos>) };
+  } catch {
+    return PREF_INICIAL;
+  }
+}
+
+/** Carga las preferencias de la familia (del servidor; si no hay red, las últimas conocidas en este equipo). */
+export async function cargarPreferencias(): Promise<PreferenciasAvisos> {
+  try {
+    const p = await api<PreferenciasAvisos>("/preferencias-avisos");
+    try {
+      localStorage.setItem(CLAVE, JSON.stringify(p));
+    } catch {
+      /* sin almacenamiento */
+    }
+    return { ...PREF_INICIAL, ...p };
+  } catch {
+    return guardadas();
+  }
+}
+
+export function usePreferenciasAvisos() {
+  const [pref, setPref] = useState<PreferenciasAvisos>(guardadas);
+  const [listo, setListo] = useState(false);
+  useEffect(() => {
+    let vivo = true;
+    void cargarPreferencias().then((p) => {
+      if (vivo) {
+        setPref(p);
+        setListo(true);
+      }
+    });
+    return () => {
+      vivo = false;
+    };
+  }, []);
+  const guardar = useCallback(async (p: PreferenciasAvisos) => {
+    const r = await api<PreferenciasAvisos>("/preferencias-avisos", { metodo: "PUT", cuerpo: p, zona: true });
+    setPref(r);
+    try {
+      localStorage.setItem(CLAVE, JSON.stringify(r));
+    } catch {
+      /* sin almacenamiento */
+    }
+    return r;
+  }, []);
+  return { pref, listo, guardar };
+}

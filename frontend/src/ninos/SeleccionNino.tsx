@@ -3,6 +3,9 @@ import { Link, useNavigate } from "react-router-dom";
 import { api } from "../api/cliente";
 import type { Consentimiento, Nino } from "../api/tipos";
 import { camaraPreparada } from "../ia/camara";
+import { Icono } from "../marca/Iconos";
+import { avatarDe } from "./avatar";
+import Cielo from "./Cielo";
 import PrepararCamara from "./PrepararCamara";
 
 export default function SeleccionNino() {
@@ -25,6 +28,7 @@ export default function SeleccionNino() {
 
   return (
     <main className="contenedor inicio-nino">
+      <Cielo />
       <h1>¿Quién va a jugar hoy?</h1>
       <p className="sub">Toca tu nombre para empezar.</p>
       {error && <p className="error" role="alert">{error}</p>}
@@ -38,12 +42,18 @@ export default function SeleccionNino() {
       )}
       {falta && <PrepararCamara onLista={() => setLista(true)} onSinCamara={() => setSinCamara(true)} />}
       <div className="rejilla-ninos" style={falta ? { opacity: 0.5, pointerEvents: "none" } : undefined} aria-disabled={falta}>
-        {ninos?.map((n, i) => (
-          <button key={n.id} className={`nino nino-c${i % 5}`} onClick={() => navegar(`/jugar/${n.id}`)}>
-            <span className="avatar" aria-hidden="true">{n.nombre.slice(0, 1).toUpperCase()}</span>
-            {n.nombre}
-          </button>
-        ))}
+        {ninos?.map((n, i) => {
+          const a = avatarDe(n.id);
+          return (
+            <button key={n.id} className="nino" style={{ animationDelay: `${i * 70}ms`, ["--nino-tinta" as string]: a.tinta }} onClick={() => navegar(`/jugar/${n.id}`)}>
+              <span className="avatar" aria-hidden="true" style={{ background: a.fondo }}>
+                <Icono nombre={a.ico} tam={46} grosor={2} />
+              </span>
+              <span className="nino-nombre">{n.nombre}</span>
+              <span className="nino-jugar" aria-hidden="true"><Icono nombre="jugar" tam={14} relleno /> Jugar</span>
+            </button>
+          );
+        })}
       </div>
       {ninos && ninos.length > 0 && (
         <p className="suave" style={{ marginTop: 48, fontSize: "0.95rem" }}>¿Eres mamá, papá o tutor? <Link to="/padres">Entra a la Zona de padres</Link></p>

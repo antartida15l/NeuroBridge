@@ -49,7 +49,8 @@ class Settings(BaseSettings):
     google_client_id: str = ""
 
     jitsi_dominio: str = "meet.jit.si"
-
+    webrtc_stun: str = ""
+    
 @lru_cache
 def get_settings() -> Settings:
     return Settings()

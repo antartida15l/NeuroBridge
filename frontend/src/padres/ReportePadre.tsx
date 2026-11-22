@@ -1,13 +1,22 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/cliente";
 import type { Nino, Reporte } from "../api/tipos";
+import EmocionesNino from "../emociones/EmocionesNino";
 import VistaReporte from "../reportes/VistaReporte";
+import ElegirNino from "./ElegirNino";
+
+const PERIODOS = [
+  { dias: 7, texto: "Semana" },
+  { dias: 30, texto: "30 días" },
+  { dias: 90, texto: "90 días" },
+];
 
 export default function ReportePadre() {
   const [ninos, setNinos] = useState<Nino[] | null>(null);
   const [ninoId, setNinoId] = useState("");
   const [dias, setDias] = useState(30);
   const [reporte, setReporte] = useState<Reporte | null>(null);
+  const [cargando, setCargando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -20,33 +29,30 @@ export default function ReportePadre() {
   useEffect(() => {
     if (!ninoId) return;
     setError(null);
-    api<Reporte>(`/reportes/${ninoId}?dias=${dias}`).then(setReporte, (e) => setError(e.message));
+    setCargando(true);
+    api<Reporte>(`/reportes/${ninoId}?dias=${dias}`).then(setReporte, (e) => setError(e.message)).finally(() => setCargando(false));
   }, [ninoId, dias]);
 
   return (
     <section>
-      <h2 className="no-imprimir">Reporte</h2>
+      <div className="pagina-cab no-imprimir">
+        <h2>Reporte</h2>
+        <p>Cómo le va en cada habilidad y cómo estuvo su atención. Puedes imprimirlo o guardarlo como PDF.</p>
+      </div>
       {error && <p className="error" role="alert">{error}</p>}
       {ninos?.length === 0 && <p className="suave">Primero crea un perfil.</p>}
       {ninos && ninos.length > 0 && (
-        <div className="fila no-imprimir">
-          <div>
-            <label htmlFor="r-nino">Perfil</label>
-            <select id="r-nino" value={ninoId} onChange={(e) => setNinoId(e.target.value)}>
-              {ninos.map((n) => <option key={n.id} value={n.id}>{n.nombre}</option>)}
-            </select>
-          </div>
-          <div>
-            <label htmlFor="r-dias">Período</label>
-            <select id="r-dias" value={dias} onChange={(e) => setDias(Number(e.target.value))}>
-              <option value={7}>Última semana</option>
-              <option value={30}>Últimos 30 días</option>
-              <option value={90}>Últimos 90 días</option>
-            </select>
+        <div className="filtros-rep no-imprimir">
+          <ElegirNino ninos={ninos} valor={ninoId} cambiar={setNinoId} />
+          <div className="segmento" role="radiogroup" aria-label="Período">
+            {PERIODOS.map((p) => (
+              <button key={p.dias} type="button" role="radio" aria-checked={dias === p.dias} className={dias === p.dias ? "activo" : ""} onClick={() => setDias(p.dias)}>{p.texto}</button>
+            ))}
           </div>
         </div>
       )}
-      {reporte && <VistaReporte r={reporte} />}
+      <div className={cargando ? "cargando-suave" : undefined}>{reporte && <VistaReporte r={reporte} />}</div>
+      {reporte && ninoId && <EmocionesNino ninoId={ninoId} dias={dias} />}
     </section>
   );
 }

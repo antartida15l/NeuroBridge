@@ -1,58 +1,134 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-const CLAVE = "nb-intro-vista";
-
+/**
+ * La intro sale SIEMPRE que se abre o se recarga la web (no al moverse entre pantallas,
+ * porque este componente se monta una sola vez).
+ * Para desactivarla mientras programas, abre la web con ?sinintro.
+ */
 function debeMostrarse(): boolean {
   try {
-    if (new URLSearchParams(window.location.search).has("intro")) return true;
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return false;
-    return sessionStorage.getItem(CLAVE) !== "1";
+    return !new URLSearchParams(window.location.search).has("sinintro");
   } catch {
-    return false;
+    return true;
   }
 }
 
+/** Celular o tableta en vertical → video vertical (9:16). Computadora o tableta acostada → horizontal (16:9). */
+const esVertical = () => window.innerHeight > window.innerWidth;
+
 /**
- * Video del logo al entrar a NeuroBridge (una vez por pestaña). Se salta con un clic o una tecla.
- * El video está en public/ (webm y mp4, para que funcione en cualquier navegador). Los navegadores solo permiten reproducir solo si va sin sonido.
- * Sirve de las dos formas:  <Intro />  o  <Intro><App /></Intro>.
+ * Video de presentación al entrar a la web (con sonido).
+ * - Elige el formato según la orientación de la pantalla.
+ * - Hacer clic NO corta la intro: si el navegador bloqueó el audio inicial, reproduce con sonido.
+ * - Se cierra automáticamente al terminar el video (o por respaldo si no avisa).
+ * Sirve de las dos formas: <Intro /> o <Intro><App /></Intro>.
  */
 export default function Intro({ children }: { children?: ReactNode }) {
   const [visible, setVisible] = useState(debeMostrarse);
   const [saliendo, setSaliendo] = useState(false);
+  const [necesitaToque, setNecesitaToque] = useState(false);
+  const [vertical] = useState(esVertical);
+
   const video = useRef<HTMLVideoElement>(null);
+  const cerrando = useRef(false);
+  const temporizadorCierre = useRef<number | undefined>(undefined);
+  const temporizadorSeguridad = useRef<number | undefined>(undefined);
 
   const cerrar = () => {
+    if (cerrando.current) return;
+    cerrando.current = true;
+    window.clearTimeout(temporizadorSeguridad.current);
     setSaliendo(true);
-    window.setTimeout(() => setVisible(false), 500);
+    temporizadorCierre.current = window.setTimeout(() => {
+      setVisible(false);
+    }, 500);
+  };
+
+  const reproducirConSonido = async () => {
+    const v = video.current;
+    if (!v || cerrando.current) return;
+    v.muted = false;
+    v.volume = 1;
+    try {
+      await v.play();
+      setNecesitaToque(false);
+    } catch {
+      // Si el navegador aún exige interacción del usuario para reproducir con audio, esperamos el clic.
+      setNecesitaToque(true);
+    }
   };
 
   useEffect(() => {
     if (!visible) return;
-    try {
-      sessionStorage.setItem(CLAVE, "1");
-    } catch {
-      /* sin almacenamiento */
-    }
-    const tecla = () => cerrar();
-    window.addEventListener("keydown", tecla, { once: true });
-    const seguro = window.setTimeout(cerrar, 8000); // por si el video no avisa que terminó
-    void video.current?.play().catch(() => cerrar());
+
+    void reproducirConSonido();
+
+    // Respaldo por si el navegador/archivo no dispara onEnded.
+    temporizadorSeguridad.current = window.setTimeout(() => {
+      const v = video.current;
+      // Si el video tiene duración conocida y aún le falta tiempo, reprogramamos un margen.
+      if (v && Number.isFinite(v.duration) && v.duration > 0 && v.currentTime < v.duration - 0.5) {
+        const restanteMs = Math.ceil((v.duration - v.currentTime + 2) * 1000);
+        temporizadorSeguridad.current = window.setTimeout(cerrar, restanteMs);
+        return;
+      }
+      cerrar();
+    }, 15000);
+
     return () => {
-      window.removeEventListener("keydown", tecla);
-      window.clearTimeout(seguro);
+      window.clearTimeout(temporizadorCierre.current);
+      window.clearTimeout(temporizadorSeguridad.current);
     };
   }, [visible]);
+
+  const manejarClic = () => {
+    if (cerrando.current) return;
+    const v = video.current;
+    if (!v) return;
+
+    // Si estaba pausado o esperando interacción para tener sonido, lo reproducimos con audio sin cerrar.
+    if (v.paused || v.muted || necesitaToque) {
+      void reproducirConSonido();
+    }
+  };
+
+  const base = vertical ? "/neurobridge-intro-vertical" : "/neurobridge-intro";
 
   return (
     <>
       {visible && (
-        <div className={`intro ${saliendo ? "intro-sale" : ""}`} onClick={cerrar} role="presentation" data-testid="intro">
-          <video ref={video} className="intro-video" muted playsInline autoPlay preload="auto" onEnded={cerrar} aria-label="NeuroBridge">
-            <source src="/neurobridge-intro.webm" type="video/webm" />
-            <source src="/neurobridge-intro.mp4" type="video/mp4" onError={cerrar} />
+        <div
+          className={`intro ${saliendo ? "intro-sale" : ""}`}
+          onClick={manejarClic}
+          role="presentation"
+          data-testid="intro"
+        >
+          <video
+            ref={video}
+            className="intro-video"
+            playsInline
+            autoPlay
+            preload="auto"
+            onPlay={() => setNecesitaToque(false)}
+            onEnded={cerrar}
+            aria-label="Presentación de NeuroBridge"
+          >
+            <source src={`${base}.webm`} type="video/webm" />
+            <source
+              src={`${base}.mp4`}
+              type="video/mp4"
+              onError={() => {
+                // Solo cerramos si el último source falla y el video no puede reproducirse.
+                if (video.current && video.current.networkState === HTMLMediaElement.NETWORK_NO_SOURCE) {
+                  cerrar();
+                }
+              }}
+            />
           </video>
-          <span className="intro-saltar">Toca para saltar</span>
+
+          {necesitaToque && (
+            <span className="intro-saltar">Toca para reproducir con sonido</span>
+          )}
         </div>
       )}
       {children}

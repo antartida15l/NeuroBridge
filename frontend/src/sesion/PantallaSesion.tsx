@@ -361,7 +361,7 @@ export default function PantallaSesion() {
     if (!iv) return;
     if (S.intervenciones.length < 100) S.intervenciones.push(iv);
     const d = decidir(iv, S.nAvisos++);
-    S.emisor?.alerta({ t: iv.t, motivo: iv.motivo, accionPadres: d.accionPadres });
+    S.emisor?.alerta({ t: iv.t, motivo: iv.motivo, accion: d.accionPadres });
     // Fase D: si se distrae seguido, el apoyo sube a «práctica guiada»
     if ((iv.motivo === "atencion_baja" || iv.motivo === "ausente") && S.prefs.apoyo_automatico) {
       const n = S.apoyo.distraccion(t);

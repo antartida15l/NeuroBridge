@@ -9,14 +9,13 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
-from app.modules.asistente import conocimiento, contexto, proveedores, seguridad
+from app.modules.asistente import conocimiento, contexto, progreso, proveedores, seguridad
 from app.modules.consentimientos.service import consentimiento_vigente
 from app.modules.ninos import service as ninos
 
 MAX_IMAGEN = 4 * 1024 * 1024
 log = logging.getLogger("asistente")
 # La IA corre aparte: si tarda más que el límite, el adulto recibe la guía escrita sin esperar.
-# (Con Gemini sobrecargado, probar las 5 claves podía tardar más de 2 minutos.)
 _IA = ThreadPoolExecutor(max_workers=4, thread_name_prefix="asistente-ia")
 SIN_IA_IMAGEN = (
     "Para que pueda mirar una foto necesito la guía con IA: actívala en Zona de padres → Permisos → «Guía con inteligencia artificial». "
@@ -121,6 +120,11 @@ def preguntar(db: Session, padre_id: str, pregunta: str, nino_id: str | None,
     if not imagen and conocimiento.es_saludo(pregunta):
         return {"respuesta": conocimiento.RESPUESTA_SALUDO, "origen": "guia",
                 "restantes": restantes(), "sugerencias": list(conocimiento.SUGERENCIAS_INICIALES)}
+
+    # «¿Cómo le va?»: sus datos reales, al instante y sin IA (antes caía en el texto de «cómo leer el reporte»)
+    if not imagen and progreso.es_pregunta(pregunta):
+        texto = progreso.respuesta(db, padre_id, nino_id) if nino_id else progreso.ELEGIR_NINO
+        return {"respuesta": texto, "origen": "guia", "restantes": restantes(), "sugerencias": list(progreso.SUGERENCIAS)}
 
     tema = None if imagen else conocimiento.buscar(pregunta)
 

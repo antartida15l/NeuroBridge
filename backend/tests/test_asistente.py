@@ -179,6 +179,7 @@ def test_gemini_arma_la_peticion_con_imagen(monkeypatch):
     monkeypatch.setattr(s, "asistente_proveedor", "gemini")
     monkeypatch.setattr(s, "asistente_imagenes", True)
     monkeypatch.setattr(s, "gemini_api_key", "clave-falsa")
+    monkeypatch.setattr(s, "gemini_modelo", "gemini-3.6-flash")
     enviado = {}
 
     class Resp:
@@ -195,8 +196,9 @@ def test_gemini_arma_la_peticion_con_imagen(monkeypatch):
     assert enviado["headers"]["x-goog-api-key"] == "clave-falsa" and s.gemini_modelo in enviado["url"]
     assert enviado["json"]["contents"][0]["role"] == "model"
     assert enviado["json"]["contents"][-1]["parts"][1]["inlineData"]["mimeType"] == "image/png"
-    # Sin «pensamiento» interno: era lo que hacía tardar de 6 a 47 s cada respuesta
-    assert enviado["json"]["generationConfig"]["thinkingConfig"] == {"thinkingBudget": 0}
+    # Razonamiento mínimo para gemini-3*: con más «pensamiento» pasaba de 20 s y caía a la guía escrita
+    assert enviado["json"]["generationConfig"]["thinkingConfig"] == {"thinkingLevel": "minimal"}
+    assert enviado["json"]["generationConfig"]["maxOutputTokens"] == 800
 
 
 def test_si_gemini_esta_saturado_se_usa_hugging_face(monkeypatch):
@@ -261,3 +263,63 @@ def test_si_la_ia_tarda_responde_la_guia_escrita_sin_esperar(client, padre, monk
     r = preguntar(client, padre, "Se distrae mucho al hacer sumas, ¿qué hago?").json()
     assert time.perf_counter() - t < 2.5
     assert r["origen"] == "guia" and r["respuesta"]
+
+
+# ---------- «¿Cómo le va?»: sus datos de 7 días, sin IA ----------
+from test_reportes import insertar_sesion  # noqa: E402
+
+from app.modules.asistente import progreso  # noqa: E402
+
+
+@pytest.mark.parametrize("texto, es", [
+    ("¿Cómo le va?", True), ("como va", True), ("¿Qué avance tuvo?", True), ("Quiero ver su progreso", True),
+    ("¿Cómo está mi hijo?", True), ("¿Cómo está mi hija con las sumas?", True),
+    ("Se distrae mucho", False), ("¿Cómo se calcula la nota?", False), ("¿Cómo está configurada la cámara?", False),
+])
+def test_reconoce_preguntas_de_progreso(texto, es):
+    assert progreso.es_pregunta(texto) is es
+
+
+def test_progreso_sin_nino_pide_elegirlo(client, padre, modelo):
+    _dar_permiso(client, padre)
+    r = preguntar(client, padre, "¿Cómo le va?").json()
+    assert r["origen"] == "guia" and "Sobre…" in r["respuesta"] and modelo == []
+
+
+def test_progreso_sin_sesiones_anima_a_empezar(client, padre, modelo, nino_de):
+    nino = nino_de(padre["base"])
+    _dar_permiso(client, padre)
+    r = preguntar(client, padre, "¿Cómo va su progreso?", nino_id=nino).json()
+    assert r["origen"] == "guia" and "no hizo sesiones" in r["respuesta"] and modelo == []
+
+
+def test_progreso_con_datos_sin_camara(client, padre, modelo, nino_de, db):
+    nino = nino_de(padre["base"])
+    insertar_sesion(db, nino, 5, 16, habilidad="matematica_suma", duracion_s=600)
+    insertar_sesion(db, nino, 3, 10, habilidad="lectura_silabas", duracion_s=300)
+    insertar_sesion(db, nino, 20, 2, habilidad="lectura_silabas")  # fuera de los 7 días: no cuenta
+    _dar_permiso(client, padre)
+    r = preguntar(client, padre, "¿Cómo le va?", nino_id=nino).json()
+    t = r["respuesta"]
+    assert r["origen"] == "guia" and modelo == []  # al instante, sin IA
+    assert "Luis" in t and "2 sesiones" in t and "15 minutos" in t and "Nota media: 13 de 20" in t
+    assert "Donde mejor le va: sumas" in t and "Lo que más le cuesta: sílabas" in t
+    assert "cámara" not in t and "aviso" not in t
+    assert "Consejo:" in t
+    for prohibido in ("tdah", "tea", "diagnóstico", "trastorno"):
+        assert prohibido not in t.lower().split()
+
+
+def test_progreso_con_camara_muestra_avisos_y_pausas(client, padre, modelo, nino_de, db):
+    nino = nino_de(padre["base"], condicion="tdah")
+    a = {"lecturas": 100, "atencion_media": 0.6, "pct_malestar": 0.1, "avisos": 2, "pausas_sugeridas": 1}
+    for d in (3, 2):
+        insertar_sesion(db, nino, d, 12, atencion=a)
+    r = preguntar(client, padre, "¿Cómo está mi hijo?", nino_id=nino).json()
+    assert "Con la cámara (2 sesiones): 4 avisos y 2 pausas sugeridas" in r["respuesta"]
+    assert "tdah" not in r["respuesta"].lower()
+
+
+def test_progreso_de_un_nino_ajeno_da_404(client, padre, registrar, nino_de):
+    ajeno = nino_de(registrar("otro@test.pe"))
+    assert preguntar(client, padre, "¿Cómo le va?", nino_id=ajeno).status_code == 404

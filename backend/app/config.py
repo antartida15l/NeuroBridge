@@ -37,14 +37,16 @@ class Settings(BaseSettings):
     gemini_api_key_3: str = ""
     gemini_api_key_4: str = ""
     gemini_api_key_5: str = ""
-    gemini_api_keys: str = ""
+    gemini_api_keys: str = ""  # Opcional: varias separadas por coma
     gemini_modelo: str = "gemini-3.6-flash"
     gemini_url: str = "https://generativelanguage.googleapis.com/v1beta/models/{modelo}:generateContent"
     huggingface_api_key: str = ""
     huggingface_api_keys: str = ""  # Opcional: varias separadas por coma
     huggingface_url: str = "https://api-inference.huggingface.co/models/mistralai/Mistral-7B-Instruct-v0.3"
     asistente_limite_diario: int = 30
-    asistente_espera_max_s: float = 20.0  # si la IA tarda más, se responde con la guía escrita
+    # Si la IA tarda más, se responde con la guía escrita. Siempre MAYOR que el read de httpx (20 s):
+    # así un error rápido (429/503) deja tiempo para probar otra clave o Hugging Face.
+    asistente_espera_max_s: float = 25.0
     # Fotos a Gemini: apagado por defecto. Una foto puede mostrar la cara del niño y la regla es
     # que ninguna imagen del niño sale del equipo. Solo se activa a propósito con ASISTENTE_IMAGENES=true.
     asistente_imagenes: bool = False

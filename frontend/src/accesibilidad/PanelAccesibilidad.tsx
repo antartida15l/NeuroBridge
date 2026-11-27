@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Icono } from "../marca/Iconos";
 import { aplicar, cargar, guardar, type Preferencias, type Tamano } from "./preferencias";
 import { callar, hablar, vozDisponible } from "./voz";
 
@@ -112,7 +113,7 @@ export default function PanelAccesibilidad() {
           )}
           {hayVoz && (
             <button className="boton secundario pequeno" onClick={() => void hablar(["Hola. Así suena la lectura en voz alta."])}>
-              🔊 Probar la voz
+              <Icono nombre="audio" tam={16} /> Probar la voz
             </button>
           )}
           <p>

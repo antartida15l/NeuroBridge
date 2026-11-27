@@ -86,12 +86,12 @@ export default function Avisos() {
                     ))}
                   </div>
                   <p className="av-nino-txt">{PERFILES.find((p) => p.k === a.perfil)?.d}</p>
-                  <div className="av-fila av-fila-sola" onClick={() => ponerNino(n.id, { leer_en_voz: !a.leer_en_voz })}>
+                  <label className="av-fila av-fila-sola" htmlFor={`sw-leer-${n.id}`}>
                     <span className="av-ico" aria-hidden="true"><Icono nombre="audio" tam={18} /></span>
                     <span className="av-txt" id={`leer-${n.id}`}><strong>Aún no lee: leerle todo en voz alta</strong><span>Lee sola cada pregunta, sus respuestas y las pistas, y le dice qué actividades puede elegir.</span></span>
-                    <button type="button" role="switch" aria-checked={a.leer_en_voz} aria-labelledby={`leer-${n.id}`} className="interruptor"
-                      onClick={(e) => { e.stopPropagation(); ponerNino(n.id, { leer_en_voz: !a.leer_en_voz }); }} data-testid={`leer-voz-${n.id}`} />
-                  </div>
+                    <button type="button" role="switch" id={`sw-leer-${n.id}`} aria-checked={a.leer_en_voz} aria-labelledby={`leer-${n.id}`} className="interruptor"
+                      onClick={() => ponerNino(n.id, { leer_en_voz: !a.leer_en_voz })} data-testid={`leer-voz-${n.id}`} />
+                  </label>
                 </div>
               );
             })}
@@ -122,12 +122,12 @@ export default function Avisos() {
       <h3 className="av-titulo">Qué hace NeuroBridge con tu hijo o hija</h3>
       <div className="av-lista">
         {NINO.map((x) => (
-          <div key={x.k} className="av-fila" onClick={() => poner({ [x.k]: !borrador[x.k] } as Partial<PreferenciasAvisos>)}>
+          <label key={x.k} className="av-fila" htmlFor={`sw-${x.k}`}>
             <span className="av-ico" aria-hidden="true"><Icono nombre={x.ico} tam={18} /></span>
             <span className="av-txt" id={`av-${x.k}`}><strong>{x.t}</strong><span>{x.d}</span></span>
-            <button type="button" role="switch" aria-checked={Boolean(borrador[x.k])} aria-labelledby={`av-${x.k}`} className="interruptor"
-              onClick={(e) => { e.stopPropagation(); poner({ [x.k]: !borrador[x.k] } as Partial<PreferenciasAvisos>); }} />
-          </div>
+            <button type="button" role="switch" id={`sw-${x.k}`} aria-checked={Boolean(borrador[x.k])} aria-labelledby={`av-${x.k}`} className="interruptor"
+              onClick={() => poner({ [x.k]: !borrador[x.k] } as Partial<PreferenciasAvisos>)} />
+          </label>
         ))}
       </div>
 
@@ -137,12 +137,12 @@ export default function Avisos() {
         {PADRE.map((x) => {
           const on = borrador.avisar_padre.includes(x.m);
           return (
-            <div key={x.m} className="av-fila" onClick={() => poner({ avisar_padre: on ? borrador.avisar_padre.filter((m) => m !== x.m) : [...borrador.avisar_padre, x.m] })}>
+            <label key={x.m} className="av-fila" htmlFor={`sw-p-${x.m}`}>
               <span className="av-ico" aria-hidden="true"><Icono nombre={x.ico} tam={18} /></span>
               <span className="av-txt" id={`avp-${x.m}`}><strong>{x.t}</strong></span>
-              <button type="button" role="switch" aria-checked={on} aria-labelledby={`avp-${x.m}`} className="interruptor"
-                onClick={(e) => { e.stopPropagation(); poner({ avisar_padre: on ? borrador.avisar_padre.filter((m) => m !== x.m) : [...borrador.avisar_padre, x.m] }); }} />
-            </div>
+              <button type="button" role="switch" id={`sw-p-${x.m}`} aria-checked={on} aria-labelledby={`avp-${x.m}`} className="interruptor"
+                onClick={() => poner({ avisar_padre: on ? borrador.avisar_padre.filter((m) => m !== x.m) : [...borrador.avisar_padre, x.m] })} />
+            </label>
           );
         })}
       </div>

@@ -18,7 +18,7 @@
   --turquesa-oscuro: #0b8a7e;
   --turquesa-suave: #e2f7f4;
   --sol: #ffb020;
-  --sol-oscuro: #b37400;
+  --sol-oscuro: #9a6400; /* antes #b37400 (3.9:1); ahora 5.0:1 sobre blanco */
   --sol-suave: #fff5df;
   --violeta: #7c5cfa;
   --violeta-suave: #f1edff;
@@ -27,7 +27,7 @@
 
   --tinta: #111c38;
   --suave: #5d6a85;
-  --tenue: #8d97ad;
+  --tenue: #6b7590; /* antes #8d97ad (2.9:1); ahora 4.6:1 sobre blanco */
   --fondo: #f6f8fc;
   --tarjeta: #ffffff;
   --borde: #e4e9f2;
@@ -1196,3 +1196,46 @@ button.actividad:active { transform: scale(0.98); }
 @keyframes escuchar-llama { 50% { box-shadow: 0 0 0 10px rgba(47, 91, 234, 0.15), var(--sombra-m); } }
 @media (max-width: 560px) { .av-ninos { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .ss-escuchar.grande { animation: none; } }
+
+/* Arreglo: la pantalla «¿Qué quieres practicar?» y «¿Quién va a jugar?» siempre en columna,
+   aunque otra hoja de estilos (styles.css) ponga estos contenedores en fila. */
+main.contenedor.actividades, main.contenedor.inicio-nino { display: block; width: 100%; }
+main.contenedor.actividades > .volver { display: inline-flex; }
+main.contenedor.actividades > .actividades-cab, main.contenedor.actividades > .rejilla-act { width: 100%; }
+main.contenedor.actividades > .rejilla-act { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 560px) { main.contenedor.actividades > .rejilla-act { grid-template-columns: 1fr; } }
+
+/* Aviso: la familia aún no creó el PIN de la Zona de padres */
+.aviso-pin { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; max-width: 720px; margin: 0 auto 24px; padding: 16px 18px; border-radius: 18px; background: var(--sol-suave); border: 1px solid #f3d9a0; text-align: left; position: relative; z-index: 1; animation: nb-aparecer 0.4s var(--suave-curva) both; }
+.aviso-pin-ico { width: 42px; height: 42px; border-radius: 50%; background: var(--sol-oscuro); color: #fff; display: grid; place-items: center; flex: none; }
+.aviso-pin-texto { flex: 1 1 240px; min-width: 0; }
+.aviso-pin-texto h2 { margin: 0 0 4px; font-size: 1.05rem; }
+.aviso-pin-texto p { margin: 0; overflow-wrap: anywhere; }
+.aviso-pin .boton { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; }
+
+/* ===================== Accesibilidad (WCAG 2.2 AA) ===================== */
+/* Texto solo para lectores de pantalla */
+.sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* Foco visible con contraste ≥ 3:1 (antes ámbar #f59e0b 2.2:1 y azul translúcido 2.2:1) */
+:focus-visible,
+.boton:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid var(--primario-oscuro); outline-offset: 2px; }
+.ss-enunciado:focus { outline: none; }
+.ss-enunciado:focus-visible { outline: 3px solid var(--primario-oscuro); outline-offset: 6px; border-radius: 12px; }
+[role="dialog"][tabindex="-1"]:focus { outline: none; }
+
+/* Objetivos táctiles de 44 px o más */
+.boton.pequeno, .boton.pestana, .chip, .cab-item { min-height: 44px; }
+.chip { display: inline-flex; align-items: center; }
+/* El interruptor se ve de 48×28, pero su zona táctil mide 64×44 */
+.interruptor { background: #8a94aa; } /* apagado: 3.0:1 contra blanco (antes #d5dbe7, 1.4:1) */
+.interruptor::before { content: ""; position: absolute; inset: -8px; }
+
+/* «Jugar» en la tarjeta del niño: texto pequeño, necesita 4.5:1 sobre su fondo claro */
+.nino-jugar { color: color-mix(in srgb, var(--nino-tinta) 68%, #000); }
+
+/* Intro: siempre se puede saltar */
+.intro-omitir { position: absolute; right: 20px; bottom: max(24px, env(safe-area-inset-bottom)); min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.6); background: rgba(7, 13, 38, 0.75); color: #fff; font: 700 0.95rem var(--fuente); cursor: pointer; }
+.intro-omitir:focus-visible { outline: 3px solid #ffc54d; outline-offset: 3px; }
+/* Filas de Avisos: ahora son <label> del interruptor (sin el estilo general de las etiquetas) */
+label.av-fila { margin: 0; font-weight: 400; font-size: inherit; color: inherit; }

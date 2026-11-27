@@ -7,6 +7,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
  */
 function debeMostrarse(): boolean {
   try {
+    // Con «reducir movimiento» activado en el sistema, la intro (video con movimiento y sonido) no se muestra
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return false;
     return !new URLSearchParams(window.location.search).has("sinintro");
   } catch {
     return true;
@@ -92,6 +94,21 @@ export default function Intro({ children }: { children?: ReactNode }) {
     }
   };
 
+  // WCAG 1.4.2 y 2.2.2: el audio y el movimiento se pueden detener. Escape o el botón «Saltar» cierran la intro.
+  const saltar = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!visible) return;
+    saltar.current?.focus();
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      video.current?.pause();
+      cerrar();
+    };
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible]);
+
   const base = vertical ? "/neurobridge-intro-vertical" : "/neurobridge-intro";
 
   return (
@@ -125,6 +142,20 @@ export default function Intro({ children }: { children?: ReactNode }) {
               }}
             />
           </video>
+
+          <button
+            ref={saltar}
+            type="button"
+            className="intro-omitir"
+            data-testid="saltar-intro"
+            onClick={(e) => {
+              e.stopPropagation();
+              video.current?.pause();
+              cerrar();
+            }}
+          >
+            Saltar intro
+          </button>
 
           {necesitaToque && (
             <span className="intro-saltar">Toca para reproducir con sonido</span>

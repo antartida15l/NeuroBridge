@@ -5,6 +5,7 @@ import { Icono } from "../marca/Iconos";
 import { expresion, porcentaje } from "./etiquetas";
 import Linea from "./Linea";
 import { dormir, esperarIce, webrtcDisponible, type EstadoVideo, type LecturaVivo } from "./webrtc";
+import { useDialogo } from "../accesibilidad/useDialogo";
 
 const MAX_S = 10 * 60;
 const FRASES: [string, string][] = [
@@ -19,6 +20,7 @@ type Fase = "pidiendo" | "esperando" | "conectando" | "conectado" | "error" | "t
 
 /** Lado del ADULTO: ve la cámara de su hijo/a en tiempo real, con su atención y expresión. */
 export default function VisorRemoto({ ninoId, nombre, onCerrar }: { ninoId: string; nombre: string; onCerrar: () => void }) {
+  const caja = useDialogo(true, onCerrar);
   const [fase, setFase] = useState<Fase>("pidiendo");
   const [error, setError] = useState<string | null>(null);
   const [lectura, setLectura] = useState<LecturaVivo | null>(null);
@@ -136,7 +138,7 @@ export default function VisorRemoto({ ninoId, nombre, onCerrar }: { ninoId: stri
 
   // Portal: se dibuja sobre toda la página, no dentro de la sección animada
   return createPortal(
-    <div className="modal-fondo" role="dialog" aria-modal="true" aria-label={`Cámara en vivo de ${nombre}`} data-testid="visor-remoto">
+    <div className="modal-fondo" role="dialog" aria-modal="true" aria-label={`Cámara en vivo de ${nombre}`} data-testid="visor-remoto" ref={caja} tabIndex={-1}>
       <div className="modal rv-modal">
         <div className="rv-cab">
           <div>

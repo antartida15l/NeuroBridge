@@ -22,7 +22,7 @@ export const PREGUNTAS: Pregunta[] = [
   {
     q: "¿Por qué el niño no ve la cámara?",
     a: [
-      "Ver su propia cara puede distraerlo o hacerlo sentir vigilado. Por eso la cámara es invisible para él. El adulto la ve con su PIN (candado 🔒) y el niño no puede abrir ese panel.",
+      "Ver su propia cara puede distraerlo o hacerlo sentir vigilado. Por eso la cámara es invisible para él. El adulto la ve con su PIN (el botón del candado) y el niño no puede abrir ese panel.",
     ],
   },
   {

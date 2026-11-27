@@ -3,6 +3,7 @@ import { ApiError, api, guardarZona } from "../api/cliente";
 import type { LecturaVision } from "../ia/useVision";
 import { Icono } from "../marca/Iconos";
 import { expresion, porcentaje } from "./etiquetas";
+import { useDialogo } from "../accesibilidad/useDialogo";
 
 /** Botón discreto de la pantalla de juego: pide el PIN para que el adulto vea la cámara y cómo va el niño. */
 export function BotonPadres({ onClick }: { onClick: () => void }) {
@@ -15,6 +16,7 @@ export function BotonPadres({ onClick }: { onClick: () => void }) {
 
 /** Pide el PIN sin salir del juego. Si es correcto, abre la zona de padres por unos minutos. */
 export function PedirPin({ onOk, onCancelar }: { onOk: () => void; onCancelar: () => void }) {
+  const caja = useDialogo(true, onCancelar);
   const [pin, setPin] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
@@ -39,7 +41,7 @@ export function PedirPin({ onOk, onCancelar }: { onOk: () => void; onCancelar: (
   }
 
   return (
-    <div className="modal-fondo" role="dialog" aria-modal="true" aria-label="Modo padres" data-testid="pedir-pin">
+    <div className="modal-fondo" role="dialog" aria-modal="true" aria-label="Modo padres" data-testid="pedir-pin" ref={caja} tabIndex={-1}>
       <form className="modal" onSubmit={enviar} style={{ maxWidth: 360 }}>
         <h2>Modo padres</h2>
         <p className="suave">Escribe tu PIN para ver cómo va y hablarle. Los niños no pueden entrar aquí.</p>

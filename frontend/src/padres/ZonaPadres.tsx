@@ -17,6 +17,8 @@ import MiCuenta from "./MiCuenta";
 import PuertaPin from "./PuertaPin";
 import ReportePadre from "./ReportePadre";
 import Resumen, { type SeccionZona } from "./Resumen";
+import { useDialogo } from "../accesibilidad/useDialogo";
+import { desplazamiento } from "../accesibilidad/movimiento";
 
 const MENU: { id: SeccionZona; ico: NombreIcono; texto: string }[] = [
   { id: "resumen", ico: "inicio", texto: "Resumen" },
@@ -51,6 +53,7 @@ const PRINCIPALES: SeccionZona[] = ["resumen", "vivo", "reporte", "especialistas
 export default function ZonaPadres() {
   const [abierta, setAbierta] = useState(hayZona());
   const [mas, setMas] = useState(false);
+  const hoja = useDialogo(mas, () => setMas(false));
   const [seccion, setSeccion] = useState<SeccionZona>("resumen");
   const { salir, salirDeTodo } = useAuth();
   const navegar = useNavigate();
@@ -99,7 +102,7 @@ export default function ZonaPadres() {
   const ir = (s: SeccionZona) => {
     setSeccion(s);
     setMas(false);
-    window.scrollTo?.({ top: 0, behavior: "smooth" });
+    window.scrollTo?.({ top: 0, behavior: desplazamiento() });
   };
 
   const insignia = (id: SeccionZona) =>
@@ -187,7 +190,7 @@ export default function ZonaPadres() {
         </button>
       </nav>
       {mas && (
-        <div className="hoja-fondo" role="dialog" aria-modal="true" aria-label="Más secciones" onClick={(e) => e.target === e.currentTarget && setMas(false)} onKeyDown={(e) => e.key === "Escape" && setMas(false)}>
+        <div className="hoja-fondo" role="dialog" aria-modal="true" aria-label="Más secciones" ref={hoja} tabIndex={-1} onClick={(e) => e.target === e.currentTarget && setMas(false)}>
           <div className="hoja">
             <div className="hoja-asa" aria-hidden="true" />
             <div className="hoja-rejilla">

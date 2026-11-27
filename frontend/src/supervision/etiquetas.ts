@@ -10,7 +10,7 @@ export const PALABRA_EMOCION: Record<string, string> = {
 
 export function expresion(emocion: string | null | undefined): string {
   if (!emocion) return "sin dato";
-  return `${EMOJI_EMOCION[emocion] ?? ""} expresión ${PALABRA_EMOCION[emocion] ?? emocion}`.trim();
+  return `expresión ${PALABRA_EMOCION[emocion] ?? emocion}`; // sin emoji: el lector de pantalla lo leería en voz alta
 }
 
 export function porcentaje(x: number | null | undefined): string {

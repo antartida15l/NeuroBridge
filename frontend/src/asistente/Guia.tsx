@@ -3,6 +3,7 @@ import { ApiError, api } from "../api/cliente";
 import type { Nino } from "../api/tipos";
 import { Icono } from "../marca/Iconos";
 import { PREGUNTAS } from "./preguntas";
+import { desplazamiento } from "../accesibilidad/movimiento";
 
 interface Estado {
   restantes: number;
@@ -79,7 +80,7 @@ function Chat() {
   }, []);
 
   useEffect(() => {
-    caja.current?.scrollTo?.({ top: caja.current.scrollHeight, behavior: "smooth" });
+    caja.current?.scrollTo?.({ top: caja.current.scrollHeight, behavior: desplazamiento() });
   }, [mensajes, ocupado]);
 
   async function enviar(pregunta: string) {

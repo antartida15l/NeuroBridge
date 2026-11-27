@@ -2,9 +2,11 @@ import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { Icono } from "../marca/Iconos";
 import type { Ejemplo } from "./apoyo";
+import { useDialogo } from "../accesibilidad/useDialogo";
 
 /** Instrucción explícita: un ejemplo PARECIDO resuelto paso a paso, con puntitos para contar. */
 export default function EjemploResuelto({ ejemplo, hablar, onCerrar }: { ejemplo: Ejemplo; hablar: (t: string[]) => void; onCerrar: () => void }) {
+  const caja = useDialogo(true); // Escape ya lo maneja el efecto de abajo
   useEffect(() => {
     hablar([ejemplo.titulo, ...ejemplo.pasos]);
     const esc = (e: KeyboardEvent) => e.key === "Escape" && onCerrar();
@@ -15,7 +17,7 @@ export default function EjemploResuelto({ ejemplo, hablar, onCerrar }: { ejemplo
 
   const { a, b, op } = ejemplo;
   return createPortal(
-    <div className="modal-fondo" role="dialog" aria-modal="true" aria-labelledby="ej-titulo" data-testid="ejemplo">
+    <div className="modal-fondo" role="dialog" aria-modal="true" aria-labelledby="ej-titulo" data-testid="ejemplo" ref={caja} tabIndex={-1}>
       <div className="modal ej-modal">
         <span className="ej-etiqueta"><Icono nombre="libro" tam={16} /> Mira cómo se hace</span>
         <h2 id="ej-titulo">{ejemplo.titulo}</h2>

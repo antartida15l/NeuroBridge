@@ -4,6 +4,7 @@ import { api } from "../api/cliente";
 import { Icono } from "../marca/Iconos";
 import { nombreHabilidad } from "../reportes/etiquetas";
 import { Barras, Porcentaje } from "./Graficos";
+import { useDialogo } from "../accesibilidad/useDialogo";
 
 interface Stats {
   pistas_30d: number;
@@ -122,6 +123,7 @@ export default function PistasApoyo() {
 }
 
 function EditarPista({ e, onCerrar }: { e: PistaEj; onCerrar: (cambio: boolean) => void }) {
+  const caja = useDialogo(true, () => onCerrar(false));
   const [p1, setP1] = useState(e.pista1 ?? "");
   const [p2, setP2] = useState(e.pista2 ?? "");
   const [error, setError] = useState<string | null>(null);
@@ -144,7 +146,7 @@ function EditarPista({ e, onCerrar }: { e: PistaEj; onCerrar: (cambio: boolean) 
     onCerrar(true);
   }
   return createPortal(
-    <div className="modal-fondo" role="dialog" aria-modal="true" aria-labelledby="t-pista" onClick={(x) => x.target === x.currentTarget && onCerrar(false)}>
+    <div className="modal-fondo" role="dialog" aria-modal="true" aria-labelledby="t-pista" ref={caja} tabIndex={-1} onClick={(x) => x.target === x.currentTarget && onCerrar(false)}>
       <form className="modal" onSubmit={guardar} style={{ maxWidth: 560 }}>
         <h2 id="t-pista">Pista para {e.codigo}</h2>
         <p className="pa-enunciado">{e.enunciado}</p>

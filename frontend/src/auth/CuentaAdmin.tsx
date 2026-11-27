@@ -7,6 +7,8 @@ import { Icono, type NombreIcono } from "../marca/Iconos";
 import Logo from "../marca/Logo";
 import { fechaCorta, fechaHora, nombreHabilidad } from "../reportes/etiquetas";
 import { useAuth } from "./AuthContext";
+import { useDialogo } from "../accesibilidad/useDialogo";
+import { desplazamiento } from "../accesibilidad/movimiento";
 
 const ICONOS_TILE: NombreIcono[] = ["ninos", "usuario", "vivo", "historial", "estrella", "especialista"];
 
@@ -109,6 +111,7 @@ function Resumen({ ir }: { ir: (s: Seccion) => void }) {
 
 // ---------- Cuentas ----------
 function NuevaCuenta({ onListo, onCerrar, rolInicial = "padre" }: { onListo: (m: string) => void; onCerrar: () => void; rolInicial?: "padre" | "especialista" }) {
+  const caja = useDialogo(true, onCerrar);
   const [email, setEmail] = useState("");
   const [rol, setRol] = useState<"padre" | "especialista">(rolInicial);
   const [error, setError] = useState<string | null>(null);
@@ -127,7 +130,7 @@ function NuevaCuenta({ onListo, onCerrar, rolInicial = "padre" }: { onListo: (m:
     }
   }
   return (
-    <div className="modal-fondo" role="dialog" aria-modal="true" aria-labelledby="t-nueva" onClick={(e) => e.target === e.currentTarget && onCerrar()}>
+    <div className="modal-fondo" role="dialog" aria-modal="true" aria-labelledby="t-nueva" ref={caja} tabIndex={-1} onClick={(e) => e.target === e.currentTarget && onCerrar()}>
       <form className="modal" onSubmit={enviar}>
         <h2 id="t-nueva">Nueva cuenta</h2>
         <p className="suave">La persona recibe un código por correo y elige su propia contraseña. Nunca la ve la administración.</p>
@@ -150,6 +153,7 @@ function NuevaCuenta({ onListo, onCerrar, rolInicial = "padre" }: { onListo: (m:
 }
 
 function EditarCuenta({ c, onListo, onCerrar }: { c: Cuenta; onListo: (m: string) => void; onCerrar: () => void }) {
+  const caja = useDialogo(true, onCerrar);
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [confirmar, setConfirmar] = useState("");
@@ -167,7 +171,7 @@ function EditarCuenta({ c, onListo, onCerrar }: { c: Cuenta; onListo: (m: string
   };
   const otroRol = c.rol === "padre" ? "especialista" : "padre";
   return (
-    <div className="modal-fondo" role="dialog" aria-modal="true" aria-labelledby="t-editar" onClick={(e) => e.target === e.currentTarget && onCerrar()}>
+    <div className="modal-fondo" role="dialog" aria-modal="true" aria-labelledby="t-editar" ref={caja} tabIndex={-1} onClick={(e) => e.target === e.currentTarget && onCerrar()}>
       <div className="modal" style={{ maxWidth: 480 }}>
         <h2 id="t-editar">{c.email}</h2>
         <p className="suave">{ROL[c.rol]} · creada {c.creado_en ? fechaCorta(c.creado_en) : "—"}{c.rol === "padre" ? ` · ${c.ninos} perfil(es)` : ""}</p>
@@ -557,7 +561,7 @@ export default function CuentaAdmin() {
   const [seccion, setSeccion] = useState<Seccion>("resumen");
   const ir = (s: Seccion) => {
     setSeccion(s);
-    window.scrollTo?.({ top: 0, behavior: "smooth" });
+    window.scrollTo?.({ top: 0, behavior: desplazamiento() });
   };
   return (
     <div data-testid="cuenta-admin">

@@ -4,6 +4,7 @@ import { api } from "../api/cliente";
 import type { Consentimiento, Nino } from "../api/tipos";
 import { camaraPreparada } from "../ia/camara";
 import { Icono } from "../marca/Iconos";
+import AvisoPin from "../padres/AvisoPin";
 import { avatarDe } from "./avatar";
 import Cielo from "./Cielo";
 import PrepararCamara from "./PrepararCamara";
@@ -29,6 +30,7 @@ export default function SeleccionNino() {
   return (
     <main className="contenedor inicio-nino">
       <Cielo />
+      <AvisoPin />
       <h1>¿Quién va a jugar hoy?</h1>
       <p className="sub">Toca tu nombre para empezar.</p>
       {error && <p className="error" role="alert">{error}</p>}

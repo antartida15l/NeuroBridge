@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Icono } from "../marca/Iconos";
 import { BURBUJAS, elegirAdivinanzas, type Adivinanza } from "./minijuegos";
 
 interface Props {
@@ -25,7 +26,7 @@ function Burbujas({ onTerminar }: Props) {
   const listas = reventadas.length === BURBUJAS;
   return (
     <>
-      <h2>¡Revienta las burbujas! 🫧</h2>
+      <h2>¡Revienta las burbujas!</h2>
       <div className="burbujas" role="group" aria-label="Burbujas">
         {Array.from({ length: BURBUJAS }, (_, i) => {
           const rota = reventadas.includes(i);
@@ -34,11 +35,11 @@ function Burbujas({ onTerminar }: Props) {
               key={i}
               className={`burbuja ${rota ? "rota" : ""}`}
               aria-label={rota ? "Burbuja reventada" : "Burbuja"}
-              disabled={rota}
-              onClick={() => setReventadas((r) => [...r, i])}
+              aria-disabled={rota}
+              onClick={() => !rota && setReventadas((r) => [...r, i])}
               data-testid="burbuja"
             >
-              {rota ? "✨" : ""}
+              {rota && <Icono nombre="chispa" tam={22} />}
             </button>
           );
         })}
@@ -63,7 +64,7 @@ function Adivinanzas({ onTerminar }: Props) {
   if (!actual) {
     return (
       <p className="mensaje ok" role="status">
-        ¡Qué bien lo hiciste! 🌟{" "}
+        ¡Qué bien lo hiciste!{" "}
         <button className="boton" onClick={onTerminar} data-testid="seguir">
           Seguir
         </button>
@@ -72,7 +73,7 @@ function Adivinanzas({ onTerminar }: Props) {
   }
   return (
     <>
-      <h2>Adivina qué es 🤔</h2>
+      <h2>Adivina qué es</h2>
       <p className="enunciado" style={{ fontSize: "1.4rem" }}>{actual.pista}</p>
       <div className="opciones" role="group" aria-label="Respuestas">
         {actual.opciones.map((o, k) => (
@@ -84,7 +85,7 @@ function Adivinanzas({ onTerminar }: Props) {
               if (k === actual.correcta) {
                 setMensaje(null);
                 setI((x) => x + 1);
-              } else setMensaje("Casi. ¡Prueba otra! 🙂");
+              } else setMensaje("Casi. ¡Prueba otra!");
             }}
           >
             {o}

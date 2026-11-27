@@ -6,6 +6,7 @@ import { useAuth } from "./auth/AuthContext";
 import { liberarCamara } from "./ia/camara";
 import { Icono } from "./marca/Iconos";
 import Logo from "./marca/Logo";
+import { useDialogo } from "./accesibilidad/useDialogo";
 
 /** Barra superior de la familia: marca, accesibilidad, Zona de padres y menú de la cuenta. */
 export default function Cabecera() {
@@ -14,6 +15,7 @@ export default function Cabecera() {
   const [abierto, setAbierto] = useState(false);
   const [confirmando, setConfirmando] = useState(false);
   const caja = useRef<HTMLDivElement>(null);
+  const modalSalir = useDialogo(confirmando, () => setConfirmando(false));
 
   useEffect(() => {
     if (!abierto) return;
@@ -45,16 +47,16 @@ export default function Cabecera() {
             <Icono nombre="candado" tam={16} /> <span className="cab-zona-txt">Zona de padres</span>
           </Link>
           <div className="cab-menu" ref={caja}>
-            <button className="cab-usuario" onClick={() => setAbierto((a) => !a)} aria-haspopup="menu" aria-expanded={abierto} aria-label="Menú de la cuenta" data-testid="menu-cuenta">
+            <button className="cab-usuario" onClick={() => setAbierto((a) => !a)} aria-expanded={abierto} aria-controls="menu-cuenta" aria-label="Menú de la cuenta" data-testid="menu-cuenta">
               <span className="cab-ini">{(usuario?.email ?? "?").slice(0, 1).toUpperCase()}</span>
               <span className="cab-correo">{usuario?.email}</span>
             </button>
             {abierto && (
-              <div className="cab-panel" role="menu">
+              <div className="cab-panel" id="menu-cuenta">
                 <div className="cab-panel-cab">Cuenta de la familia<strong>{usuario?.email}</strong></div>
-                <Link className="cab-item" role="menuitem" to="/" onClick={() => setAbierto(false)}><Icono nombre="inicio" tam={18} /> Inicio</Link>
-                <Link className="cab-item" role="menuitem" to="/padres" onClick={() => setAbierto(false)}><Icono nombre="candado" tam={18} /> Zona de padres</Link>
-                <button className="cab-item salir" role="menuitem" onClick={() => { setAbierto(false); setConfirmando(true); }} data-testid="cerrar-sesion">
+                <Link className="cab-item" to="/" onClick={() => setAbierto(false)}><Icono nombre="inicio" tam={18} /> Inicio</Link>
+                <Link className="cab-item" to="/padres" onClick={() => setAbierto(false)}><Icono nombre="candado" tam={18} /> Zona de padres</Link>
+                <button className="cab-item salir" onClick={() => { setAbierto(false); setConfirmando(true); }} data-testid="cerrar-sesion">
                   <Icono nombre="salir" tam={18} /> Cerrar sesión
                 </button>
               </div>
@@ -64,7 +66,7 @@ export default function Cabecera() {
       </header>
 
       {confirmando && (
-        <div className="modal-fondo" role="dialog" aria-modal="true" aria-labelledby="t-salir" onClick={(e) => e.target === e.currentTarget && setConfirmando(false)}>
+        <div className="modal-fondo" role="dialog" aria-modal="true" aria-labelledby="t-salir" ref={modalSalir} tabIndex={-1} onClick={(e) => e.target === e.currentTarget && setConfirmando(false)}>
           <div className="modal">
             <h2 id="t-salir">¿Cerrar la sesión?</h2>
             <p className="suave">Para volver a entrar necesitarás tu correo y tu contraseña. Los datos de tu familia quedan guardados.</p>

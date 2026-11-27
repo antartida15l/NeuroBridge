@@ -3,6 +3,7 @@ import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ApiError, api, hayZona } from "../api/cliente";
 import type { CierreEnvio, CierreResultado, Ejercicio, PausaEnvio, RespuestaEnvio, LecturaEnvio, Sesion } from "../api/tipos";
 import PanelAccesibilidad from "../accesibilidad/PanelAccesibilidad";
+import { useDialogo } from "../accesibilidad/useDialogo";
 import { leerAjustes, useAjustesAudio } from "../audio/ajustes";
 import { sonido } from "../audio/efectos";
 import { avisar, callarVoz, decir, hayVoz } from "../audio/voz";
@@ -71,6 +72,11 @@ export default function PantallaSesion() {
   const [descartadas, setDescartadas] = useState<number[]>([]);
   const [ejemplo, setEjemplo] = useState<Ejemplo | null>(null);
   const [pidiendoPista, setPidiendoPista] = useState(false);
+  // Teclado y lector de pantalla: el foco no se pierde al cambiar de ejercicio ni al entrar en pausa
+  const enunciadoRef = useRef<HTMLHeadingElement>(null);
+  const opcionesRef = useRef<HTMLDivElement>(null);
+  const continuarRef = useRef<HTMLButtonElement>(null);
+  const capaPausa = useDialogo<HTMLDivElement>(fase === "pausa");
 
   // Estado mutable que no debe provocar renders ni quedar obsoleto dentro de temporizadores
   const S = useRef({
@@ -594,6 +600,20 @@ export default function PantallaSesion() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [idActual, fase, hayVozEs, audio.leerAutomatico, leerNino]);
 
+  // Al pasar al siguiente ejercicio, los botones de respuesta se reemplazan y el foco caería al <body>:
+  // se lleva a la nueva pregunta para que el teclado y el lector de pantalla sigan en su sitio.
+  useEffect(() => {
+    if (!idActual || indice === 0) return;
+    const activo = document.activeElement;
+    if (activo === document.body || activo === null || opcionesRef.current?.contains(activo)) enunciadoRef.current?.focus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [idActual]);
+
+  // Al terminar la cuenta de la pausa, el foco pasa a «Continuar»
+  useEffect(() => {
+    if (pausa && !pausa.juego && pausa.restante === 0) continuarRef.current?.focus();
+  }, [pausa]);
+
   // Si no responde en un rato, se le ofrece ayuda; si sigue sin responder, un descanso. No necesita cámara.
   useEffect(() => {
     setAyuda(null);
@@ -699,7 +719,7 @@ export default function PantallaSesion() {
           <PanelAccesibilidad />
           <BotonPadres onClick={() => (supervisando ? setSupervisando(false) : setPidiendoPin(true))} />
           {camaraPermitida && (
-            <span className="ss-camara" title="La cámara ayuda a cuidar tu atención. No se guardan imágenes." aria-label="Cámara activa">
+            <span className="ss-camara" role="img" title="La cámara ayuda a cuidar tu atención. No se guardan imágenes." aria-label="Cámara activa. No se guardan imágenes.">
               <Icono nombre="camara" tam={18} />
             </span>
           )}
@@ -716,15 +736,16 @@ export default function PantallaSesion() {
               <Icono nombre="audio" tam={28} />
             </button>
           )}
-          <h1 className="ss-enunciado" data-testid="enunciado">{ej.enunciado}</h1>
+          <h1 className="ss-enunciado" data-testid="enunciado" ref={enunciadoRef} tabIndex={-1}>{ej.enunciado}</h1>
         </div>
-        <div className="ss-opciones" role="group" aria-label="Respuestas" key={`op-${ej.id}`}>
+        <div className="ss-opciones" role="group" aria-label="Respuestas" key={`op-${ej.id}`} ref={opcionesRef}>
           {ej.opciones.map((o, i) => {
             const estado = acertada === i ? "acierto" : intentos.includes(i) ? "fallo" : descartadas.includes(i) ? "descartada" : "";
             return (
               <button key={i} className={`ss-op ${estado}`} data-testid={`opcion-${i}`} disabled={verificando || fase !== "jugando" || estado !== "" || acertada !== null} onClick={() => void elegir(i)}>
                 <span className="ss-letra">{estado === "acierto" ? <Icono nombre="check" tam={20} grosor={3} /> : LETRAS[i]}</span>
                 <span>{o}</span>
+                {estado && <span className="sr-only">{estado === "acierto" ? " (correcta)" : estado === "fallo" ? " (ya la probaste)" : " (descartada por la pista)"}</span>}
               </button>
             );
           })}
@@ -791,7 +812,7 @@ export default function PantallaSesion() {
       )}
 
       {ofertaJuego && fase === "jugando" && (
-        <div className="ss-flotante juego" role="dialog" aria-label="Juego para descansar" data-testid="oferta-juego">
+        <div className="ss-flotante juego" role="status" data-testid="oferta-juego">
           <span className="ico-circ"><Icono nombre="corazon" tam={20} /></span>
           <span>¿Quieres un juego para descansar un momento?</span>
           <button className="boton pequeno" onClick={() => acciones.current.empezarPausa("sugerida", true)} data-testid="aceptar-juego">Sí, vamos</button>
@@ -838,7 +859,7 @@ export default function PantallaSesion() {
       )}
 
       {fase === "pausa" && pausa && (
-        <div className="ss-capa" role="dialog" aria-modal="true" aria-label={pausa.juego ? "Juego para descansar" : "Pausa"} data-testid="pausa">
+        <div className="ss-capa" role="dialog" aria-modal="true" aria-label={pausa.juego ? "Juego para descansar" : "Pausa"} data-testid="pausa" ref={capaPausa} tabIndex={-1}>
           {pausa.juego ? (
             <MiniJuego onTerminar={reanudar} />
           ) : (
@@ -847,7 +868,7 @@ export default function PantallaSesion() {
               <p className="suave" style={{ fontSize: "1.1rem" }}>Inhala cuando el círculo crece. Exhala cuando se achica.</p>
               <div className="ss-respira" aria-hidden="true" />
               <p className="ss-cuenta" aria-live="off">{pausa.restante > 0 ? pausa.restante : "¡Listo!"}</p>
-              <button className="boton" style={{ minHeight: 52, padding: "0 28px" }} disabled={pausa.restante > 0} onClick={reanudar} data-testid="continuar">
+              <button ref={continuarRef} className="boton" style={{ minHeight: 52, padding: "0 28px" }} disabled={pausa.restante > 0} onClick={reanudar} data-testid="continuar">
                 Continuar
               </button>
             </div>

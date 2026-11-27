@@ -77,7 +77,7 @@ export default function ElegirActividad() {
                 {e.pista && <span className="act-pista">{e.pista}</span>}
               </span>
               <span className="act-pie">
-                <span className="act-estrellas" aria-label={`Nivel ${nivel} de 3`}>
+                <span className="act-estrellas" role="img" aria-label={`Nivel ${nivel} de 3`}>
                   {[1, 2, 3].map((n) => <Icono key={n} nombre="estrella" tam={20} relleno={n <= nivel} grosor={2} className={n <= nivel ? "llena" : ""} />)}
                 </span>
                 <span className="act-play" aria-hidden="true"><Icono nombre="jugar" tam={20} relleno /></span>

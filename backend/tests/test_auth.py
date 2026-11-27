@@ -3,7 +3,7 @@ from sqlalchemy import text
 from app.core.rate_limit import limiter
 from app.core.security import crear_refresh_token
 
-REG = {"email": "padre@test.pe", "password": "clave-larga-123", "acepta_terminos": True}
+REG = {"email": "padre@test.pe", "password": "Clave-larga-123", "acepta_terminos": True}
 
 
 def test_registro_ok_guarda_consentimiento_y_cookie(client, db):

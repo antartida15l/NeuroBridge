@@ -45,7 +45,7 @@ def db():
 
 @pytest.fixture
 def registrar(client):
-    def _registrar(email="padre@test.pe", password="clave-larga-123"):
+    def _registrar(email="padre@test.pe", password="Clave-larga-123"):
         r = client.post("/auth/registro", json={
             "email": email, "password": password, "acepta_terminos": True})
         assert r.status_code == 201, r.text
@@ -55,7 +55,7 @@ def registrar(client):
 @pytest.fixture
 def con_zona(client):
     """Define el PIN, lo verifica y devuelve headers con el token de zona de padres."""
-    def _zona(headers, pin="1234", password="clave-larga-123"):
+    def _zona(headers, pin="1234", password="Clave-larga-123"):
         client.put("/auth/pin", json={"pin": pin, "password": password}, headers=headers)
         r = client.post("/auth/pin/verificar", json={"pin": pin}, headers=headers)
         assert r.status_code == 200, r.text

@@ -6,6 +6,7 @@ import { Icono } from "../marca/Iconos";
 import Logo from "../marca/Logo";
 import TarjetaPermiso from "./TarjetaPermiso";
 import { PERMISOS } from "./permisosInfo";
+import Cargando from "../marca/Cargando";
 
 const INICIALES = PERMISOS.filter((p) => p.decisionInicial);
 
@@ -22,7 +23,7 @@ export default function ExigirPermisos({ children }: { children?: ReactNode }) {
   }, []);
   useEffect(cargar, [cargar]);
 
-  if (lista === null) return <div className="ss-mensaje-centro">Cargando…</div>;
+  if (lista === null) return <Cargando variante="pantalla" />;
   const pendientes = INICIALES.filter((p) => {
     const c = lista.find((x) => x.tipo === p.tipo);
     return c !== undefined && (c.fecha === null || c.requiere_reaceptacion);

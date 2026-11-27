@@ -5,6 +5,7 @@ import { expresion } from "../supervision/etiquetas";
 import LineaSesion from "./LineaSesion";
 import type { ResumenEmociones } from "./resumen";
 import { mmss, pct } from "./util";
+import Cargando from "../marca/Cargando";
 
 const APOYO = ["Normal", "Con pistas", "Con ejemplo resuelto"];
 
@@ -20,7 +21,7 @@ export default function DetalleSesion({ sesionId, base = "/emociones", zona = tr
     );
   }, [sesionId, base, zona]);
 
-  if (estado === "cargando") return <p className="suave">Cargando…</p>;
+  if (estado === "cargando") return <Cargando variante="tarjetas" cuantas={3} />;
   if (!r) return <p className="suave">Esta sesión es anterior al registro de emociones por ejercicio.</p>;
   const principal = Object.entries(r.emociones).sort((a, b) => b[1] - a[1])[0];
   const totalEmo = Object.values(r.emociones).reduce((a, b) => a + b, 0) || 1;

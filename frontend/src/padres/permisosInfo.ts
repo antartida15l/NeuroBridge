@@ -88,20 +88,20 @@ export const PERMISOS: InfoPermiso[] = [
     color: "violeta",
     titulo: "Guía con inteligencia artificial",
     corto: "Guía con IA",
-    resumen: "La guía responde con textos escritos. Con IA (Google Gemini) contesta dudas abiertas y puede mirar fotos que tú envíes.",
+    resumen: "La guía responde con textos escritos. Con IA (Google Gemini) contesta dudas abiertas.",
     hace: [
       "Envía tu pregunta a un servicio de IA externo (Google Gemini) para responderte mejor",
       "Incluye solo un resumen anónimo del reporte: edad aproximada, aciertos y niveles",
-      "Si adjuntas una foto (por ejemplo, de una tarea), esa foto se envía para analizarla",
     ],
     noHace: [
       "No envía nombre, condición ni correo",
       "No envía preguntas sobre emergencias o diagnósticos: esas nunca salen",
-      "No guarda tus preguntas ni tus fotos en NeuroBridge",
+      "No envía fotos: por privacidad, la guía no recibe imágenes",
+      "No guarda tus preguntas en NeuroBridge",
       "No diagnostica ni receta",
     ],
     porque:
-      "Las respuestas escritas cubren lo básico sin internet. La IA es un extra para preguntas distintas y para revisar tareas en foto. No subas fotos con la cara o el nombre de tu hijo o hija.",
+      "Las respuestas escritas cubren lo básico sin internet. La IA es un extra para preguntas distintas. Aunque escribas el nombre de tu hijo o hija, se quita antes de enviar la pregunta.",
     decisionInicial: true,
   },
   {

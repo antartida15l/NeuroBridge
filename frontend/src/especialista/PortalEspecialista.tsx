@@ -10,6 +10,8 @@ import { fechaCorta } from "../reportes/etiquetas";
 import VistaReporte from "../reportes/VistaReporte";
 import Conversacion, { type AccesoChat } from "../comunicacion/Conversacion";
 import EmocionesEspecialista from "../emociones/EmocionesEspecialista";
+import Cargando from "../marca/Cargando";
+import FondoVivo from "../marca/FondoVivo";
 
 const diasRestantes = (iso: string) => Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 86_400_000));
 
@@ -56,6 +58,7 @@ export default function PortalEspecialista() {
 
   return (
     <div data-testid="portal-especialista">
+      <FondoVivo />
       <header className="cab no-imprimir">
         <div className="cab-in">
           <Logo tam={36} />
@@ -72,7 +75,7 @@ export default function PortalEspecialista() {
         <div className="zona">
           <aside className="zona-lado no-imprimir">
             <div className="zona-titulo">Niños compartidos contigo</div>
-            {ninos === null && !error && <p className="suave" style={{ padding: "0 12px" }}>Cargando…</p>}
+            {ninos === null && !error && <Cargando variante="filas" cuantas={2} />}
             {ninos?.length === 0 && (
               <div className="esp-vacio" data-testid="sin-ninos">
                 <Icono nombre="ninos" tam={26} />
@@ -122,7 +125,7 @@ export default function PortalEspecialista() {
                       {elegido.alcance === "completo" ? "Reporte completo (incluye atención y recomendaciones)" : "Resumen (sesiones, notas y nivel por habilidad)"} · acceso hasta el {fechaCorta(elegido.expira_en)}
                     </p>
                   </div>
-                  <div className="fila" style={{ gap: 8 }}>
+                  <div className="fila esp-herramientas" style={{ gap: 8 }}>
                     <div className="segmento" role="tablist" style={{ marginLeft: 0 }}>
                       <button role="tab" aria-checked={vista === "reporte"} className="si" onClick={() => setVista("reporte")}><Icono nombre="reporte" tam={15} /> Reporte</button>
                       <button role="tab" aria-checked={vista === "emociones"} className="si" onClick={() => setVista("emociones")} data-testid="tab-emociones"><Icono nombre="corazon" tam={15} /> Emociones</button>
@@ -135,13 +138,13 @@ export default function PortalEspecialista() {
                         <button key={v} role="tab" aria-checked={dias === v} className="si" onClick={() => setDias(Number(v))}>{t}</button>
                       ))}
                     </div>}
-                    {vista === "reporte" && <button className="boton secundario pequeno" onClick={() => window.print()}><Icono nombre="documento" tam={15} /> Imprimir</button>}
+                    {vista === "reporte" && <button className="boton translucido icono-solo esp-imprimir" aria-label="Imprimir o guardar como PDF" title="Imprimir o guardar como PDF" onClick={() => window.print()}><Icono nombre="documento" tam={18} /></button>}
                   </div>
                 </div>
                 {vista === "emociones" ? <EmocionesEspecialista ninoId={elegido.nino_id} alcance={elegido.alcance} dias={dias} /> : vista === "conversacion" && chat ? <Conversacion acceso={chat} rol="especialista" /> : (
                   <>
-                    {cargando && <p className="suave">Cargando el reporte…</p>}
-                    {reporte && <div className="anim"><VistaReporte r={reporte} /></div>}
+                    {cargando && !reporte && <Cargando variante="tarjetas" cuantas={5} texto="Preparando el reporte…" />}
+                    {reporte && <div className={cargando ? "anim cargando-suave" : "anim"} aria-busy={cargando}><VistaReporte r={reporte} ninoId={elegido.nino_id} /></div>}
                   </>
                 )}
               </>

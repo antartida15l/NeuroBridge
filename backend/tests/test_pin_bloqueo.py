@@ -1,6 +1,6 @@
 from sqlalchemy import text
 
-PASS = "clave-larga-123"
+PASS = "Clave-larga-123"
 
 
 def _definir(client, h, pin="1234"):

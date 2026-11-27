@@ -3,7 +3,7 @@ import re
 import pytest
 from sqlalchemy import text
 
-REG = {"email": "nuevo@test.pe", "password": "clave-larga-123", "acepta_terminos": True}
+REG = {"email": "nuevo@test.pe", "password": "Clave-larga-123", "acepta_terminos": True}
 
 
 def codigo_de(buzon, n=-1) -> str:

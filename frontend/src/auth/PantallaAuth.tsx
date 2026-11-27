@@ -5,6 +5,7 @@ import { GOOGLE_CLIENT_ID } from "../config";
 import { Icono, type NombreIcono } from "../marca/Iconos";
 import { useAuth } from "./AuthContext";
 import BotonGoogle from "./BotonGoogle";
+import { claveValida, MINIMO, nivelClave, reglasClave } from "./reglasClave";
 
 type Vista = "entrar" | "registro" | "verificar" | "olvide" | "restablecer";
 
@@ -32,16 +33,29 @@ function CampoClave({ id, etiqueta, valor, cambiar, nueva, minimo }: { id: strin
   );
 }
 
-/** Barra de fuerza: solo cuenta lo que pide NeuroBridge (10+ caracteres) y suma si mezcla tipos. */
-function Fuerza({ clave }: { clave: string }) {
-  if (!clave) return <p className="ayuda-campo">Mínimo 10 caracteres. Una frase corta es fácil de recordar y segura.</p>;
-  const tipos = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter((r) => r.test(clave)).length;
-  const nivel = clave.length < 10 ? 0 : clave.length >= 14 || tipos >= 3 ? 2 : 1;
-  const texto = ["Muy corta: faltan " + (10 - clave.length) + " caracteres", "Aceptable", "Segura"][nivel];
+/**
+ * Requisitos de la contraseña en vivo (la misma regla que aplica el servidor):
+ * barra de 4 tramos + lista con ✓ en cada requisito cumplido.
+ */
+function Fuerza({ clave, email }: { clave: string; email: string }) {
+  const nivel = nivelClave(clave, email);
+  const reglas = reglasClave(clave, email);
+  const texto = ["Elige una contraseña segura", "Débil", "Casi lista", "Segura", "Muy segura"][nivel];
   return (
-    <div className={`fuerza fuerza-${nivel}`} aria-live="polite">
-      <span className="fuerza-barra"><i /><i /><i /></span>
-      <span>{texto}</span>
+    <div className={`fuerza fuerza-n${nivel}`}>
+      <div className="fuerza-cab">
+        <span className="fuerza-barra" aria-hidden="true"><i /><i /><i /><i /></span>
+        <span className="fuerza-texto" aria-live="polite">{texto}</span>
+      </div>
+      <ul className="fuerza-reglas" aria-label="Requisitos de la contraseña">
+        {reglas.map((r) => (
+          <li key={r.id} className={r.cumple ? "ok" : ""}>
+            <span className="fuerza-marca" aria-hidden="true">{r.cumple ? <Icono nombre="check" tam={12} grosor={3} /> : null}</span>
+            {r.texto}
+            <span className="sr-only">{r.cumple ? ": cumplido" : ": falta"}</span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -236,7 +250,7 @@ export default function PantallaAuth() {
           </div>
           <form className="auth-form" onSubmit={vista === "entrar" ? enviarEntrar : enviarRegistro} key={vista}>
             {campoCorreo}
-            <CampoClave id="password" etiqueta="Contraseña" valor={password} cambiar={setPassword} nueva={vista === "registro"} minimo={vista === "registro" ? 10 : undefined} />
+            <CampoClave id="password" etiqueta="Contraseña" valor={password} cambiar={setPassword} nueva={vista === "registro"} minimo={vista === "registro" ? MINIMO : undefined} />
             {vista === "entrar" && (
               <div className="auth-olvide">
                 <button type="button" className="enlace" onClick={() => ir("olvide")}>Olvidé mi contraseña</button>
@@ -244,7 +258,7 @@ export default function PantallaAuth() {
             )}
             {vista === "registro" && (
               <>
-                <Fuerza clave={password} />
+                <Fuerza clave={password} email={email} />
                 <label className={`auth-acepto ${acepta ? "si" : ""}`}>
                   <input type="checkbox" checked={acepta} onChange={(e) => setAcepta(e.target.checked)} />
                   <span className="auth-acepto-caja" aria-hidden="true"><Icono nombre="check" tam={14} grosor={3} /></span>
@@ -253,7 +267,7 @@ export default function PantallaAuth() {
               </>
             )}
             {mensajes}
-            <button className="boton auth-principal" type="submit" disabled={ocupado || (vista === "registro" && !acepta)}>
+            <button className="boton auth-principal" type="submit" disabled={ocupado || (vista === "registro" && (!acepta || !claveValida(password, email)))}>
               {ocupado ? <><span className="girando" aria-hidden="true" /> Un momento…</> : vista === "entrar" ? "Entrar" : "Crear cuenta"}
             </button>
             {vista === "registro" && <p className="ayuda-campo" style={{ textAlign: "center" }}>Te enviaremos un código para confirmar tu correo.</p>}
@@ -291,10 +305,10 @@ export default function PantallaAuth() {
           <Cabeza ico="candado" titulo="Elige una contraseña nueva" />
           {campoCorreo}
           <CampoCodigo id="codigo-r" valor={codigo} cambiar={setCodigo} />
-          <CampoClave id="nueva" etiqueta="Contraseña nueva" valor={nueva} cambiar={setNueva} nueva minimo={10} />
-          <Fuerza clave={nueva} />
+          <CampoClave id="nueva" etiqueta="Contraseña nueva" valor={nueva} cambiar={setNueva} nueva minimo={MINIMO} />
+          <Fuerza clave={nueva} email={email} />
           {mensajes}
-          <button className="boton auth-principal" type="submit" disabled={ocupado || codigo.length !== 6}>Cambiar contraseña</button>
+          <button className="boton auth-principal" type="submit" disabled={ocupado || codigo.length !== 6 || !claveValida(nueva, email)}>Cambiar contraseña</button>
           <button type="button" className="boton secundario auth-secundario" disabled={ocupado || espera > 0 || !email} onClick={pedirOtroCodigo}>
             {espera > 0 ? `Pedir otro código (${espera} s)` : "Pedir otro código"}
           </button>

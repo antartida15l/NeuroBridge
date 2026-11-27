@@ -2,6 +2,7 @@ import { useState,useEffect, type FormEvent } from "react";
 import { ApiError, api, guardarZona } from "../api/cliente";
 import { useAuth } from "../auth/AuthContext";
 import type { Usuario } from "../api/tipos";
+import { Icono } from "../marca/Iconos";
 
 interface Props {
   onAbierta: () => void;
@@ -62,7 +63,8 @@ export default function PuertaPin({ onAbierta }: Props) {
   }
 
   return (
-    <main className="contenedor estrecho">
+    <main className="contenedor estrecho puerta-pin">
+      <span className="puerta-pin-ico" aria-hidden="true"><Icono nombre="candado" tam={26} /></span>
       <h1>Zona de padres</h1>
       <p className="suave">
         {modo === "verificar"
@@ -73,7 +75,7 @@ export default function PuertaPin({ onAbierta }: Props) {
       </p>
       <form className="tarjeta" onSubmit={enviar}>
         <label htmlFor="pin">PIN</label>
-        <input id="pin" type="password" inputMode="numeric" pattern="\d{4,6}" maxLength={6} autoComplete="off" required value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))} />
+        <input id="pin" className="puerta-pin-campo" type="password" inputMode="numeric" pattern="\d{4,6}" maxLength={6} autoComplete="off" required value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))} />
         {modo === "crear" && pideContraseña && (
           <>
             <label htmlFor="pw">Contraseña de la cuenta</label>
@@ -81,12 +83,11 @@ export default function PuertaPin({ onAbierta }: Props) {
           </>
         )}
         {error && <p className="error" role="alert">{error}</p>}
-        <p>
-          <button className="boton" type="submit" disabled={ocupado || pin.length < 4}>
-            {modo === "crear" ? "Crear PIN y entrar" : "Entrar"}
-          </button>
-        </p>
+        <button className="boton puerta-pin-entrar" type="submit" disabled={ocupado || pin.length < 4}>
+          {modo === "crear" ? "Crear PIN y entrar" : "Entrar"}
+        </button>
       </form>
+      <p className="puerta-pin-nota"><Icono nombre="permisos" tam={14} /> Se cierra sola tras unos minutos sin uso.</p>
     </main>
   );
 }

@@ -9,6 +9,9 @@ import { fechaCorta, fechaHora, nombreHabilidad } from "../reportes/etiquetas";
 import { useAuth } from "./AuthContext";
 import { useDialogo } from "../accesibilidad/useDialogo";
 import { desplazamiento } from "../accesibilidad/movimiento";
+import Cargando from "../marca/Cargando";
+import FondoVivo from "../marca/FondoVivo";
+import { confirmar } from "../marca/Confirmar";
 
 const ICONOS_TILE: NombreIcono[] = ["ninos", "usuario", "vivo", "historial", "estrella", "especialista"];
 
@@ -61,7 +64,7 @@ function Resumen({ ir }: { ir: (s: Seccion) => void }) {
     api<Estadisticas>("/admin/gestion/estadisticas").then(setE, (x) => setError(mensaje(x)));
   }, []);
   if (error) return <p className="error" role="alert">{error}</p>;
-  if (!e) return <p className="suave">Cargando…</p>;
+  if (!e) return <Cargando variante="tarjetas" cuantas={4} />;
   const t = e.totales;
   const tiles: [string, string | number, string][] = [
     ["Familias", t.familias, `${t.familias_activas_30d} activas en 30 días`],
@@ -255,7 +258,7 @@ function Cuentas() {
       </div>
       {aviso && <p className="exito" role="status">{aviso}</p>}
       {error && <p className="error" role="alert">{error}</p>}
-      {lista === null ? <p className="suave">Cargando…</p> : lista.length === 0 ? <p className="suave">No hay cuentas con ese filtro.</p> : (
+      {lista === null ? <Cargando variante="filas" /> : lista.length === 0 ? <p className="suave">No hay cuentas con ese filtro.</p> : (
         <div className="adm-tabla">
           <table>
             <thead><tr><th>Correo</th><th>Tipo</th><th>Acceso</th><th>Perfiles</th><th>Creada</th><th /></tr></thead>
@@ -306,7 +309,7 @@ function Especialistas() {
       </div>
       {aviso && <p className="exito" role="status">{aviso}</p>}
       {error && <p className="error" role="alert">{error}</p>}
-      {lista === null ? <p className="suave">Cargando…</p> : lista.length === 0 ? <p className="suave">Aún no hay especialistas.</p> : (
+      {lista === null ? <Cargando variante="filas" /> : lista.length === 0 ? <p className="suave">Aún no hay especialistas.</p> : (
         <div className="adm-tabla">
           <table>
             <thead><tr><th>Correo</th><th>Estado</th><th>Niños compartidos ahora</th><th>Creada</th></tr></thead>
@@ -344,7 +347,7 @@ function Ejercicios() {
 
   async function cambiar(e: Ejercicio) {
     setError(null);
-    if (!e.activo && !window.confirm(`¿Confirmas que "${e.codigo}" fue revisado por un docente? Quedará disponible para los niños.`)) return;
+    if (!e.activo && !(await confirmar({ titulo: `¿«${e.codigo}» fue revisado por un docente?`, texto: "Quedará disponible para los niños y la activación queda registrada a tu nombre.", aceptar: "Sí, activar" }))) return;
     try {
       await api(`/contenido/ejercicios/${e.id}/${e.activo ? "desactivar" : "activar"}`, { metodo: "POST" });
       cargar();
@@ -356,7 +359,7 @@ function Ejercicios() {
   const visibles = lista.filter((e) => (estado === "todos" || (estado === "activo") === e.activo) && (!habilidad || e.habilidad === habilidad) && (!nivel || e.nivel === nivel));
   const pendientes = visibles.filter((e) => !e.activo);
   async function activarVisibles() {
-    if (!window.confirm(`Vas a activar ${pendientes.length} ejercicio(s). Hazlo solo si un docente ya los revisó TODOS. Cada activación queda registrada a tu nombre. ¿Continuar?`)) return;
+    if (!(await confirmar({ titulo: `¿Activar ${pendientes.length} ejercicio(s)?`, texto: "Hazlo solo si un docente ya los revisó TODOS. Cada activación queda registrada a tu nombre.", aceptar: "Activar todos" }))) return;
     setError(null);
     setOcupado(true);
     try {
@@ -427,7 +430,7 @@ function EstadisticasVista() {
     return [...m.entries()];
   }, [e]);
   if (error) return <p className="error" role="alert">{error}</p>;
-  if (!e) return <p className="suave">Cargando…</p>;
+  if (!e) return <Cargando variante="tarjetas" cuantas={4} />;
   return (
     <section>
       <div className="pagina-cab">
@@ -526,7 +529,7 @@ function Actividad() {
         <p>Todo lo que hace la administración queda registrado aquí y no se puede borrar desde la aplicación.</p>
       </div>
       {error && <p className="error" role="alert">{error}</p>}
-      {lista === null ? <p className="suave">Cargando…</p> : lista.length === 0 ? <p className="suave">Aún no hay actividad.</p> : (
+      {lista === null ? <Cargando variante="filas" /> : lista.length === 0 ? <p className="suave">Aún no hay actividad.</p> : (
         <ul className="lista-alertas">
           {lista.map((e) => (
             <li key={e.id}>
@@ -565,6 +568,7 @@ export default function CuentaAdmin() {
   };
   return (
     <div data-testid="cuenta-admin">
+      <FondoVivo />
       <header className="cab">
         <div className="cab-in">
           <Logo tam={36} />

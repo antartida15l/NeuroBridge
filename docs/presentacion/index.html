@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NeuroBridge · Presentación del congreso</title>
+<style>
+  /* Presentación sin internet: sin fuentes ni librerías externas. Flechas / espacio para avanzar, F para pantalla completa. */
+  :root {
+    --primario: #2f5bea; --primario-osc: #1e3fbf; --turquesa: #12b5a6; --sol: #ffb020; --violeta: #7c5cfa; --coral: #f0705f;
+    --tinta: #111c38; --suave: #5d6a85; --fondo: #f6f8fc; --borde: #e4e9f2;
+    --fuente: "Inter", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #070d26; font-family: var(--fuente); color: var(--tinta); -webkit-font-smoothing: antialiased; }
+  .pase { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: center; padding: clamp(28px, 5vw, 72px) clamp(28px, 7vw, 110px);
+    background: radial-gradient(1200px 600px at 100% -10%, #eef2ff, transparent 60%), radial-gradient(900px 500px at -10% 110%, #e6f8f4, transparent 55%), var(--fondo);
+    opacity: 0; visibility: hidden; transform: translateX(40px); transition: opacity .5s cubic-bezier(.16,1,.3,1), transform .5s cubic-bezier(.16,1,.3,1), visibility 0s .5s; overflow: hidden; }
+  .pase.activa { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+  .pase.antes { transform: translateX(-40px); }
+  .oscura { color: #fff; background: radial-gradient(ellipse at 30% 20%, #2a46b8 0%, #14246b 45%, #070d26 100%); }
+  .oscura::before { content: ""; position: absolute; inset: -20%; background: radial-gradient(35% 30% at 25% 30%, rgba(124,92,250,.45), transparent 70%), radial-gradient(30% 30% at 75% 70%, rgba(18,181,166,.35), transparent 70%); filter: blur(30px); z-index: 0; }
+  .oscura > * { position: relative; z-index: 1; }
+  .sobre { font-size: .85rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--primario); margin: 0 0 12px; }
+  .oscura .sobre { color: #9fb6ff; }
+  h1, h2 { margin: 0 0 14px; letter-spacing: -.035em; line-height: 1.05; font-weight: 800; }
+  h1 { font-size: clamp(2.6rem, 6vw, 5rem); }
+  h2 { font-size: clamp(1.9rem, 3.6vw, 3rem); }
+  p.lead { font-size: clamp(1.05rem, 1.6vw, 1.35rem); color: var(--suave); max-width: 60ch; margin: 0 0 22px; line-height: 1.5; }
+  .oscura p.lead { color: rgba(232,238,255,.85); }
+  .dos { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.3fr); gap: clamp(24px, 4vw, 56px); align-items: center; }
+  .dos.inv { grid-template-columns: minmax(0, 1.3fr) minmax(0, .9fr); }
+  .lista { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+  .lista li { display: flex; gap: 12px; align-items: flex-start; font-size: clamp(.98rem, 1.3vw, 1.12rem); line-height: 1.45; }
+  .lista li::before { content: ""; flex: none; width: 10px; height: 10px; margin-top: .45em; border-radius: 50%; background: var(--turquesa); box-shadow: 0 0 0 4px rgba(18,181,166,.18); }
+  .lista b { color: var(--tinta); }
+  .oscura .lista b { color: #fff; }
+  .captura { width: 100%; border-radius: 18px; box-shadow: 0 30px 60px -24px rgba(17,28,56,.45), 0 0 0 1px rgba(17,28,56,.06); display: block; background: #fff; }
+  .capturas { display: grid; gap: 16px; }
+  .capturas.c2 { grid-template-columns: 1fr 1fr; }
+  .capturas.c3 { grid-template-columns: repeat(3, 1fr); }
+  figure { margin: 0; }
+  figcaption { font-size: .85rem; color: var(--suave); margin-top: 8px; text-align: center; }
+  .pilares { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 10px; }
+  .pilar { background: #fff; border: 1px solid var(--borde); border-radius: 22px; padding: 22px; box-shadow: 0 10px 30px -18px rgba(17,28,56,.35); }
+  .pilar strong { display: block; font-size: 1.2rem; margin: 10px 0 6px; }
+  .pilar p { margin: 0; color: var(--suave); line-height: 1.45; }
+  .chip { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; color: #fff; }
+  .flujo { display: flex; align-items: stretch; gap: 10px; flex-wrap: wrap; margin: 8px 0 18px; }
+  .paso { flex: 1 1 160px; background: #fff; border: 1px solid var(--borde); border-radius: 18px; padding: 16px; position: relative; }
+  .paso b { display: block; margin-bottom: 4px; }
+  .paso small { color: var(--suave); line-height: 1.4; display: block; }
+  .oscura .paso { color: var(--tinta); }
+  .paso.local { border-color: #9be3d9; background: #f2fcfa; }
+  .paso.fuera { border-color: #f6cf7a; background: #fffaf0; }
+  .tabla { width: 100%; border-collapse: collapse; background: #fff; border-radius: 16px; overflow: hidden; border: 1px solid var(--borde); font-size: clamp(.9rem, 1.2vw, 1.02rem); }
+  .tabla th, .tabla td { text-align: left; padding: 11px 14px; border-bottom: 1px solid #eef1f7; }
+  .tabla th { background: #f8faff; color: var(--suave); font-size: .75rem; letter-spacing: .06em; text-transform: uppercase; }
+  .etq { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: .78rem; font-weight: 800; background: #fff5df; color: #9a6400; white-space: nowrap; }
+  .etq.si { background: #e5f7ed; color: #0b7a3c; }
+  .cifras { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 16px 0; }
+  .cifra { background: #fff; border: 1px solid var(--borde); border-radius: 18px; padding: 18px; }
+  .cifra strong { display: block; font-size: 2.1rem; letter-spacing: -.03em; }
+  .cifra span { color: var(--suave); font-size: .9rem; }
+  .logo { display: flex; align-items: center; gap: 14px; margin-bottom: 28px; font-weight: 800; font-size: 1.6rem; }
+  .barra { position: fixed; left: 0; bottom: 0; height: 4px; background: linear-gradient(90deg, var(--turquesa), var(--primario), var(--violeta)); transition: width .5s cubic-bezier(.16,1,.3,1); z-index: 10; }
+  .nav { position: fixed; right: 18px; bottom: 14px; display: flex; gap: 8px; align-items: center; z-index: 10; font: 700 .85rem var(--fuente); color: var(--suave); }
+  .nav button { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--borde); background: rgba(255,255,255,.9); cursor: pointer; font-size: 1.1rem; color: var(--tinta); }
+  .nav button:focus-visible { outline: 3px solid var(--primario-osc); outline-offset: 2px; }
+  .nota { font-size: .85rem; color: var(--suave); margin-top: 14px; }
+  .oscura .nota { color: rgba(232,238,255,.65); }
+  @media (max-width: 900px) { .dos, .dos.inv, .pilares, .capturas.c3, .cifras { grid-template-columns: 1fr; } .pase { overflow-y: auto; justify-content: flex-start; } }
+  @media (prefers-reduced-motion: reduce) { .pase, .barra { transition: none; } }
+  @media print { .pase { position: relative; opacity: 1; visibility: visible; transform: none; page-break-after: always; min-height: 100vh; } .nav, .barra { display: none; } }
+</style>
+</head>
+<body>
+
+<!-- 1 · Portada -->
+<section class="pase oscura" aria-label="Portada">
+  <div class="logo">
+    <svg width="56" height="56" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2F5BEA"/><stop offset="1" stop-color="#12B5A6"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#g)"/><path d="M11 47 Q32 6 53 47" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M21 34.5 V47 M32 26 V47 M43 34.5 V47" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M8 49.5 H56" stroke="#fff" stroke-width="4.4" stroke-linecap="round"/><path d="M32 7.5 L34.2 13.3 L40 15.5 L34.2 17.7 L32 23.5 L29.8 17.7 L24 15.5 L29.8 13.3 Z" fill="#FFB020"/></svg>
+    <span>Neuro<span style="color:#9fb6ff">Bridge</span></span>
+  </div>
+  <p class="sobre">Demostración en local · Congreso</p>
+  <h1>Aprender a tu ritmo,<br>con apoyo.</h1>
+  <p class="lead">Apoyo emocional y académico para niños con TDAH o TEA, con detección de atención y emociones por cámara que funciona dentro del navegador.</p>
+  <p class="nota">Prototipo académico. No diagnostica ni reemplaza a un profesional.</p>
+</section>
+
+<!-- 2 · Qué es -->
+<section class="pase" aria-label="Qué es NeuroBridge">
+  <p class="sobre">La idea</p>
+  <h2>Un puente entre el niño, su familia y quien lo acompaña</h2>
+  <div class="pilares">
+    <div class="pilar"><span class="chip" style="background:linear-gradient(135deg,#4d7bff,#2f5bea)">1</span><strong>El niño practica</strong><p>Sumas y lectura que suben o bajan de nivel según cómo le va, con pistas, lectura en voz alta y pausas.</p></div>
+    <div class="pilar"><span class="chip" style="background:linear-gradient(135deg,#33d1bf,#0d9c8e)">2</span><strong>La familia acompaña</strong><p>Con PIN: reportes, atención estimada, avisos ajustados por perfil (estándar, TDAH, TEA) y permisos claros.</p></div>
+    <div class="pilar"><span class="chip" style="background:linear-gradient(135deg,#a993ff,#7c5cfa)">3</span><strong>El especialista orienta</strong><p>Solo ve lo que la familia comparte y por un tiempo. Mensajes, recomendaciones y videollamada.</p></div>
+  </div>
+</section>
+
+<!-- 3 · Bienvenida -->
+<section class="pase" aria-label="Bienvenida">
+  <div class="dos">
+    <div>
+      <p class="sobre">Primera impresión</p>
+      <h2>Intro en video y una bienvenida viva</h2>
+      <ul class="lista">
+        <li><span>Red de partículas con profundidad que sigue al mouse: la idea de <b>neuronas que se conectan</b>.</span></li>
+        <li><span>Todo el movimiento se apaga si el sistema pide <b>reducir movimiento</b>.</span></li>
+        <li><span>En la zona del niño el fondo es <b>tranquilo</b>, y durante el ejercicio, <b>quieto</b>.</span></li>
+      </ul>
+    </div>
+    <img class="captura" src="capturas/01-bienvenida.jpg" alt="Pantalla de bienvenida con el logo, el lema y el botón Empezar sobre una red de partículas">
+  </div>
+</section>
+
+<!-- 4 · Seguridad al crear cuenta -->
+<section class="pase" aria-label="Seguridad al crear la cuenta">
+  <p class="sobre">Seguridad desde la puerta</p>
+  <h2>Contraseña fuerte, revisada en vivo y en el servidor</h2>
+  <div class="capturas c2">
+    <figure><img class="captura" src="capturas/03-clave-debil.jpg" alt="Formulario de crear cuenta con una contraseña débil y los requisitos pendientes"><figcaption>«luna2026»: faltan 10 caracteres, mayúscula y símbolo</figcaption></figure>
+    <figure><img class="captura" src="capturas/04-clave-segura.jpg" alt="Formulario con una contraseña muy segura y todos los requisitos cumplidos"><figcaption>«Luna-Verde.2026»: muy segura, el botón se activa</figcaption></figure>
+  </div>
+  <p class="nota">10+ caracteres · minúscula, mayúscula, número y símbolo · sin 4 iguales seguidos · no conocida · sin el correo. Además: contraseñas cifradas, código por correo, PIN para la zona de padres, sesiones que caducan, límite de intentos, y Google solo para familias.</p>
+</section>
+
+<!-- 5 · Aviso -->
+<section class="pase" aria-label="Aviso preventivo y evaluación profesional">
+  <p class="sobre">Transparencia</p>
+  <h2>Aviso preventivo y evaluación profesional en camino</h2>
+  <div class="capturas c2">
+    <figure><img class="captura" src="capturas/05-aviso-al-entrar.jpg" alt="Ventana Antes de empezar con ocho avisos y la casilla para confirmar"><figcaption>Al entrar a una cuenta hay que confirmar que es una demostración</figcaption></figure>
+    <figure><img class="captura" src="capturas/06-evaluacion-profesional.jpg" alt="Pestaña de evaluación profesional con las áreas y su estado En camino"><figcaption>8 áreas: docentes, psicología, neuropediatría, terapia, abogados, ciberseguridad y ética</figcaption></figure>
+  </div>
+</section>
+
+<!-- 6 · Tú decides -->
+<section class="pase" aria-label="Permisos">
+  <div class="dos inv">
+    <img class="captura" src="capturas/07-permisos-primer-ingreso.jpg" alt="Paso de permisos con lo que hace y lo que no hace la guía con IA">
+    <div>
+      <p class="sobre">Consentimiento</p>
+      <h2>Tú decides, con todo a la vista</h2>
+      <ul class="lista">
+        <li><span>Cada permiso explica <b>qué hace</b>, <b>qué no hace</b> y <b>por qué</b> se pide.</span></li>
+        <li><span>Queda registrado con fecha y versión; se puede cambiar cuando se quiera.</span></li>
+        <li><span>NeuroBridge <b>funciona igual</b> si se responde que no.</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 7 · El niño -->
+<section class="pase" aria-label="El niño practica">
+  <p class="sobre">Zona del niño</p>
+  <h2>Pantallas grandes, calmadas y fáciles de tocar</h2>
+  <div class="capturas c3">
+    <figure><img class="captura" src="capturas/10-actividades.jpg" alt="Elegir actividad: Sumas y Lectura con estrellas de nivel"><figcaption>Elige qué practicar</figcaption></figure>
+    <figure><img class="captura" src="capturas/12-pista.jpg" alt="Ejercicio 49 más 27 con una pista visible"><figcaption>Pistas por niveles y lectura en voz alta</figcaption></figure>
+    <figure><img class="captura" src="capturas/13-terminar.jpg" alt="Ventana para confirmar si termina por hoy"><figcaption>Terminar sin perder lo hecho</figcaption></figure>
+  </div>
+</section>
+
+<!-- 8 · Cámara -->
+<section class="pase oscura" aria-label="Cámara sin imágenes">
+  <p class="sobre">Privacidad</p>
+  <h2>La cámara mira, pero no graba</h2>
+  <p class="lead">Todo el análisis ocurre en el navegador. Al servidor solo llegan números.</p>
+  <div class="flujo">
+    <div class="paso local"><b>1 · Cámara</b><small>La imagen se toma en el navegador.</small></div>
+    <div class="paso local"><b>2 · Rostro</b><small>MediaPipe FaceLandmarker: 478 puntos y 52 gestos.</small></div>
+    <div class="paso local"><b>3 · Emoción</b><small>Clasificador sobre un recorte de 224 × 224, suavizado.</small></div>
+    <div class="paso local"><b>4 · Se descarta</b><small>La imagen no se guarda ni se envía.</small></div>
+    <div class="paso fuera"><b>5 · Números</b><small>Atención 0–1 y emoción estimada → reporte.</small></div>
+  </div>
+  <ul class="lista">
+    <li><span>Perfiles <b>estándar, TDAH y TEA</b> cambian cómo se interpretan las señales; también se detectan cansancio y poca luz.</span></li>
+    <li><span>Ni el nombre del niño ni su condición salen hacia la IA ni hacia la videollamada.</span></li>
+  </ul>
+</section>
+
+<!-- 9 · Familia -->
+<section class="pase" aria-label="Zona de padres">
+  <p class="sobre">Zona de padres (con PIN)</p>
+  <h2>Ver cómo avanza, sin convertirlo en un diagnóstico</h2>
+  <div class="capturas c2">
+    <figure><img class="captura" src="capturas/16-reporte.jpg" alt="Reporte de Luis con sesiones, minutos, nota media, aciertos y tendencia"><figcaption>Sesiones, nota, aciertos y dominio por habilidad</figcaption></figure>
+    <figure><img class="captura" src="capturas/17-reporte-atencion.jpg" alt="Atención media 56 por ciento y observaciones del reporte"><figcaption>Atención media y observaciones, siempre con su aviso</figcaption></figure>
+  </div>
+</section>
+
+<!-- 10 · Avisos y permisos -->
+<section class="pase" aria-label="Avisos y permisos del navegador">
+  <p class="sobre">Ajustes que importan</p>
+  <h2>Avisos por perfil y permisos del navegador</h2>
+  <div class="capturas c2">
+    <figure><img class="captura" src="capturas/18-avisos-perfiles.jpg" alt="Ajustes de cada niño con los perfiles Estándar, TDAH y TEA"><figcaption>Cada niño con su perfil y lectura en voz alta</figcaption></figure>
+    <figure><img class="captura" src="capturas/19-permisos-navegador.jpg" alt="Estado de cámara, micrófono y notificaciones con pasos para desbloquear"><figcaption>Estado real de cámara, micrófono y notificaciones</figcaption></figure>
+  </div>
+</section>
+
+<!-- 11 · Especialista -->
+<section class="pase" aria-label="Portal del especialista">
+  <p class="sobre">Portal del especialista</p>
+  <h2>Acceso compartido, temporal y registrado</h2>
+  <div class="capturas c3">
+    <figure><img class="captura" src="capturas/21-especialista.jpg" alt="Reporte de Luis visto por el especialista en solo lectura"><figcaption>Solo lectura</figcaption></figure>
+    <figure><img class="captura" src="capturas/22-conversacion.jpg" alt="Conversación con la familia y una recomendación"><figcaption>Mensajes y recomendaciones</figcaption></figure>
+    <figure><img class="captura" src="capturas/23-videollamada.jpg" alt="Videollamada confirmada con el botón Unirme"><figcaption>Videollamada en sala privada</figcaption></figure>
+  </div>
+</section>
+
+<!-- 12 · Celular -->
+<section class="pase" aria-label="En el celular">
+  <div class="dos">
+    <div>
+      <p class="sobre">Multiplataforma</p>
+      <h2>Igual de bien en celular, tableta y computadora</h2>
+      <ul class="lista">
+        <li><span>Revisado a <b>375 px</b> y a <b>1280 px</b>, sin desbordes.</span></li>
+        <li><span>Botones de <b>44 px o más</b> y foco visible con el teclado (WCAG 2.2 AA).</span></li>
+        <li><span>Cargas que se sienten vivas: esqueletos y marca animada, nunca un «Cargando…» quieto.</span></li>
+      </ul>
+    </div>
+    <img class="captura" src="capturas/24-celular.jpg" alt="Tres pantallas en celular: quién juega, actividades y PIN de la zona de padres">
+  </div>
+</section>
+
+<!-- 13 · Cómo está hecho -->
+<section class="pase" aria-label="Cómo está hecho">
+  <p class="sobre">Por dentro</p>
+  <h2>Hecho para funcionar en local</h2>
+  <div class="cifras">
+    <div class="cifra"><strong>432</strong><span>pruebas automáticas del servidor</span></div>
+    <div class="cifra"><strong>60</strong><span>pruebas del navegador</span></div>
+    <div class="cifra"><strong>11</strong><span>migraciones de base de datos</span></div>
+    <div class="cifra"><strong>3</strong><span>roles: familia, especialista, administración</span></div>
+  </div>
+  <table class="tabla">
+    <tr><th>Parte</th><th>Tecnología</th></tr>
+    <tr><td>Servidor</td><td>FastAPI · PostgreSQL · Alembic</td></tr>
+    <tr><td>Aplicación</td><td>React · Vite · TypeScript · instalable (PWA)</td></tr>
+    <tr><td>Visión</td><td>MediaPipe FaceLandmarker + clasificador de emociones (ONNX) en el navegador</td></tr>
+    <tr><td>Guía para padres</td><td>Gemini, con respuesta escrita de respaldo si no hay IA</td></tr>
+    <tr><td>Videollamadas</td><td>Jitsi Meet, sala privada por cita</td></tr>
+  </table>
+</section>
+
+<!-- 14 · Límites -->
+<section class="pase" aria-label="Límites y siguientes pasos">
+  <p class="sobre">Con honestidad</p>
+  <h2>Lo que todavía no es</h2>
+  <table class="tabla">
+    <tr><th>Tema</th><th>Estado</th></tr>
+    <tr><td>Diagnóstico</td><td>No diagnostica ni trata. Es acompañamiento.</td></tr>
+    <tr><td>Señales de atención y emoción</td><td>Estimaciones con margen de error; nunca una prueba.</td></tr>
+    <tr><td>Revisión pedagógica, psicológica y clínica</td><td><span class="etq">En camino · Convocatoria</span></td></tr>
+    <tr><td>Textos legales (Ley N.º 29733)</td><td><span class="etq">En camino · revisión con abogado</span></td></tr>
+    <tr><td>Auditoría de seguridad externa</td><td><span class="etq">En camino</span></td></tr>
+    <tr><td>Datos de la demo</td><td><span class="etq si">Ficticios</span> Luis, Sofía y Mateo no existen.</td></tr>
+  </table>
+</section>
+
+<!-- 15 · Cierre -->
+<section class="pase oscura" aria-label="Cierre">
+  <p class="sobre">Para llevarse</p>
+  <h1>Aprende a su ritmo.<br>La familia decide.<br>Ninguna imagen sale.</h1>
+  <p class="lead">Gracias. ¿Preguntas?</p>
+</section>
+
+<div class="barra" aria-hidden="true"></div>
+<nav class="nav" aria-label="Navegación de la presentación">
+  <span id="contador" aria-live="polite"></span>
+  <button id="ant" aria-label="Diapositiva anterior">‹</button>
+  <button id="sig" aria-label="Diapositiva siguiente">›</button>
+</nav>
+
+<script>
+  const pases = [...document.querySelectorAll(".pase")];
+  const barra = document.querySelector(".barra");
+  const contador = document.getElementById("contador");
+  let i = Math.max(0, Math.min(pases.length - 1, (parseInt(location.hash.slice(1), 10) || 1) - 1));
+  function mostrar(n) {
+    i = Math.max(0, Math.min(pases.length - 1, n));
+    pases.forEach((p, k) => {
+      p.classList.toggle("activa", k === i);
+      p.classList.toggle("antes", k < i);
+      p.setAttribute("aria-hidden", k === i ? "false" : "true");
+    });
+    barra.style.width = ((i + 1) / pases.length) * 100 + "%";
+    contador.textContent = (i + 1) + " / " + pases.length;
+    history.replaceState(null, "", "#" + (i + 1));
+  }
+  document.getElementById("ant").onclick = () => mostrar(i - 1);
+  document.getElementById("sig").onclick = () => mostrar(i + 1);
+  addEventListener("keydown", (e) => {
+    if (["ArrowRight", "PageDown", " "].includes(e.key)) { e.preventDefault(); mostrar(i + 1); }
+    if (["ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); mostrar(i - 1); }
+    if (e.key === "Home") mostrar(0);
+    if (e.key === "End") mostrar(pases.length - 1);
+    if (e.key === "f" || e.key === "F") document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+  });
+  let x0 = null;
+  addEventListener("touchstart", (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+  addEventListener("touchend", (e) => { if (x0 === null) return; const d = e.changedTouches[0].clientX - x0; if (Math.abs(d) > 50) mostrar(i + (d < 0 ? 1 : -1)); x0 = null; });
+  // Ir a una diapositiva escribiendo #número en la dirección
+  addEventListener("hashchange", () => mostrar((parseInt(location.hash.slice(1), 10) || 1) - 1));
+  mostrar(i);
+</script>
+</body>
+</html>

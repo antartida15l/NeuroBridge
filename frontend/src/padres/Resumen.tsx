@@ -8,6 +8,7 @@ import Particulas from "../marca/Particulas";
 import { nombreHabilidad } from "../reportes/etiquetas";
 import type { Vivo } from "../supervision/EnVivo";
 import { PERMISOS } from "./permisosInfo";
+import Cargando from "../marca/Cargando";
 
 export const COLORES_NINO = ["#2f5bea", "#12b5a6", "#ff9a2e", "#7c5cfa", "#f0607a"];
 
@@ -54,7 +55,7 @@ export default function Resumen({ irA }: { irA: (s: SeccionZona) => void }) {
 
       <div className="seccion-titulo">Tus niños</div>
       <div className="rejilla">
-        {ninos === null && <p className="suave">Cargando…</p>}
+        {ninos === null && <Cargando variante="tarjetas" cuantas={3} />}
         {ninos?.length === 0 && (
           <div className="hijo">
             <h3 style={{ margin: 0 }}>Aún no hay perfiles</h3>

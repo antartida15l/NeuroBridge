@@ -4,6 +4,7 @@ import { api } from "../api/cliente";
 import type { Nino } from "../api/tipos";
 import { Icono } from "../marca/Iconos";
 import { avatarDe } from "../ninos/avatar";
+import { confirmar } from "../marca/Confirmar";
 
 const CONDICIONES = [
   { valor: "ninguna", texto: "Ninguna / no aplica" },
@@ -54,7 +55,7 @@ export default function ListaNinos() {
   }
 
   async function borrar(n: Nino) {
-    if (!window.confirm(`¿Eliminar el perfil de ${n.nombre}? Se borrarán también todas sus sesiones y no se puede deshacer.`)) return;
+    if (!(await confirmar({ titulo: `¿Eliminar el perfil de ${n.nombre}?`, texto: "Se borrarán también todas sus sesiones. No se puede deshacer.", aceptar: "Eliminar perfil", peligro: true }))) return;
     try {
       await api(`/ninos/${n.id}`, { metodo: "DELETE", zona: true });
       await cargar();

@@ -1,5 +1,5 @@
 export const nombreHabilidad = (id: string): string =>
-  ({ matematica_suma: "Sumas", lectura_comprension: "Lectura" })[id] ?? id.replace(/_/g, " ");
+  ({ matematica_suma: "Sumas", matematica_resta: "Restas", lectura_comprension: "Lectura", lectura_silabas: "Sílabas" })[id] ?? id.replace(/_/g, " ");
 
 export const textoTendencia = (t: string): string =>
   ({ mejora: "Mejorando", estable: "Estable", baja: "Bajando", insuficiente: "Pocos datos" })[t] ?? t;

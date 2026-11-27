@@ -35,6 +35,6 @@ Demo para un congreso: apoyo emocional y académico para niños con TDAH/TEA, ba
 
 ## Comandos útiles (desde `backend/`)
 - Tests: `pytest`. Base de datos de test: `DATABASE_URL=$(grep ^DATABASE_URL_TEST ../.env | cut -d= -f2-) alembic upgrade head`.
-- Demo: `python -m app.scripts.limpiar_demo` y luego `python -m app.scripts.cargar_demo`.
+- Demo: `python -m app.scripts.demo` (revisa, limpia, carga y prepara; `--revisar` solo revisa). Guion: `docs/demo/GUION_DEMO.md`; presentación: `docs/presentacion/index.html`.
 - Cuentas: `python -m app.scripts.cuentas` (lista) y `python -m app.scripts.cuentas clave EMAIL` (cambia la contraseña).
 - Diagnóstico: `python -m app.scripts.diagnostico`.

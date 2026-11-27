@@ -44,6 +44,7 @@ class Settings(BaseSettings):
     huggingface_api_keys: str = ""  # Opcional: varias separadas por coma
     huggingface_url: str = "https://api-inference.huggingface.co/models/mistralai/Mistral-7B-Instruct-v0.3"
     asistente_limite_diario: int = 30
+    asistente_espera_max_s: float = 20.0  # si la IA tarda más, se responde con la guía escrita
     # Fotos a Gemini: apagado por defecto. Una foto puede mostrar la cara del niño y la regla es
     # que ninguna imagen del niño sale del equipo. Solo se activa a propósito con ASISTENTE_IMAGENES=true.
     asistente_imagenes: bool = False

@@ -144,7 +144,8 @@ def _gemini(pregunta: str, contexto: str | None, historial: list[dict], imagen: 
         "systemInstruction": {"parts": [{"text": SISTEMA}]},
         "contents": contents,
         # El «pensamiento» interno de los modelos nuevos también gasta tokens: se deja margen suficiente
-        "generationConfig": {"temperature": 0.6, "maxOutputTokens": 2048},
+        # thinkingBudget 0: sin «pensamiento» interno. Medido con gemini-3.6-flash: 6–8 s (picos de 47 s) → ~3,5 s
+        "generationConfig": {"temperature": 0.6, "maxOutputTokens": 2048, "thinkingConfig": {"thinkingBudget": 0}},
     }
 
     for _ in range(len(claves)):

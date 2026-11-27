@@ -170,6 +170,11 @@ def entrar_con_google(request: Request, datos: GoogleIn, response: Response,
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "No pudimos verificar tu cuenta de Google")
 
     u = service.buscar_por_google_sub(db, g["sub"]) or service.buscar_por_email(db, g["email"])
+    # Google es solo para familias: especialistas y administración entran siempre con su contraseña
+    # (así nadie que controle ese correo en Google puede saltarse la clave de una cuenta con más permisos).
+    if u is not None and u["rol"] != "padre":
+        raise HTTPException(status.HTTP_403_FORBIDDEN,
+                            "Las cuentas de especialista y de administración entran con correo y contraseña.")
     if u is None:
         if not datos.acepta_terminos:
             raise HTTPException(status.HTTP_409_CONFLICT, detail={"codigo": "terminos_requeridos"})

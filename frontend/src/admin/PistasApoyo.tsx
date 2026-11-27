@@ -5,6 +5,7 @@ import { Icono } from "../marca/Iconos";
 import { nombreHabilidad } from "../reportes/etiquetas";
 import { Barras, Porcentaje } from "./Graficos";
 import { useDialogo } from "../accesibilidad/useDialogo";
+import { confirmar } from "../marca/Confirmar";
 
 interface Stats {
   pistas_30d: number;
@@ -141,7 +142,7 @@ function EditarPista({ e, onCerrar }: { e: PistaEj; onCerrar: (cambio: boolean) 
     }
   }
   async function quitar() {
-    if (!window.confirm("¿Quitar la pista escrita? Se volverá a usar la pista general.")) return;
+    if (!(await confirmar({ titulo: "¿Quitar la pista escrita?", texto: "Se volverá a usar la pista general.", aceptar: "Quitar pista", peligro: true }))) return;
     await api(`/admin/apoyo/pistas/${e.id}`, { metodo: "DELETE" });
     onCerrar(true);
   }

@@ -1,5 +1,8 @@
 import base64
 import binascii
+import logging
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as TiempoAgotado
 from datetime import date
 
 from sqlalchemy import text
@@ -11,6 +14,10 @@ from app.modules.consentimientos.service import consentimiento_vigente
 from app.modules.ninos import service as ninos
 
 MAX_IMAGEN = 4 * 1024 * 1024
+log = logging.getLogger("asistente")
+# La IA corre aparte: si tarda más que el límite, el adulto recibe la guía escrita sin esperar.
+# (Con Gemini sobrecargado, probar las 5 claves podía tardar más de 2 minutos.)
+_IA = ThreadPoolExecutor(max_workers=4, thread_name_prefix="asistente-ia")
 SIN_IA_IMAGEN = (
     "Para que pueda mirar una foto necesito la guía con IA: actívala en Zona de padres → Permisos → «Guía con inteligencia artificial». "
     "Mientras tanto, cuéntame con palabras qué ves y te ayudo."
@@ -79,6 +86,16 @@ def _validar_imagen(imagen: dict | None) -> None:
         raise ImagenInvalida()
 
 
+def _con_limite(pregunta: str, resumen: str | None, historial: list[dict], imagen: dict | None) -> str | None:
+    """Pregunta a la IA, pero espera como mucho `asistente_espera_max_s`. None = usar la guía escrita."""
+    tarea = _IA.submit(proveedores.preguntar_modelo, pregunta, resumen, historial, imagen)
+    try:
+        return tarea.result(timeout=get_settings().asistente_espera_max_s)
+    except TiempoAgotado:
+        log.warning("La IA no respondió a tiempo: se usa la guía escrita")
+        return None
+
+
 def preguntar(db: Session, padre_id: str, pregunta: str, nino_id: str | None,
               historial: list[dict] | None = None, imagen: dict | None = None) -> dict:
     pregunta = " ".join(pregunta.split())
@@ -118,7 +135,7 @@ def preguntar(db: Session, padre_id: str, pregunta: str, nino_id: str | None,
         nombres = contexto.nombres_de_la_familia(db, padre_id)
         pregunta_ia = contexto.anonimizar(pregunta, nombres)
         historial_ia = [{**m, "texto": contexto.anonimizar(m["texto"], nombres)} for m in historial]
-        texto = proveedores.preguntar_modelo(pregunta_ia, resumen, historial_ia, imagen)
+        texto = _con_limite(pregunta_ia, resumen, historial_ia, imagen)
         if texto:
             return {"respuesta": texto, "origen": "ia", "restantes": restantes(),
                     "sugerencias": list(tema.siguientes) if tema else []}

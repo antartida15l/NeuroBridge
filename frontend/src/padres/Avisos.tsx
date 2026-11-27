@@ -4,6 +4,7 @@ import type { Nino } from "../api/tipos";
 import { AJUSTE_NINO_INICIAL, PREF_INICIAL, SENSIBILIDAD, usePreferenciasAvisos, type AjusteNino, type Motivo, type PerfilDeteccion, type PreferenciasAvisos } from "../avisos/preferencias";
 import { avatarDe } from "../ninos/avatar";
 import { Icono, type NombreIcono } from "../marca/Iconos";
+import Cargando from "../marca/Cargando";
 
 const NINO: { k: keyof PreferenciasAvisos; ico: NombreIcono; t: string; d: string }[] = [
   { k: "voz_distraccion", ico: "ojo", t: "Recordarle que mire la pantalla", d: "Con voz amable, cuando la cámara ve que se distrajo." },
@@ -64,7 +65,7 @@ export default function Avisos() {
         <h2>Avisos</h2>
         <p>Tú decides cómo acompaña NeuroBridge a tu hijo o hija cuando se distrae, y qué avisos te llegan a ti.</p>
       </div>
-      {!listo && <p className="suave">Cargando tus ajustes…</p>}
+      {!listo && <Cargando variante="filas" texto="Cargando tus ajustes…" />}
 
       {ninos.length > 0 && (
         <>

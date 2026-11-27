@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import Bienvenida from "./Bienvenida";
 
 /**
  * La intro sale SIEMPRE que se abre o se recarga la web (no al moverse entre pantallas,
@@ -27,6 +28,8 @@ const esVertical = () => window.innerHeight > window.innerWidth;
  */
 export default function Intro({ children }: { children?: ReactNode }) {
   const [visible, setVisible] = useState(debeMostrarse);
+  // Tras el video sale la bienvenida (solo si hubo intro: con ?sinintro o «reducir movimiento» no aparece)
+  const [bienvenida, setBienvenida] = useState(visible);
   const [saliendo, setSaliendo] = useState(false);
   const [necesitaToque, setNecesitaToque] = useState(false);
   const [vertical] = useState(esVertical);
@@ -162,6 +165,7 @@ export default function Intro({ children }: { children?: ReactNode }) {
           )}
         </div>
       )}
+      {(saliendo || !visible) && bienvenida && <Bienvenida onCerrar={() => setBienvenida(false)} />}
       {children}
     </>
   );

@@ -1,4 +1,5 @@
 import { API_URL } from "../config";
+import { registrarFamilia } from "../ninos/avatar";
 
 const SIN_CONEXION =
   "No se pudo conectar con el servidor. Comprueba que el backend esté encendido " +
@@ -23,7 +24,7 @@ export class ApiError extends Error {
 function mensajeDe(detalle: unknown, status: number): string {
   if (typeof detalle === "string") return detalle;
   if (Array.isArray(detalle)) {
-    return detalle.map((d) => (d && typeof d === "object" && "msg" in d ? String((d as { msg: unknown }).msg) : "dato no válido")).join(". ");
+    return detalle.map((d) => (d && typeof d === "object" && "msg" in d ? String((d as { msg: unknown }).msg).replace(/^Value error, /, "") : "dato no válido")).join(". ");
   }
   if (detalle && typeof detalle === "object" && "codigo" in detalle) return String((detalle as { codigo: unknown }).codigo);
   return `Error ${status}`;
@@ -127,5 +128,10 @@ export async function api<T = void>(path: string, o: Opciones = {}): Promise<T> 
       oyentes.forEach((fn) => fn());
     }
   }
-  return (await leer(r)) as T;
+  const datos = await leer(r);
+  // Al llegar la lista de niños de la familia, se fijan avatares distintos para cada hermano
+  if (path === "/ninos" && (o.metodo ?? "GET") === "GET" && Array.isArray(datos)) {
+    registrarFamilia(datos.map((n: { id: string }) => n.id));
+  }
+  return datos as T;
 }

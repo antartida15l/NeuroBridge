@@ -16,7 +16,7 @@ from app.db import SessionLocal
 EMAILS = ["demo.padre@example.com", "demo.especialista@example.com"]
 
 
-def main() -> None:
+def main(sugerir: bool = True) -> None:
     with SessionLocal() as db:
         ids = db.execute(text("SELECT id FROM usuarios WHERE email = ANY(:e)"), {"e": EMAILS}).scalars().all()
         if not ids:
@@ -31,7 +31,8 @@ def main() -> None:
         u = db.execute(text("DELETE FROM usuarios WHERE id = ANY(:u)"), {"u": ids}).rowcount
         db.commit()
     print(f"✓ Demo borrada: {u} cuentas y {a} registros de consultas.")
-    print("  Ahora:  python -m app.scripts.cargar_demo")
+    if sugerir:
+        print("  Ahora:  python -m app.scripts.cargar_demo")
 
 
 if __name__ == "__main__":

@@ -3,7 +3,7 @@ from sqlalchemy import text
 
 from app.core import google_auth
 
-CLAVE = "clave-larga-123"
+CLAVE = "Clave-larga-123"
 
 
 @pytest.fixture
@@ -119,7 +119,17 @@ def test_la_cuenta_de_google_puede_crear_una_contraseña_con_recuperar(client, g
     client.post("/auth/olvide-password", json={"email": "gente@gmail.com"})
     codigo = re.search(r"\b(\d{6})\b", buzon[-1]["texto"]).group(1)
     r = client.post("/auth/restablecer-password",
-                    json={"email": "gente@gmail.com", "codigo": codigo, "nueva_password": "una-clave-larga-7"})
+                    json={"email": "gente@gmail.com", "codigo": codigo, "nueva_password": "Una-clave-larga-7"})
     assert r.status_code == 204
-    login = client.post("/auth/login", json={"email": "gente@gmail.com", "password": "una-clave-larga-7"})
+    login = client.post("/auth/login", json={"email": "gente@gmail.com", "password": "Una-clave-larga-7"})
     assert login.status_code == 200
+
+@pytest.mark.parametrize("rol", ["especialista", "admin"])
+def test_especialista_y_admin_no_entran_con_google(client, google, registrar, db, rol):
+    registrar("gente@gmail.com", CLAVE)
+    db.execute(text("UPDATE usuarios SET rol = :r, email_verificado = true"), {"r": rol})
+    db.commit()
+    r = entrar(client)
+    assert r.status_code == 403
+    # Y la cuenta no queda vinculada a Google
+    assert db.execute(text("SELECT google_sub FROM usuarios")).scalar_one() is None

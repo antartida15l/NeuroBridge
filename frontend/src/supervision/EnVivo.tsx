@@ -7,6 +7,7 @@ import { expresion, porcentaje } from "./etiquetas";
 import Linea from "./Linea";
 import VisorRemoto from "./VisorRemoto";
 import { cargarPreferencias } from "../avisos/preferencias";
+import Cargando from "../marca/Cargando";
 
 export interface Vivo {
   nino_id: string;
@@ -166,7 +167,7 @@ export default function EnVivo() {
           <p style={{ margin: "4px 0 0" }}>{nueva.texto}</p>
         </div>
       )}
-      {vivos === null && !error && <p className="suave">Cargando…</p>}
+      {vivos === null && !error && <Cargando variante="tarjetas" cuantas={2} />}
       {vivos?.length === 0 && <p className="suave">Primero crea un perfil.</p>}
       {vivos?.map((v) => (
         <div key={v.nino_id} className="vivo-tarjeta" data-testid="tarjeta-vivo" data-jugando={v.jugando}>

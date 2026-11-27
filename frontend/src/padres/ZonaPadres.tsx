@@ -19,6 +19,8 @@ import ReportePadre from "./ReportePadre";
 import Resumen, { type SeccionZona } from "./Resumen";
 import { useDialogo } from "../accesibilidad/useDialogo";
 import { desplazamiento } from "../accesibilidad/movimiento";
+import FondoVivo from "../marca/FondoVivo";
+import { confirmar } from "../marca/Confirmar";
 
 const MENU: { id: SeccionZona; ico: NombreIcono; texto: string }[] = [
   { id: "resumen", ico: "inicio", texto: "Resumen" },
@@ -97,7 +99,7 @@ export default function ZonaPadres() {
     };
   }, [abierta, seccion]);
 
-  if (!abierta) return <PuertaPin onAbierta={() => setAbierta(true)} />;
+  if (!abierta) return <><FondoVivo /><PuertaPin onAbierta={() => setAbierta(true)} /></>;
 
   const ir = (s: SeccionZona) => {
     setSeccion(s);
@@ -115,7 +117,7 @@ export default function ZonaPadres() {
           <button
             className="boton fantasma pequeno"
             onClick={async () => {
-              if (!window.confirm("¿Cerrar la sesión de la familia en este dispositivo?")) return;
+              if (!(await confirmar({ titulo: "¿Cerrar la sesión en este dispositivo?", aceptar: "Cerrar sesión" }))) return;
               salirDeZona();
               liberarCamara();
               await salir();
@@ -127,7 +129,7 @@ export default function ZonaPadres() {
           <button
             className="boton fantasma pequeno"
             onClick={async () => {
-              if (!window.confirm("¿Cerrar la sesión en todos los dispositivos?")) return;
+              if (!(await confirmar({ titulo: "¿Cerrar la sesión en todos los dispositivos?", texto: "Habrá que volver a entrar en cada equipo.", aceptar: "Cerrar en todos" }))) return;
               salirDeZona();
               await salirDeTodo();
               navegar("/entrar");
@@ -141,6 +143,7 @@ export default function ZonaPadres() {
 
   return (
     <main className="contenedor con-tabbar" data-testid="zona-padres">
+      <FondoVivo />
       <div className="zona">
         <aside className="zona-lado no-imprimir">
           <div className="zona-titulo">Zona de padres</div>

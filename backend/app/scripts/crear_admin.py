@@ -8,6 +8,7 @@ from sqlalchemy import text
 
 from app.core.security import hash_secreto
 from app.db import SessionLocal
+from app.core import claves
 
 
 def main() -> int:
@@ -15,9 +16,13 @@ def main() -> int:
         print("Uso: python -m app.scripts.crear_admin correo@ejemplo.com")
         return 1
     email = sys.argv[1].strip().lower()
-    clave = getpass.getpass("Contraseña (mínimo 10 caracteres): ")
-    if len(clave) < 10 or clave != getpass.getpass("Repite la contraseña: "):
-        print("✗ La contraseña es muy corta o no coincide.")
+    clave = getpass.getpass("Contraseña (10+ caracteres con mayúscula, minúscula, número y símbolo): ")
+    faltan = claves.problemas(clave, email)
+    if faltan:
+        print("✗ La contraseña necesita: " + ", ".join(faltan) + ".")
+        return 1
+    if clave != getpass.getpass("Repite la contraseña: "):
+        print("✗ Las contraseñas no coinciden.")
         return 1
     with SessionLocal() as db:
         fila = db.execute(text("SELECT id, rol FROM usuarios WHERE email = :e"), {"e": email}).first()

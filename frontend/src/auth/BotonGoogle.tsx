@@ -44,7 +44,8 @@ export default function BotonGoogle({ onCredential }: { onCredential: (credentia
           size: "large",
           text: "continue_with",
           locale: "es",
-          width: 320,
+          // Se ajusta al ancho disponible (en celulares de 320–375 px no cabe uno fijo de 320)
+          width: Math.round(Math.max(200, Math.min(320, caja.current.parentElement?.clientWidth ?? 320))),
         });
       })
       .catch(() => undefined);

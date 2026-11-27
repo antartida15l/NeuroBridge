@@ -1,6 +1,7 @@
 import { Icono, type NombreIcono } from "../marca/Iconos";
 import Logo from "../marca/Logo";
 import Particulas from "../marca/Particulas";
+import { BotonAviso } from "../marca/AvisoDemo";
 import PantallaAuth from "./PantallaAuth";
 
 const PUNTOS: { ico: NombreIcono; t: string; d: string; c: string }[] = [
@@ -43,6 +44,7 @@ export default function Entrada() {
           <p className="sub">Entra con tu cuenta o crea una para tu familia.</p>
           <PantallaAuth />
           <p className="entrada-seguro"><Icono nombre="candado" tam={14} /> Tus datos y los de tu hijo o hija se guardan protegidos.</p>
+          <BotonAviso />
         </div>
       </section>
     </div>

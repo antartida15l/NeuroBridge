@@ -45,14 +45,6 @@ input[type="text"], input[type="email"], input[type="password"], input[type="num
 .suave { color: var(--suave); }
 .pestanas { display: flex; gap: 8px; margin-bottom: 8px; }
 .pestana { flex: 1; }
-.rejilla-ninos { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; margin: 24px 0; }
-.nino { font: inherit; background: var(--tarjeta); border: 2px solid var(--borde); border-radius: 24px; padding: 28px 16px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 12px; font-size: 1.3rem; font-weight: 700; }
-.nino:hover { border-color: var(--primario); background: var(--acento); }
-.avatar { width: 84px; height: 84px; border-radius: 50%; background: var(--primario); color: #fff; display: grid; place-items: center; font-size: 2.4rem; }
-.actividades { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin: 24px 0; }
-.actividad { font: inherit; font-size: 1.5rem; font-weight: 700; background: var(--tarjeta); border: 2px solid var(--borde); border-radius: 24px; padding: 36px 16px; cursor: pointer; }
-.actividad:hover { border-color: var(--primario); background: var(--acento); }
-.actividad span { display: block; font-size: 3rem; }
 .sesion { min-height: 100vh; display: flex; flex-direction: column; }
 .sesion-barra { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; background: var(--tarjeta); border-bottom: 1px solid var(--borde); flex-wrap: wrap; }
 .puntos { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -141,11 +133,7 @@ table { font-size: 0.95rem; }
   .pestanas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .pestanas .pestana { flex: none; }
   .rejilla-ninos { grid-template-columns: 1fr 1fr; gap: 12px; }
-  .nino { padding: 20px 8px; font-size: 1.1rem; }
   .avatar { width: 64px; height: 64px; font-size: 1.8rem; }
-  .actividades { grid-template-columns: 1fr 1fr; gap: 12px; }
-  .actividad { padding: 24px 8px; font-size: 1.2rem; }
-  .actividad span { font-size: 2.4rem; }
   .enunciado { font-size: 1.6rem; }
   .opcion { font-size: 1.4rem; }
   .sesion-barra { padding: 8px 12px; gap: 8px; }

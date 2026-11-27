@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { Link, Outlet, useNavigate } from "react-router-dom";
 import PanelAccesibilidad from "./accesibilidad/PanelAccesibilidad";
 import { salirDeZona } from "./api/cliente";
@@ -7,6 +7,7 @@ import { liberarCamara } from "./ia/camara";
 import { Icono } from "./marca/Iconos";
 import Logo from "./marca/Logo";
 import { useDialogo } from "./accesibilidad/useDialogo";
+import Cargando from "./marca/Cargando";
 
 /** Barra superior de la familia: marca, accesibilidad, Zona de padres y menú de la cuenta. */
 export default function Cabecera() {
@@ -77,7 +78,10 @@ export default function Cabecera() {
           </div>
         </div>
       )}
-      <Outlet />
+      {/* La cabecera queda fija mientras se descarga la vista (no se ve un salto en blanco) */}
+      <Suspense fallback={<main className="contenedor"><Cargando variante="tarjetas" cuantas={3} /></main>}>
+        <Outlet />
+      </Suspense>
     </>
   );
 }

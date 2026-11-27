@@ -54,6 +54,29 @@ function prepararFoto(archivo: File): Promise<Foto> {
   });
 }
 
+/** Mientras la guía responde: los puntitos, «Pensando…» y los segundos, para que la espera se entienda.
+ * El contador es solo visual (aria-hidden): dentro del registro de la conversación se anunciaría cada segundo. */
+function Esperando({ conIa }: { conIa: boolean }) {
+  const [seg, setSeg] = useState(0);
+  useEffect(() => {
+    const id = window.setInterval(() => setSeg((s) => s + 1), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+  const texto = !conIa || seg < 3 ? "Pensando…" : seg < 10 ? "Preparando una respuesta para ti…" : "Está tardando un poco más de lo normal. Ya casi…";
+  return (
+    <div className="gc-fila guia" data-testid="guia-esperando">
+      <span className="gc-avatar chico"><Icono nombre="chispa" tam={14} /></span>
+      <div className="gc-contenido">
+        <div className="msg msg-guia gc-escribiendo"><i /><i /><i /></div>
+        <span className="gc-hora gc-espera">
+          <span className="sr-only">La guía está escribiendo.</span>
+          <span aria-hidden="true">{texto}{conIa && seg >= 1 ? ` · ${seg} s` : ""}</span>
+        </span>
+      </div>
+    </div>
+  );
+}
+
 function Chat() {
   const [estado, setEstado] = useState<Estado | null>(null);
   const [ninos, setNinos] = useState<Nino[]>([]);
@@ -179,12 +202,7 @@ function Chat() {
             </div>
           </div>
         ))}
-        {ocupado && (
-          <div className="gc-fila guia" aria-label="Escribiendo">
-            <span className="gc-avatar chico"><Icono nombre="chispa" tam={14} /></span>
-            <div className="msg msg-guia gc-escribiendo"><i /><i /><i /></div>
-          </div>
-        )}
+        {ocupado && <Esperando conIa={!!estado?.ia_activada} />}
       </div>
 
       {sugerencias.length > 0 && !sinCupo && (

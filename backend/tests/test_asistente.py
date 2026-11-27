@@ -195,6 +195,8 @@ def test_gemini_arma_la_peticion_con_imagen(monkeypatch):
     assert enviado["headers"]["x-goog-api-key"] == "clave-falsa" and s.gemini_modelo in enviado["url"]
     assert enviado["json"]["contents"][0]["role"] == "model"
     assert enviado["json"]["contents"][-1]["parts"][1]["inlineData"]["mimeType"] == "image/png"
+    # Sin «pensamiento» interno: era lo que hacía tardar de 6 a 47 s cada respuesta
+    assert enviado["json"]["generationConfig"]["thinkingConfig"] == {"thinkingBudget": 0}
 
 
 def test_si_gemini_esta_saturado_se_usa_hugging_face(monkeypatch):
@@ -247,3 +249,15 @@ def test_sin_permiso_del_servidor_ninguna_foto_sale(client, padre, monkeypatch):
     r = preguntar(client, padre, "¿Cómo le explico esta tarea?", imagen=FOTO).json()
     assert r["origen"] == "guia" and "fotos" in r["respuesta"] and llamadas == []
     assert client.get("/asistente/estado", headers=padre["zona"]).json()["imagenes"] is False
+
+
+def test_si_la_ia_tarda_responde_la_guia_escrita_sin_esperar(client, padre, monkeypatch):
+    import time
+    monkeypatch.setattr(proveedores, "configurado", lambda: True)
+    monkeypatch.setattr(get_settings(), "asistente_espera_max_s", 0.5)
+    monkeypatch.setattr(proveedores, "preguntar_modelo", lambda *a, **k: time.sleep(3) or "tarde")
+    _dar_permiso(client, padre)
+    t = time.perf_counter()
+    r = preguntar(client, padre, "Se distrae mucho al hacer sumas, ¿qué hago?").json()
+    assert time.perf_counter() - t < 2.5
+    assert r["origen"] == "guia" and r["respuesta"]

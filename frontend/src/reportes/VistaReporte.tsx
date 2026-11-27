@@ -17,10 +17,13 @@ function icoTendencia(texto: string): NombreIcono {
   return "igual";
 }
 
-/** Reporte de un niño. Lo usan el padre y el especialista (solo lectura). */
-export default function VistaReporte({ r }: { r: Reporte }) {
+/**
+ * Reporte de un niño. Lo usan el padre y el especialista (solo lectura).
+ * `ninoId` hace que el avatar sea el mismo que en el resto de la app (el reporte no trae el id).
+ */
+export default function VistaReporte({ r, ninoId }: { r: Reporte; ninoId?: string }) {
   const { resumen } = r;
-  const av = avatarDe(String((r.nino as unknown as { id?: string }).id ?? r.nino.nombre));
+  const av = avatarDe(ninoId ?? String((r.nino as unknown as { id?: string }).id ?? r.nino.nombre));
   const tendencia = String(textoTendencia(resumen.tendencia));
   const tiles: { ico: NombreIcono; valor: ReactNode; texto: string; c: string; id?: string }[] = [
     { ico: "historial", valor: resumen.sesiones, texto: "sesiones", c: "azul", id: "rep-sesiones" },
@@ -94,8 +97,8 @@ export default function VistaReporte({ r }: { r: Reporte }) {
                 <path d="M10 62 A50 50 0 0 1 110 62" className="rep-arco-fondo" />
                 <path d="M10 62 A50 50 0 0 1 110 62" className="rep-arco" pathLength={100} strokeDasharray={`${Math.round(media * 100)} 100`} />
               </svg>
-              <strong>{r.atencion.atencion_media ?? "—"}</strong>
-              <span>atención media (0 a 1)</span>
+              <strong>{r.atencion.atencion_media == null ? "—" : `${Math.round(media * 100)} %`}</strong>
+              <span>atención media</span>
             </div>
             <ul className="rep-aten-datos">
               <li><Icono nombre="camara" tam={16} /> <span><b>{r.atencion.sesiones_con_camara}</b> {r.atencion.sesiones_con_camara === 1 ? "sesión" : "sesiones"} con cámara</span></li>

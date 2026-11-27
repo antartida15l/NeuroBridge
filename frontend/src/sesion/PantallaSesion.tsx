@@ -24,6 +24,7 @@ import EjemploResuelto from "../apoyo/EjemploResuelto";
 import { construirResumen, type EventoSesion, type RegistroEjercicio } from "../emociones/resumen";
 import { FiltroSenales } from "../emociones/filtroSenales";
 import { BotonPadres, PanelSupervision, PedirPin } from "../supervision/SupervisionPadres";
+import Cargando from "../marca/Cargando";
 
 type Fase = "iniciando" | "jugando" | "pausa" | "cerrando" | "fin" | "error";
 type Retro = { tipo: "ok" | "reintento" | "siguiente"; texto: string } | null;
@@ -51,6 +52,9 @@ export default function PantallaSesion() {
   const [verificando, setVerificando] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
   const [pausa, setPausa] = useState<{ motivo: PausaEnvio["motivo"]; restante: number; juego?: boolean } | null>(null);
+  // «Terminar» pide confirmación con una ventana propia (no window.confirm: congela la página y en tableta se ve diminuta)
+  const [confirmaFin, setConfirmaFin] = useState(false);
+  const modalFin = useDialogo<HTMLDivElement>(confirmaFin, () => setConfirmaFin(false));
   const [resultado, setResultado] = useState<CierreResultado | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [supervisando, setSupervisando] = useState(false);
@@ -647,15 +651,16 @@ export default function PantallaSesion() {
 
   // ---------- Pantallas ----------
   if (fase === "iniciando") {
-    return <main className="ss"><div className="ss-mensaje-centro" data-testid="fase">Preparando tu actividad…</div></main>;
+    return <main className="ss"><Cielo red={false} /><div data-testid="fase"><Cargando variante="pantalla" texto="Preparando tu actividad…" /></div></main>;
   }
 
   if (fase === "error") {
     return (
       <main className="ss">
         <div className="ss-centro">
-          <div className="tarjeta" style={{ maxWidth: 520 }} data-testid="fase-error">
-            <h1>Ups</h1>
+          <div className="tarjeta ss-tarjeta-fin" style={{ maxWidth: 520 }} data-testid="fase-error">
+            <span className="ss-fin-ico calma" aria-hidden="true"><Icono nombre="nube" tam={34} /></span>
+            <h1>Algo no salió bien</h1>
             <p className="error" role="alert">{error}</p>
             <div className="fila" style={{ marginTop: 14 }}>
               {errorEnvio && (
@@ -672,7 +677,7 @@ export default function PantallaSesion() {
   }
 
   if (fase === "cerrando") {
-    return <main className="ss"><div className="ss-mensaje-centro" data-testid="fase">Guardando tu trabajo…</div></main>;
+    return <main className="ss"><Cielo red={false} /><div data-testid="fase"><Cargando variante="pantalla" texto="Guardando tu trabajo…" /></div></main>;
   }
 
   if (fase === "fin") {
@@ -681,8 +686,10 @@ export default function PantallaSesion() {
     const estrellas = resp === 0 ? 0 : ok / resp >= 0.8 ? 3 : ok / resp >= 0.5 ? 2 : 1;
     return (
       <main className="ss">
+        <Cielo red={false} />
         <div className="ss-centro">
-          <div className="ss-fin" data-testid="fase-fin">
+          <div className="ss-fin ss-tarjeta-fin" data-testid="fase-fin">
+            {estrellas === 0 && <span className="ss-fin-ico" aria-hidden="true"><Icono nombre="corazon" tam={34} /></span>}
             <h1 style={{ fontSize: "clamp(2rem,5vw,3rem)" }}>{resp === 0 ? "¡Gracias por venir!" : "¡Terminaste!"}</h1>
             {estrellas > 0 && (
               <div className="estrellas-fin" aria-label={`${estrellas} estrellas`}>
@@ -701,9 +708,22 @@ export default function PantallaSesion() {
   const avance = ejercicios.length ? (indice / ejercicios.length) * 100 : 0;
   return (
     <main className="ss" data-testid="sesion">
-      <Cielo />
+      <Cielo red={false} />
+      {confirmaFin && (
+        <div className="modal-fondo">
+          <div className="modal ss-confirmar" role="dialog" aria-modal="true" aria-labelledby="fin-t" tabIndex={-1} ref={modalFin}>
+            <span className="ss-confirmar-ico" aria-hidden="true"><Icono nombre="estrella" tam={30} relleno /></span>
+            <h2 id="fin-t">¿Terminamos por hoy?</h2>
+            <p className="suave">Lo que hiciste queda guardado. Puedes seguir otro día.</p>
+            <div className="ss-confirmar-acc">
+              <button className="boton secundario" autoFocus onClick={() => setConfirmaFin(false)}>Seguir jugando</button>
+              <button className="boton" onClick={() => { setConfirmaFin(false); void terminar(); }} data-testid="confirmar-terminar">Sí, terminar</button>
+            </div>
+          </div>
+        </div>
+      )}
       <header className="ss-barra">
-        <button className="boton fantasma pequeno" onClick={() => window.confirm("¿Terminar por hoy?") && void terminar()}>
+        <button className="boton fantasma pequeno" onClick={() => setConfirmaFin(true)}>
           <Icono nombre="x" tam={18} /> Terminar
         </button>
         <div className="ss-progreso" role="progressbar" aria-valuemin={0} aria-valuemax={ejercicios.length} aria-valuenow={indice + 1} aria-label={`Ejercicio ${indice + 1} de ${ejercicios.length}`}>

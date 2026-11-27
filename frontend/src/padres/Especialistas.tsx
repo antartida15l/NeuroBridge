@@ -5,6 +5,7 @@ import type { Acceso, EventoAuditoria, Nino } from "../api/tipos";
 import { Icono, type NombreIcono } from "../marca/Iconos";
 import { fechaCorta, fechaHora } from "../reportes/etiquetas";
 import { COLORES_NINO } from "./Resumen";
+import { confirmar } from "../marca/Confirmar";
 
 const ACCION: Record<EventoAuditoria["accion"], { texto: string; ico: NombreIcono; clase: string }> = {
   otorgado: { texto: "Acceso otorgado", ico: "check", clase: "concentracion" },
@@ -80,7 +81,7 @@ export default function Especialistas() {
   }
 
   async function revocar(a: Acceso) {
-    if (!window.confirm(`¿Quitar el acceso de ${a.especialista_email}? Dejará de ver el reporte de inmediato.`)) return;
+    if (!(await confirmar({ titulo: "¿Quitar el acceso?", texto: `${a.especialista_email} dejará de ver el reporte de inmediato.`, aceptar: "Quitar acceso", peligro: true }))) return;
     setError(null);
     try {
       await api(`/accesos/${a.id}`, { metodo: "DELETE", zona: true });

@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState, type FormEvent, type Keyboard
 import { ApiError, api } from "../api/cliente";
 import { Icono, type NombreIcono } from "../marca/Iconos";
 import { fechaHora } from "../reportes/etiquetas";
+import Cargando from "../marca/Cargando";
+import { confirmar } from "../marca/Confirmar";
 
 export interface AccesoChat {
   acceso_id: string;
@@ -90,7 +92,7 @@ export default function Conversacion({ acceso, rol }: { acceso: AccesoChat; rol:
         window.open(r.url, "_blank", "noopener");
         return;
       }
-      if (que === "cancelar" && !window.confirm("¿Cancelar esta cita?")) return;
+      if (que === "cancelar" && !(await confirmar({ titulo: "¿Cancelar esta cita?", texto: "La otra persona verá que la cancelaste.", aceptar: "Cancelar cita", cancelar: "Mantener cita", peligro: true }))) return;
       await api(`/comunicacion/citas/${c.id}/${que}`, { metodo: "POST", ...opciones(soyPadre) });
       await cargar();
     } catch (e) {
@@ -120,7 +122,7 @@ export default function Conversacion({ acceso, rol }: { acceso: AccesoChat; rol:
       {vista === "mensajes" ? (
         <>
           <div className="conv-mensajes" ref={caja} role="log" aria-live="polite">
-            {mensajes === null && <p className="suave">Cargando…</p>}
+            {mensajes === null && <Cargando variante="filas" cuantas={3} texto="Cargando la conversación…" />}
             {mensajes?.length === 0 && (
               <div className="gc-bienvenida">
                 <span className="gc-avatar grande" style={{ background: "linear-gradient(145deg,#ffbe4d,#ff9a2e)" }}><Icono nombre="especialista" tam={28} /></span>

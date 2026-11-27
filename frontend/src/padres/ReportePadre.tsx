@@ -4,6 +4,7 @@ import type { Nino, Reporte } from "../api/tipos";
 import EmocionesNino from "../emociones/EmocionesNino";
 import VistaReporte from "../reportes/VistaReporte";
 import ElegirNino from "./ElegirNino";
+import Cargando from "../marca/Cargando";
 
 const PERIODOS = [
   { dias: 7, texto: "Semana" },
@@ -51,7 +52,8 @@ export default function ReportePadre() {
           </div>
         </div>
       )}
-      <div className={cargando ? "cargando-suave" : undefined}>{reporte && <VistaReporte r={reporte} />}</div>
+      {cargando && !reporte && <Cargando variante="tarjetas" cuantas={5} texto="Preparando el reporte…" />}
+      <div className={cargando ? "cargando-suave" : undefined} aria-busy={cargando}>{reporte && <VistaReporte r={reporte} ninoId={ninoId} />}</div>
       {reporte && ninoId && <EmocionesNino ninoId={ninoId} dias={dias} />}
     </section>
   );

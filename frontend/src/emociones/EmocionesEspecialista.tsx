@@ -5,6 +5,7 @@ import { fechaHora, nombreHabilidad } from "../reportes/etiquetas";
 import DetalleSesion from "./DetalleSesion";
 import EmocionesNino from "./EmocionesNino";
 import { mmss, pct } from "./util";
+import Cargando from "../marca/Cargando";
 
 interface SesionLista { sesion_id: string; creado_en: string; habilidad: string; duracion_s: number; atencion_media: number | null; apoyo_max: number }
 const BASE = "/especialista/emociones";
@@ -29,7 +30,7 @@ export default function EmocionesEspecialista({ ninoId, alcance, dias }: { ninoI
       ) : (
         <section className="rep-sec">
           <h3>Sesión por sesión</h3>
-          {sesiones === null && <p className="suave">Cargando…</p>}
+          {sesiones === null && <Cargando variante="filas" texto="Cargando las sesiones…" />}
           {sesiones?.length === 0 && <p className="suave">Todavía no hay sesiones con este registro en el período.</p>}
           <div className="ee-lista">
             {sesiones?.map((s) => (

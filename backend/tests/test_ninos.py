@@ -100,7 +100,7 @@ def test_logout_todo_invalida_la_zona_de_padres(client, registrar, con_zona):
     z = con_zona(h)
     client.post("/auth/logout-todo", headers=h)
     h2 = {"Authorization": "Bearer " + client.post(
-        "/auth/login", json={"email": "padre@test.pe", "password": "clave-larga-123"}
+        "/auth/login", json={"email": "padre@test.pe", "password": "Clave-larga-123"}
     ).json()["access_token"]}
     r = client.post("/ninos", json={"nombre": "X", "edad": 8},
                     headers={**h2, "X-Zona-Padres": z["X-Zona-Padres"]})

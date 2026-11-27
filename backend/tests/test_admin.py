@@ -36,8 +36,8 @@ def test_crear_especialista_envia_codigo_y_puede_activar_su_cuenta(client, regis
     assert client.post("/auth/login", json={"email": "nuevo.doc@test.pe", "password": "cualquiera-1234"}).status_code == 401
     # define su contraseña con el código
     assert client.post("/auth/restablecer-password", json={
-        "email": "nuevo.doc@test.pe", "codigo": codigo, "nueva_password": "mi-clave-nueva-1"}).status_code == 204
-    login = client.post("/auth/login", json={"email": "nuevo.doc@test.pe", "password": "mi-clave-nueva-1"})
+        "email": "nuevo.doc@test.pe", "codigo": codigo, "nueva_password": "Mi-clave-nueva-1"}).status_code == 204
+    login = client.post("/auth/login", json={"email": "nuevo.doc@test.pe", "password": "Mi-clave-nueva-1"})
     assert login.status_code == 200
     h2 = {"Authorization": f"Bearer {login.json()['access_token']}"}
     assert client.get("/auth/yo", headers=h2).json()["rol"] == "especialista"

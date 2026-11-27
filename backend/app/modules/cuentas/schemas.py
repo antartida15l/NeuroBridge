@@ -1,10 +1,17 @@
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, model_validator
+
+from app.core import claves
 
 
 class RegistroIn(BaseModel):
     email: EmailStr
-    password: str = Field(min_length=10, max_length=128)
+    password: str = Field(min_length=claves.MINIMO, max_length=claves.MAXIMO)
     acepta_terminos: bool
+
+    @model_validator(mode="after")
+    def _clave_fuerte(self):
+        claves.exigir(self.password, str(self.email))
+        return self
 
 
 class RegistroOut(BaseModel):
@@ -33,7 +40,12 @@ class CodigoIn(BaseModel):
 
 
 class RestablecerIn(CodigoIn):
-    nueva_password: str = Field(min_length=10, max_length=128)
+    nueva_password: str = Field(min_length=claves.MINIMO, max_length=claves.MAXIMO)
+
+    @model_validator(mode="after")
+    def _clave_fuerte(self):
+        claves.exigir(self.nueva_password, str(self.email))
+        return self
 
 
 class GoogleIn(BaseModel):

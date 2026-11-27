@@ -14,6 +14,7 @@ from sqlalchemy import text
 
 from app.db import SessionLocal
 from app.modules.gestion.service import _buscar_funcion_hash
+from app.core import claves
 
 
 def listar() -> None:
@@ -34,9 +35,10 @@ def cambiar_clave(email: str) -> None:
     with SessionLocal() as db:
         if db.execute(text("SELECT 1 FROM usuarios WHERE lower(email) = :e"), {"e": email}).first() is None:
             sys.exit(f"No existe la cuenta {email}. Revisa con: python -m app.scripts.cuentas")
-        nueva = getpass.getpass("Contraseña nueva (mínimo 10 caracteres): ")
-        if len(nueva) < 10:
-            sys.exit("Muy corta: usa al menos 10 caracteres.")
+        nueva = getpass.getpass("Contraseña nueva (10+ caracteres con mayúscula, minúscula, número y símbolo): ")
+        faltan = claves.problemas(nueva, email)
+        if faltan:
+            sys.exit("La contraseña necesita: " + ", ".join(faltan) + ".")
         if getpass.getpass("Repítela: ") != nueva:
             sys.exit("No coinciden. No se cambió nada.")
         db.execute(

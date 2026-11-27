@@ -4,8 +4,8 @@ import pytest
 from sqlalchemy import text
 
 EMAIL = "papa@test.pe"
-CLAVE = "clave-larga-123"
-NUEVA = "otra-clave-larga-9"
+CLAVE = "Clave-larga-123"
+NUEVA = "Otra-clave-larga-9"
 
 
 def codigo_de(buzon, n=-1) -> str:
@@ -62,7 +62,7 @@ def test_el_codigo_sirve_una_sola_vez(client, cuenta, buzon):
     olvide(client)
     codigo = codigo_de(buzon)
     assert restablecer(client, codigo).status_code == 204
-    assert restablecer(client, codigo, nueva="una-tercera-clave-1").status_code == 400
+    assert restablecer(client, codigo, nueva="Una-tercera-clave-1").status_code == 400
     assert login(client, NUEVA).status_code == 200
 
 

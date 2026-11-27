@@ -8,6 +8,7 @@ Qué hace (se puede correr varias veces, siempre deja lo mismo):
 - Renueva el acceso del especialista demo a Luis por 30 días.
 - Carga una conversación corta y una recomendación del especialista.
 - Agenda una videollamada CONFIRMADA que empieza en 10 minutos (para mostrar «Unirme»).
+  Con --cita-en N empieza en N minutos (córrelo justo antes de exponer).
 """
 import secrets
 import sys
@@ -37,7 +38,7 @@ def _id(db, email: str) -> str:
     return u
 
 
-def main() -> None:
+def main(cita_en: int = 10) -> None:
     with SessionLocal() as db:
         padre, esp = _id(db, PADRE), _id(db, ESPECIALISTA)
 
@@ -76,9 +77,9 @@ def main() -> None:
             )
         db.execute(
             text("""INSERT INTO citas (acceso_id, propuesta_por, modo, inicio, duracion_min, sala, nota, estado)
-                    VALUES (CAST(:a AS uuid), 'especialista', 'video', now() + interval '10 minutes', 30, :s,
+                    VALUES (CAST(:a AS uuid), 'especialista', 'video', now() + make_interval(mins => :m), 30, :s,
                             'Revisar juntos el reporte de restas', 'confirmada')"""),
-            {"a": acceso, "s": f"neurobridge-{secrets.token_hex(12)}"},
+            {"a": acceso, "s": f"neurobridge-{secrets.token_hex(12)}", "m": cita_en},
         )
         db.commit()
 
@@ -87,9 +88,13 @@ def main() -> None:
     print(f"   Especialista  {ESPECIALISTA}")
     print("   - Permisos activos: Cámara, Llamadas y Cámara en vivo")
     print("   - Conversación y recomendación cargadas")
-    print("   - Videollamada confirmada en 10 minutos («Unirme» ya está disponible)")
+    print(f"   - Videollamada confirmada en {cita_en} minutos («Unirme» ya está disponible)")
 
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")  # Windows/Git Bash: evita UnicodeEncodeError con «✓»
-    main()
+    import argparse
+
+    ap = argparse.ArgumentParser(description="Deja la demo lista para la presentación")
+    ap.add_argument("--cita-en", type=int, default=10, help="minutos hasta la videollamada de ejemplo")
+    main(ap.parse_args().cita_en)

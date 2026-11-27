@@ -5,6 +5,7 @@
 No muestra claves: solo dice si están puestas. No cambia nada.
 """
 import importlib
+import sys
 import time
 
 from sqlalchemy import text
@@ -81,6 +82,7 @@ def llamadas() -> None:
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")  # Windows/Git Bash: evita UnicodeEncodeError con «✓»
     for paso in (base_de_datos, google, asistente, llamadas):
         paso()
         print()

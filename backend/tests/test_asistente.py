@@ -177,6 +177,7 @@ def test_estado_refleja_ia_permiso_e_imagenes(client, padre, monkeypatch):
 def test_gemini_arma_la_peticion_con_imagen(monkeypatch):
     s = get_settings()
     monkeypatch.setattr(s, "asistente_proveedor", "gemini")
+    monkeypatch.setattr(s, "asistente_imagenes", True)
     monkeypatch.setattr(s, "gemini_api_key", "clave-falsa")
     enviado = {}
 
@@ -214,3 +215,35 @@ def test_si_gemini_esta_saturado_se_usa_hugging_face(monkeypatch):
         return Resp(200, [{"generated_text": " Prueba con sesiones cortas.\nAdulto: otra cosa"}])
     monkeypatch.setattr(proveedores.httpx, "post", post)
     assert proveedores.preguntar_modelo("Se distrae", None) == "Prueba con sesiones cortas."
+
+
+# ---------- Privacidad: ni nombres ni fotos hacia la IA ----------
+def test_el_nombre_del_nino_no_llega_a_la_ia(client, padre, modelo, nino_de):
+    nino_de(padre["base"], nombre="Lucía Fernanda")
+    _dar_permiso(client, padre)
+    historial = [{"rol": "yo", "texto": "LUCIA no se concentra"}, {"rol": "guia", "texto": "¿Desde cuándo le pasa a Lucía?"}]
+    preguntar(client, padre, "Fernanda llora al hacer sumas, ¿qué hago con lucía fernanda?", historial=historial)
+    enviado = modelo[0]["pregunta"] + " ".join(m["texto"] for m in modelo[0]["historial"])
+    assert "luc" not in enviado.lower() and "fernanda" not in enviado.lower()
+    assert "mi hijo o hija" in modelo[0]["pregunta"]
+
+
+def test_anonimizar_no_toca_palabras_que_contienen_el_nombre():
+    from app.modules.asistente.contexto import anonimizar
+    assert anonimizar("Ana hace la tarea con ganas", ["Ana"]) == "mi hijo o hija hace la tarea con ganas"
+    assert anonimizar("Practica la semana entera", ["Ana"]) == "Practica la semana entera"
+
+
+def test_sin_permiso_del_servidor_ninguna_foto_sale(client, padre, monkeypatch):
+    s = get_settings()
+    monkeypatch.setattr(s, "asistente_proveedor", "gemini")
+    monkeypatch.setattr(s, "gemini_api_key", "clave-falsa")
+    monkeypatch.setattr(s, "asistente_imagenes", False)
+    llamadas = []
+    monkeypatch.setattr(proveedores.httpx, "post", lambda *a, **k: llamadas.append(1))
+    assert proveedores.acepta_imagenes() is False
+    assert proveedores.preguntar_modelo("¿Qué hago?", None, [], FOTO) is None and llamadas == []
+    _dar_permiso(client, padre)
+    r = preguntar(client, padre, "¿Cómo le explico esta tarea?", imagen=FOTO).json()
+    assert r["origen"] == "guia" and "fotos" in r["respuesta"] and llamadas == []
+    assert client.get("/asistente/estado", headers=padre["zona"]).json()["imagenes"] is False

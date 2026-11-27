@@ -15,6 +15,7 @@ SIN_IA_IMAGEN = (
     "Para que pueda mirar una foto necesito la guía con IA: actívala en Zona de padres → Permisos → «Guía con inteligencia artificial». "
     "Mientras tanto, cuéntame con palabras qué ves y te ayudo."
 )
+SIN_IMAGENES = "Por privacidad, la guía no recibe fotos. Cuéntame con palabras qué ves y te ayudo."
 
 
 class LimiteDiario(Exception):
@@ -95,7 +96,9 @@ def preguntar(db: Session, padre_id: str, pregunta: str, nino_id: str | None,
     _consumir(db, padre_id)
     restantes = lambda: _restantes(db, padre_id)  # noqa: E731
 
-    if imagen and not (_ia_activa(db, padre_id) and proveedores.acepta_imagenes()):
+    if imagen and not proveedores.acepta_imagenes():
+        return {"respuesta": SIN_IMAGENES, "origen": "guia", "restantes": restantes(), "sugerencias": []}
+    if imagen and not _ia_activa(db, padre_id):
         return {"respuesta": SIN_IA_IMAGEN, "origen": "guia", "restantes": restantes(), "sugerencias": []}
 
     if not imagen and conocimiento.es_saludo(pregunta):
@@ -111,7 +114,11 @@ def preguntar(db: Session, padre_id: str, pregunta: str, nino_id: str | None,
     # 3) IA solo con permiso del adulto; los diagnósticos nunca van a la IA
     if _ia_activa(db, padre_id) and (not tema or tema.id != "diagnostico"):
         resumen = contexto.resumen_anonimo(db, padre_id, nino_id) if nino_id else None
-        texto = proveedores.preguntar_modelo(pregunta, resumen, historial, imagen)
+        # Aunque el adulto escriba el nombre del niño, a la IA no le llega
+        nombres = contexto.nombres_de_la_familia(db, padre_id)
+        pregunta_ia = contexto.anonimizar(pregunta, nombres)
+        historial_ia = [{**m, "texto": contexto.anonimizar(m["texto"], nombres)} for m in historial]
+        texto = proveedores.preguntar_modelo(pregunta_ia, resumen, historial_ia, imagen)
         if texto:
             return {"respuesta": texto, "origen": "ia", "restantes": restantes(),
                     "sugerencias": list(tema.siguientes) if tema else []}

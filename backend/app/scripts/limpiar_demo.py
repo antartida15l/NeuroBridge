@@ -7,6 +7,8 @@ Por qué hace falta: el registro de consultas de especialistas (auditoria_acceso
 y a los accesos. Si se borra la cuenta de una vez, Postgres se queja. Aquí se borra primero ese registro.
 No toca ninguna otra cuenta ni los ejercicios.
 """
+import sys
+
 from sqlalchemy import text
 
 from app.db import SessionLocal
@@ -33,4 +35,5 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")  # Windows/Git Bash: evita UnicodeEncodeError con «✓»
     main()

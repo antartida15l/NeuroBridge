@@ -49,6 +49,7 @@ def cambiar_clave(email: str) -> None:
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")  # Windows/Git Bash: evita UnicodeEncodeError con «✓»
     if len(sys.argv) >= 3 and sys.argv[1] == "clave":
         cambiar_clave(sys.argv[2])
     else:

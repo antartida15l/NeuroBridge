@@ -3,6 +3,7 @@ Si ninguno responde, el servicio usa las respuestas escritas. Soporta múltiples
 en rotación ante límites o errores temporales."""
 import itertools
 import logging
+import re
 import threading
 
 import httpx
@@ -106,11 +107,24 @@ def configurado() -> bool:
 
 def acepta_imagenes() -> bool:
     s = get_settings()
-    return s.asistente_proveedor == "gemini" and bool(_claves_gemini())
+    return s.asistente_imagenes and s.asistente_proveedor == "gemini" and bool(_claves_gemini())
 
 
 def _texto_usuario(pregunta: str, contexto: str | None) -> str:
     return pregunta if not contexto else f"Resumen anónimo de su hijo o hija:\n{contexto}\n\nPregunta del adulto: {pregunta}"
+
+
+_ES = re.compile(r"\b(el|la|los|las|de|que|y|en|su|para|con|una|un|es|por|lo|más|muy|niño|niña|hijo|hija)\b", re.I)
+_EN = re.compile(r"\b(the|is|and|yes|of|to|with|this|that|score|explains|accurate|check|answer|should)\b", re.I)
+
+
+def _parece_respuesta_valida(texto: str) -> bool:
+    """Descarta respuestas que no son para el padre: razonamiento interno en inglés, listas de «¿…? Yes.», etc."""
+    if len(texto) < 15:
+        return False
+    if len(re.findall(r"\?\s*(Yes|No)\b", texto)) >= 1:
+        return False
+    return len(_ES.findall(texto)) >= len(_EN.findall(texto))
 
 
 def _gemini(pregunta: str, contexto: str | None, historial: list[dict], imagen: dict | None) -> str | None:
@@ -129,7 +143,8 @@ def _gemini(pregunta: str, contexto: str | None, historial: list[dict], imagen: 
     payload = {
         "systemInstruction": {"parts": [{"text": SISTEMA}]},
         "contents": contents,
-        "generationConfig": {"temperature": 0.6, "maxOutputTokens": 1024},
+        # El «pensamiento» interno de los modelos nuevos también gasta tokens: se deja margen suficiente
+        "generationConfig": {"temperature": 0.6, "maxOutputTokens": 2048},
     }
 
     for _ in range(len(claves)):
@@ -149,9 +164,17 @@ def _gemini(pregunta: str, contexto: str | None, historial: list[dict], imagen: 
             if r.status_code != 200:
                 log.warning("Gemini respondió %s", r.status_code)
                 return None
-            partes_r = (r.json().get("candidates") or [{}])[0].get("content", {}).get("parts", [])
-            texto = "".join(p.get("text", "") for p in partes_r).strip()
-            return texto[:3000] or None
+            candidato = (r.json().get("candidates") or [{}])[0]
+            partes_r = candidato.get("content", {}).get("parts", [])
+            # Los modelos que «piensan» devuelven su razonamiento como partes con "thought": true. No es para el padre.
+            texto = "".join(p.get("text", "") for p in partes_r if not p.get("thought")).strip()
+            if candidato.get("finishReason") == "MAX_TOKENS" and texto and texto[-1] not in ".!?»)":
+                log.warning("Gemini cortó la respuesta por longitud: se usa el respaldo")
+                return None
+            if not _parece_respuesta_valida(texto):
+                log.warning("Gemini devolvió algo que no es una respuesta para el padre: se usa el respaldo")
+                return None
+            return texto[:3000]
         except Exception as e:  # sin red, respuesta rara…
             log.warning("Gemini falló (%s): probando siguiente clave", type(e).__name__)
             continue
@@ -207,6 +230,8 @@ def preguntar_modelo(pregunta: str, contexto: str | None, historial: list[dict] 
     if not configurado():
         return None
     historial = historial or []
+    if imagen and not acepta_imagenes():  # segunda barrera: sin permiso explícito, ninguna imagen sale
+        return None
     texto = _gemini(pregunta, contexto, historial, imagen)
     if texto is None and imagen is None:
         texto = _huggingface(pregunta, contexto, historial)

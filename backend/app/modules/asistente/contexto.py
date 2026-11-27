@@ -1,10 +1,44 @@
 """Resumen ANÓNIMO del reporte para el modelo de IA. Nunca incluye el nombre, la condición declarada ni el correo."""
+import re
+import unicodedata
+
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.modules.reportes import service as reportes
 from app.modules.reportes.calculo import _nombre
 
 TENDENCIA = {"mejora": "mejorando", "estable": "estable", "baja": "con notas a la baja", "insuficiente": "aún sin datos suficientes"}
+
+
+SUSTITUTO = "mi hijo o hija"
+_VOCALES = {"a": "aáàä", "e": "eéèë", "i": "iíìï", "o": "oóòö", "u": "uúùü", "n": "nñ"}
+
+
+def _patron(palabra: str) -> str:
+    """La palabra, sin importar mayúsculas ni tildes (Lucía = lucia = LUCIA)."""
+    palabra = "".join(c for c in unicodedata.normalize("NFD", palabra) if not unicodedata.combining(c))
+    return "".join(f"[{_VOCALES[c]}]" if c in _VOCALES else re.escape(c) for c in palabra.lower())
+
+
+def nombres_de_la_familia(db: Session, padre_id: str) -> list[str]:
+    filas = db.execute(text("SELECT nombre FROM ninos WHERE padre_id = CAST(:p AS uuid)"), {"p": padre_id}).scalars()
+    return [n for n in filas if n]
+
+
+def anonimizar(texto_: str, nombres: list[str]) -> str:
+    """Quita de un texto libre los nombres de los niños de la familia antes de enviarlo a la IA.
+    Se borra el nombre completo y cada parte de 3 letras o más (así «Luis» cae aunque el perfil sea «Luis Ángel»)."""
+    partes: set[str] = set()
+    for nombre in nombres:
+        limpio = " ".join(nombre.split())
+        if limpio:
+            partes.add(limpio)
+            partes.update(p for p in limpio.split(" ") if len(p) >= 3)
+    for p in sorted(partes, key=len, reverse=True):  # primero el nombre completo
+        patron = r"(?<![\wáéíóúüñ])" + _patron(p).replace(r"\ ", r"\s+") + r"(?![\wáéíóúüñ])"
+        texto_ = re.sub(patron, SUSTITUTO, texto_, flags=re.IGNORECASE)
+    return texto_
 
 
 def _rango_edad(edad: int) -> str:

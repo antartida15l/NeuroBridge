@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { useDialogo } from "../accesibilidad/useDialogo";
 import { useAuth } from "../auth/AuthContext";
 import { Icono, type NombreIcono } from "./Iconos";
+import { useIntroActiva } from "./introEstado";
 
 /* ---------------------------------------------------------------------------
    Aviso preventivo de la demostración (disclaimer) + evaluación profesional en camino.
@@ -133,6 +134,7 @@ export function BotonAviso({ className = "" }: { className?: string }) {
 /** Se monta una vez en la app: al entrar a una cuenta, muestra el aviso (una vez por sesión del navegador). */
 export function AvisoAlEntrar() {
   const { estado } = useAuth();
+  const introActiva = useIntroActiva();
   const [visto, setVisto] = useState(() => {
     try { return sessionStorage.getItem(CLAVE_VISTO) === "1"; } catch { return false; }
   });
@@ -142,7 +144,8 @@ export function AvisoAlEntrar() {
     try { sessionStorage.removeItem(CLAVE_VISTO); } catch { /* sin almacenamiento */ }
     setVisto(false);
   }, [estado]);
-  if (estado !== "autenticado" || visto) return null;
+  // Nunca encima de la intro: espera a que terminen el video y la bienvenida
+  if (estado !== "autenticado" || visto || introActiva) return null;
   return (
     <Ventana
       titulo="Antes de empezar"

@@ -12,6 +12,12 @@ class AccesoIn(BaseModel):
     # Máximo 90 días; también lo impone la base de datos.
     dias: int = Field(default=30, ge=1, le=90)
     acepta_compartir: Literal[True]
+    # Ver en vivo cómo va y la cámara mientras juega. Apagado por defecto; se puede cambiar después.
+    monitoreo_vivo: bool = False
+
+
+class MonitoreoIn(BaseModel):
+    activo: bool
 
 
 class AccesoOut(BaseModel):
@@ -23,11 +29,13 @@ class AccesoOut(BaseModel):
     expira_en: datetime
     revocado_en: datetime | None
     estado: Literal["vigente", "expirado", "revocado"]
+    monitoreo_vivo: bool = False
 
 
 class AuditoriaOut(BaseModel):
     id: int
-    accion: Literal["otorgado", "revocado", "consultado"]
+    accion: Literal["otorgado", "revocado", "consultado", "monitoreo_activado", "monitoreo_desactivado",
+                    "vivo_visto", "ayuda_enviada"]
     alcance: Literal["resumen", "completo"] | None
     especialista_email: str
     fecha: datetime
@@ -39,3 +47,4 @@ class NinoCompartidoOut(BaseModel):
     edad: int
     alcance: Literal["resumen", "completo"]
     expira_en: datetime
+    monitoreo_vivo: bool = False

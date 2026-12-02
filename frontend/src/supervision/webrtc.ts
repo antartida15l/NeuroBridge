@@ -18,7 +18,11 @@ export interface LecturaVivo {
   hechos: number;
   total: number;
 }
-export type MensajeAlNino = { t: "frase"; texto: string };
+/** Ayudas que el adulto (familia o especialista con permiso) puede mandar además de la voz. */
+export const TIPOS_AYUDA = ["pista", "dibujo", "pausa", "respirar", "estrella"] as const;
+export type TipoAyuda = (typeof TIPOS_AYUDA)[number];
+export type MensajeAlNino = { t: "frase"; texto: string } | { t: TipoAyuda };
+const esAyuda = (t: unknown): t is TipoAyuda => (TIPOS_AYUDA as readonly unknown[]).includes(t);
 
 export const dormir = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
 
@@ -47,12 +51,15 @@ export function useTransmision(o: {
   activo: boolean;
   videoRef: RefObject<HTMLVideoElement>;
   onFrase: (texto: string) => void;
+  onAyuda?: (tipo: TipoAyuda) => void;
 }) {
   const { ninoId, activo, videoRef } = o;
   const [mirando, setMirando] = useState(false);
   const canal = useRef<RTCDataChannel | null>(null);
   const onFrase = useRef(o.onFrase);
   onFrase.current = o.onFrase;
+  const onAyuda = useRef(o.onAyuda);
+  onAyuda.current = o.onAyuda;
 
   const enviar = useCallback((dato: LecturaVivo) => {
     const c = canal.current;
@@ -102,6 +109,7 @@ export function useTransmision(o: {
           try {
             const m = JSON.parse(String(e.data)) as MensajeAlNino;
             if (m.t === "frase" && typeof m.texto === "string" && m.texto.trim()) onFrase.current(m.texto.trim().slice(0, 160));
+            else if (esAyuda(m.t)) onAyuda.current?.(m.t);
           } catch {
             /* mensaje raro: se ignora */
           }

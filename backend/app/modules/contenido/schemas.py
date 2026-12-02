@@ -4,12 +4,20 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, Field, model_validator
 
 
+class Medio(BaseModel):
+    """Imagen o video que acompaña la pregunta. Solo archivos del propio sitio (carpeta /medios)."""
+    tipo: Literal["imagen", "video"]
+    src: str = Field(pattern=r"^/medios/[a-z0-9_\-/]{1,120}\.(webp|png|jpg|jpeg|svg|mp4|webm)$")
+    alt: str = Field(min_length=3, max_length=200)
+
+
 class ContenidoOpcionMultiple(BaseModel):
     tipo: Literal["opcion_multiple"]
     enunciado: str = Field(min_length=1, max_length=500)
     opciones: list[Annotated[str, Field(min_length=1, max_length=100)]] = Field(
         min_length=2, max_length=6)
     correcta: int = Field(ge=0)
+    medio: Medio | None = None
 
     @model_validator(mode="after")
     def _correcta_en_rango(self):

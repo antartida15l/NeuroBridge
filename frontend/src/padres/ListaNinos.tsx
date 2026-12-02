@@ -5,6 +5,9 @@ import type { Nino } from "../api/tipos";
 import { Icono } from "../marca/Iconos";
 import { avatarDe } from "../ninos/avatar";
 import { confirmar } from "../marca/Confirmar";
+import { AJUSTE_NINO_INICIAL, cargarPreferencias, type PreferenciasAvisos } from "../avisos/preferencias";
+import { ESTILOS, SUGERENCIA_POR_CONDICION, type Estilo } from "../aprendizaje/escenas";
+import "../aprendizaje/aprendizaje.css";
 
 const CONDICIONES = [
   { valor: "ninguna", texto: "Ninguna / no aplica" },
@@ -31,6 +34,11 @@ export default function ListaNinos() {
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [recien, setRecien] = useState<string | null>(null);
+  // Estilo de aprendizaje: se sugiere según la condición; la familia elige y puede dejar que el sistema lo ajuste
+  const sugerencia = SUGERENCIA_POR_CONDICION[condicion] ?? SUGERENCIA_POR_CONDICION.ninguna;
+  const [estilo, setEstilo] = useState<Estilo>(sugerencia.estilos[0]);
+  const [estiloAuto, setEstiloAuto] = useState(true);
+  useEffect(() => setEstilo((SUGERENCIA_POR_CONDICION[condicion] ?? SUGERENCIA_POR_CONDICION.ninguna).estilos[0]), [condicion]);
 
   const cargar = useCallback(() => api<Nino[]>("/ninos").then(setNinos, (e) => setError(e.message)), []);
   useEffect(() => {
@@ -42,7 +50,15 @@ export default function ListaNinos() {
     setError(null);
     setOcupado(true);
     try {
-      await api("/ninos", { zona: true, cuerpo: { nombre, edad: Number(edad), condicion } });
+      const nuevo = await api<Nino>("/ninos", { zona: true, cuerpo: { nombre, edad: Number(edad), condicion } });
+      // Si no se pudiera guardar el estilo, el perfil queda creado igual (con el estilo mixto)
+      try {
+        const p = await cargarPreferencias();
+        const ninosPref = { ...p.ninos, [nuevo.id]: { ...AJUSTE_NINO_INICIAL, estilo, estilo_auto: estiloAuto } };
+        await api<PreferenciasAvisos>("/preferencias-avisos", { metodo: "PUT", zona: true, cuerpo: { ...p, ninos: ninosPref } });
+      } catch {
+        /* se puede cambiar luego en «Aprendizaje» */
+      }
       setRecien(nombre.trim());
       setNombre("");
       setCondicion("ninguna");
@@ -142,6 +158,27 @@ export default function ListaNinos() {
             <option key={c.valor} value={c.valor}>{c.texto}</option>
           ))}
         </select>
+        <fieldset className="estilo-registro" data-testid="estilo-registro">
+          <legend>¿Cómo aprende mejor?</legend>
+          <p className="estilo-sugerencia">
+            <Icono nombre="chispa" tam={16} />
+            <span>
+              <strong>Puede ayudarle: {sugerencia.estilos.map((k) => ESTILOS.find((e) => e.k === k)?.t).join(" o ")}.</strong> {sugerencia.porque}
+              <small> Es una orientación general, no un diagnóstico.</small>
+            </span>
+          </p>
+          <div className="estilo-chips" role="radiogroup" aria-label="Estilo de aprendizaje">
+            {ESTILOS.map((e) => (
+              <button key={e.k} type="button" role="radio" aria-checked={estilo === e.k} className={estilo === e.k ? "activo" : ""} onClick={() => setEstilo(e.k)} title={e.d}>
+                {e.t}{sugerencia.estilos.includes(e.k) && <span className="estilo-sug"> · sugerido</span>}
+              </button>
+            ))}
+          </div>
+          <label className="estilo-auto">
+            <input type="checkbox" checked={estiloAuto} onChange={(e) => setEstiloAuto(e.target.checked)} />
+            <span>Que el sistema pruebe y ajuste el estilo según cómo le va (edad, nivel y aciertos)</span>
+          </label>
+        </fieldset>
         <p className="nota-privada">
           <Icono nombre="candado" tam={16} />
           <span>Se guarda cifrada y solo sirve para elegir los ajustes iniciales (duración, pausas, formato). No es un diagnóstico, no se verifica y tu hijo o hija nunca la verá.</span>

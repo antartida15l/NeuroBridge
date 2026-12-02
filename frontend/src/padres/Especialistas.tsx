@@ -11,6 +11,10 @@ const ACCION: Record<EventoAuditoria["accion"], { texto: string; ico: NombreIcon
   otorgado: { texto: "Acceso otorgado", ico: "check", clase: "concentracion" },
   revocado: { texto: "Acceso quitado", ico: "x", clase: "malestar" },
   consultado: { texto: "Consultó el reporte", ico: "ojo", clase: "atencion_baja" },
+  monitoreo_activado: { texto: "Activaste el monitoreo en vivo", ico: "vivo", clase: "concentracion" },
+  monitoreo_desactivado: { texto: "Apagaste el monitoreo en vivo", ico: "candado", clase: "malestar" },
+  vivo_visto: { texto: "Miró la sesión en vivo", ico: "video", clase: "atencion_baja" },
+  ayuda_enviada: { texto: "Envió una ayuda durante la sesión", ico: "chispa", clase: "concentracion" },
 };
 const DURACIONES = [15, 30, 60, 90];
 const diasRestantes = (iso: string) => Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 86_400_000));
@@ -29,6 +33,7 @@ export default function Especialistas() {
   const [ocupado, setOcupado] = useState(false);
   const [formulario, setFormulario] = useState(false);
   const [acepta, setAcepta] = useState(false);
+  const [vivo, setVivo] = useState(false);
   const [chats, setChats] = useState<AccesoChat[]>([]);
   const [abierto, setAbierto] = useState<string | null>(null);
   const [recomendaciones, setRecomendaciones] = useState<{ id: number; texto: string; creado_en: string; especialista_email: string }[]>([]);
@@ -67,16 +72,30 @@ export default function Especialistas() {
     setAviso(null);
     setOcupado(true);
     try {
-      await api("/accesos", { zona: true, cuerpo: { nino_id: ninoId, email, alcance, dias, acepta_compartir: true } });
+      await api("/accesos", { zona: true, cuerpo: { nino_id: ninoId, email, alcance, dias, acepta_compartir: true, monitoreo_vivo: vivo } });
       setAviso(`Listo: ${email} puede ver el ${alcance === "completo" ? "reporte completo" : "resumen"} durante ${dias} días.`);
       setEmail("");
       setAcepta(false);
+      setVivo(false);
       setFormulario(false);
       await cargar();
     } catch (err) {
       setError(err instanceof Error ? err.message : "No se pudo dar el acceso");
     } finally {
       setOcupado(false);
+    }
+  }
+
+  async function cambiarMonitoreo(a: Acceso) {
+    const activar = !a.monitoreo_vivo;
+    if (activar && !(await confirmar({ titulo: "¿Activar el monitoreo en vivo?", texto: `${a.especialista_email} podrá ver cómo va mientras juega y, si tienes activada la cámara en vivo, verla y mandarle ayudas. Cada vez queda registrado y puedes apagarlo cuando quieras.`, aceptar: "Activar" }))) return;
+    setError(null);
+    try {
+      await api(`/accesos/${a.id}/monitoreo`, { metodo: "PATCH", zona: true, cuerpo: { activo: activar } });
+      setAviso(activar ? `Listo: ${a.especialista_email} puede acompañar las sesiones en vivo.` : `Se apagó el monitoreo en vivo de ${a.especialista_email}.`);
+      await cargar();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "No se pudo cambiar el monitoreo");
     }
   }
 
@@ -154,7 +173,11 @@ export default function Especialistas() {
           </div>
           <p className="suave" style={{ fontSize: "0.85rem", marginTop: 8 }}>Vence el {fechaCorta(new Date(Date.now() + dias * 86_400_000).toISOString())}. Puedes quitarlo antes cuando quieras.</p>
 
-          <label className="fila" style={{ marginTop: 16 }}>
+          <label className="fila" style={{ marginTop: 16, alignItems: "flex-start" }}>
+            <input type="checkbox" checked={vivo} onChange={(e) => setVivo(e.target.checked)} data-testid="acceso-vivo" />
+            <span><strong>Permitir monitoreo en vivo.</strong> Podrá ver cómo va mientras juega (atención, expresión y avisos) y, si activaste la cámara en vivo, verla y mandarle ayudas. Lo puedes apagar cuando quieras.</span>
+          </label>
+          <label className="fila" style={{ marginTop: 12 }}>
             <input type="checkbox" checked={acepta} onChange={(e) => setAcepta(e.target.checked)} required />
             <span>Acepto compartir este reporte con el especialista por el tiempo elegido. Queda registrado.</span>
           </label>
@@ -179,7 +202,7 @@ export default function Especialistas() {
                     <span className="fi-ico"><Icono nombre="especialista" tam={18} /></span>
                     <span className="fi-texto">
                       {a.especialista_email}
-                      <small>{a.alcance === "completo" ? "Completo" : "Resumen"} · vence el {fechaCorta(a.expira_en)} ({quedan === 0 ? "hoy" : `${quedan} días`})</small>
+                      <small>{a.alcance === "completo" ? "Completo" : "Resumen"}{a.monitoreo_vivo ? " · monitoreo en vivo" : ""} · vence el {fechaCorta(a.expira_en)} ({quedan === 0 ? "hoy" : `${quedan} días`})</small>
                     </span>
                     {(() => {
                       const ch = chats.find((x) => x.acceso_id === a.id);
@@ -190,6 +213,10 @@ export default function Especialistas() {
                         </button>
                       );
                     })()}
+                    <button className={`boton pequeno ${a.monitoreo_vivo ? "" : "secundario"}`} onClick={() => void cambiarMonitoreo(a)} aria-pressed={!!a.monitoreo_vivo} data-testid="toggle-vivo"
+                      title={a.monitoreo_vivo ? "Apagar el monitoreo en vivo" : "Permitir que acompañe las sesiones en vivo"}>
+                      <Icono nombre={a.monitoreo_vivo ? "vivo" : "candado"} tam={15} /> {a.monitoreo_vivo ? "En vivo: sí" : "En vivo: no"}
+                    </button>
                     <button className="boton secundario peligro pequeno" onClick={() => revocar(a)}>Quitar</button>
                   </div>
                 );

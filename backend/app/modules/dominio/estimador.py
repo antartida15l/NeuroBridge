@@ -20,6 +20,23 @@ def _siguiente_nivel(e: dict) -> int:
     return nivel
 
 
+def progreso(e: dict) -> float:
+    """Cuánto le falta para subir de nivel, de 0 a 1 (lo ve el niño como una barra).
+
+    40 % por practicar lo suficiente (MIN_MUESTRAS respuestas en su nivel) y 60 % por acertar
+    (llegar a UMBRAL_SUBIDA). Sin una racha de aciertos al final no llega al 100 %: así la barra
+    nunca dice «listo» si el estimador todavía no lo va a subir. En el último nivel muestra el dominio.
+    """
+    n = len(e.get("ventana", []))
+    dominio = float(e.get("dominio", 0.0))
+    if int(e.get("nivel", NIVEL_MIN)) >= NIVEL_MAX:
+        return round(min(1.0, dominio), 3)
+    p = 0.4 * min(1.0, n / MIN_MUESTRAS) + 0.6 * min(1.0, dominio / UMBRAL_SUBIDA)
+    if int(e.get("racha", 0)) < RACHA_SUBE:
+        p = min(p, 0.9)
+    return round(p, 3)
+
+
 def actualizar(estado: dict, resultados: list[tuple[int, bool]]) -> tuple[dict, list[dict]]:
     """resultados = [(nivel_del_ejercicio, acertó)] en el orden en que se respondieron.
     Devuelve (estado_nuevo, cambios_de_nivel). No modifica el estado recibido."""

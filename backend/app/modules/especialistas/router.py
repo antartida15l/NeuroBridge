@@ -7,7 +7,7 @@ from app.db import get_db
 from app.deps import requiere_rol, zona_padres
 from app.modules.especialistas import service
 from app.modules.especialistas.schemas import (
-    AccesoIn, AccesoOut, AuditoriaOut, NinoCompartidoOut,
+    AccesoIn, AccesoOut, AuditoriaOut, MonitoreoIn, NinoCompartidoOut,
 )
 from app.modules.reportes.schemas import ReporteOut
 
@@ -19,7 +19,8 @@ solo_padres = requiere_rol("padre")
 @router.post("", response_model=AccesoOut, status_code=201)
 def otorgar(datos: AccesoIn, u: dict = Depends(zona_padres), db: Session = Depends(get_db)):
     try:
-        return service.otorgar(db, u["id"], str(datos.nino_id), datos.email, datos.alcance, datos.dias)
+        return service.otorgar(db, u["id"], str(datos.nino_id), datos.email, datos.alcance, datos.dias,
+                               datos.monitoreo_vivo)
     except service.NoEncontrado:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Niño no encontrado")
     except service.EspecialistaNoEncontrado:
@@ -38,6 +39,15 @@ def listar(nino_id: UUID, u: dict = Depends(solo_padres), db: Session = Depends(
 @router.get("/auditoria", response_model=list[AuditoriaOut])
 def auditoria(nino_id: UUID, u: dict = Depends(solo_padres), db: Session = Depends(get_db)):
     return service.auditoria(db, u["id"], str(nino_id))
+
+
+@router.patch("/{acceso_id}/monitoreo", response_model=AccesoOut)
+def monitoreo(acceso_id: UUID, datos: MonitoreoIn, u: dict = Depends(zona_padres), db: Session = Depends(get_db)):
+    """Activar o apagar que el especialista vea en vivo cómo va (y la cámara, si la familia la permite)."""
+    try:
+        return service.cambiar_monitoreo(db, u["id"], str(acceso_id), datos.activo)
+    except service.NoEncontrado:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Acceso no encontrado o no vigente")
 
 
 @router.delete("/{acceso_id}", status_code=204)

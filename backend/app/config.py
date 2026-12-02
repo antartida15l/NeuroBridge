@@ -9,6 +9,7 @@ class Settings(BaseSettings):
 
     database_url: str
     condicion_key: str
+    cifrado_key: str = ""  # AES-256-GCM para notas; vacío = se deriva de condicion_key
     jwt_secret: str
     jwt_access_minutes: int = 15
     jwt_refresh_days: int = 30

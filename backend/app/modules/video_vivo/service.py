@@ -48,6 +48,13 @@ def _caducar(db: Session) -> None:
               creado_en < now() - interval '{MAX_MIN} minutes'
            OR (estado = 'solicitado' AND creado_en      < now() - interval '60 seconds')
            OR (estado = 'ofrecido'   AND actualizado_en < now() - interval '60 seconds'))"""))
+    # Vistas de un especialista: se cortan si la familia apagó el monitoreo o revocó el acceso
+    db.execute(text("""
+        UPDATE video_vivo v SET estado = 'terminado', terminado_en = now()
+        WHERE v.especialista_id IS NOT NULL AND v.estado <> 'terminado' AND NOT EXISTS (
+            SELECT 1 FROM accesos_especialista a
+            WHERE a.nino_id = v.nino_id AND a.especialista_id = v.especialista_id
+              AND a.monitoreo_vivo AND a.revocado_en IS NULL AND a.expira_en > now())"""))
 
 
 def _terminar_todo(db: Session, padre_id: str) -> None:
@@ -56,6 +63,17 @@ def _terminar_todo(db: Session, padre_id: str) -> None:
                 WHERE padre_id = CAST(:p AS uuid) AND estado <> 'terminado'"""),
         {"p": padre_id},
     )
+
+
+def _jugando_con_camara(db: Session, nino_id: str) -> bool:
+    return db.execute(
+        text("""SELECT 1 FROM sesiones
+                WHERE nino_id = CAST(:n AS uuid) AND fin IS NULL
+                  AND COALESCE((ajustes->>'camara')::boolean, false)
+                  AND inicio > now() - interval '3 hours'
+                LIMIT 1"""),
+        {"n": nino_id},
+    ).first() is not None
 
 
 def solicitar(db: Session, padre_id: str, nino_id: str) -> str:
@@ -162,10 +180,72 @@ def historial(db: Session, padre_id: str, limite: int) -> list[dict]:
         text("""SELECT v.id::text AS id, n.nombre AS nino_nombre, v.creado_en,
                        v.conectado_en IS NOT NULL AS conectado,
                        CASE WHEN v.conectado_en IS NULL THEN NULL
-                            ELSE EXTRACT(EPOCH FROM (COALESCE(v.terminado_en, now()) - v.conectado_en))::int END AS duracion_s
+                            ELSE EXTRACT(EPOCH FROM (COALESCE(v.terminado_en, now()) - v.conectado_en))::int END AS duracion_s,
+                       u.email::text AS especialista_email
                 FROM video_vivo v JOIN ninos n ON n.id = v.nino_id
+                LEFT JOIN usuarios u ON u.id = v.especialista_id
                 WHERE v.padre_id = CAST(:p AS uuid)
                 ORDER BY v.creado_en DESC LIMIT :l"""),
         {"p": padre_id, "l": limite},
     ).mappings().all()
     return [dict(f) for f in filas]
+
+
+# ---------- Especialista (solo con monitoreo activado por la familia) ----------
+def solicitar_especialista(db: Session, especialista_id: str, nino_id: str, padre_id: str) -> str:
+    """padre_id es la familia del niño: su dispositivo encuentra la solicitud como siempre."""
+    _caducar(db)
+    if not permisos_ok(db, padre_id):
+        db.commit()
+        raise NoPermitido("La familia no tiene activados los permisos de cámara y de cámara en vivo.")
+    if not _jugando_con_camara(db, nino_id):
+        db.commit()
+        raise NoPermitido("Solo se puede ver mientras juega con la cámara activada.")
+    db.execute(
+        text("""UPDATE video_vivo SET estado = 'terminado', terminado_en = now()
+                WHERE nino_id = CAST(:n AS uuid) AND estado <> 'terminado'"""),
+        {"n": nino_id},
+    )
+    nuevo = db.execute(
+        text("""INSERT INTO video_vivo (nino_id, padre_id, especialista_id)
+                VALUES (CAST(:n AS uuid), CAST(:p AS uuid), CAST(:e AS uuid)) RETURNING id::text"""),
+        {"n": nino_id, "p": padre_id, "e": especialista_id},
+    ).scalar_one()
+    db.commit()
+    return nuevo
+
+
+def obtener_especialista(db: Session, especialista_id: str, vid: str) -> dict:
+    _caducar(db)
+    db.commit()
+    f = db.execute(
+        text("""SELECT id::text AS id, estado, oferta, respuesta FROM video_vivo
+                WHERE id = CAST(:v AS uuid) AND especialista_id = CAST(:e AS uuid)"""),
+        {"v": vid, "e": especialista_id},
+    ).mappings().first()
+    if f is None:
+        raise NoEncontrado()
+    return dict(f)
+
+
+def responder_especialista(db: Session, especialista_id: str, vid: str, sdp: str) -> None:
+    obtener_especialista(db, especialista_id, vid)
+    ok = db.execute(
+        text("""UPDATE video_vivo SET respuesta = :s, estado = 'conectado', actualizado_en = now(), conectado_en = now()
+                WHERE id = CAST(:v AS uuid) AND especialista_id = CAST(:e AS uuid) AND estado = 'ofrecido'
+                RETURNING id"""),
+        {"s": sdp, "v": vid, "e": especialista_id},
+    ).first()
+    db.commit()
+    if ok is None:
+        raise NoPermitido("Esta conexión ya no está activa. Vuelve a intentarlo.")
+
+
+def terminar_especialista(db: Session, especialista_id: str, vid: str) -> None:
+    obtener_especialista(db, especialista_id, vid)
+    db.execute(
+        text("""UPDATE video_vivo SET estado = 'terminado', terminado_en = now(), oferta = NULL, respuesta = NULL
+                WHERE id = CAST(:v AS uuid) AND especialista_id = CAST(:e AS uuid) AND estado <> 'terminado'"""),
+        {"v": vid, "e": especialista_id},
+    )
+    db.commit()

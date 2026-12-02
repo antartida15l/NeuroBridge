@@ -38,3 +38,4 @@ class HistorialOut(BaseModel):
     creado_en: datetime
     conectado: bool
     duracion_s: int | None
+    especialista_email: str | None = None  # None = miró la familia

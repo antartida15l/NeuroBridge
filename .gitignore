@@ -7,3 +7,5 @@ __pycache__/
 *.onnx
 *.log
 .DS_Store
+
+scripts/hoja_imagenes.jpg

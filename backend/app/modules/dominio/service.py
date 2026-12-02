@@ -31,6 +31,8 @@ def aplicar_sesion(db: Session, nino_id: str, habilidad: str,
         "nivel_despues": despues["nivel"],
         "dominio": despues["dominio"],
         "racha": despues["racha"],
+        "progreso": estimador.progreso(despues),
+        "nivel_max": estimador.NIVEL_MAX,
         "cambios": cambios,
     }
 
@@ -43,6 +45,7 @@ def resumen(dominio: dict) -> dict:
             "dominio": e.get("dominio", 0.0),
             "racha": e.get("racha", 0),
             "muestras": len(e.get("ventana", [])),
+            "progreso": estimador.progreso(e),
         }
         for habilidad, e in (dominio or {}).items()
     }

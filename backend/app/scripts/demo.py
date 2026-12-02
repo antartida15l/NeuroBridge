@@ -117,9 +117,11 @@ def main(argv: list[str] | None = None) -> int:
     print(" Demo lista. Guion: docs/demo/GUION_DEMO.md")
     print("  1. Backend:   uvicorn app.main:app --reload")
     print("  2. Frontend:  cd ../frontend && npm run dev   →  http://localhost:5173")
-    print("  3. Familia:   demo.padre@example.com  ·  PIN 1234")
-    print("     Especialista: demo.especialista@example.com")
-    print("     (contraseña de ambas: la que imprimió el paso 2)")
+    print("  3. Contraseña de las 3 cuentas: Demo-NeuroBridge-1")
+    print("     Familia (y niño):  demo.padre@example.com  ·  PIN 1234")
+    print("     Especialista:      demo.especialista@example.com")
+    print("     Admin:             demo.admin@example.com")
+    print("  Organización por ventanas: docs/demo/PREPARAR_DEMO.md")
     print("──────────────────────────────────────────────")
     return 0
 

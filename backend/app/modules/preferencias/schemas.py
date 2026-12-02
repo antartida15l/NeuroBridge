@@ -5,6 +5,9 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 Motivo = Literal["atencion_baja", "ausente", "malestar", "concentracion"]
+# Mundos con fotos reales de dominio público (frontend/public/imagenes/catalogo.json)
+Mundo = Literal["oceano", "granja", "frutas", "espacio", "dinos", "vehiculos", "selva", "heroes", "deportes"]
+MUNDOS: tuple[str, ...] = Mundo.__args__
 
 
 class AjusteNino(BaseModel):
@@ -13,6 +16,23 @@ class AjusteNino(BaseModel):
     model_config = ConfigDict(extra="forbid")
     perfil: Literal["estandar", "tdah", "tea"] = "estandar"
     leer_en_voz: bool = False   # «Aún no lee»: se le lee todo en voz alta
+    # Cómo aprende mejor (lo elige la familia y se puede cambiar cuando quiera):
+    # visual (escenas e imágenes) · auditivo (todo en voz alta) · lectoescritura (leer y escribir)
+    # · movimiento (tocar, contar y pausas activas) · mixto
+    estilo: Literal["visual", "auditivo", "lectoescritura", "movimiento", "mixto"] = "mixto"
+    # Si está activo, el sistema elige el estilo de cada sesión según cómo le va (edad, nivel y desempeño)
+    estilo_auto: bool = False
+    # Mundos que el niño puede elegir al empezar (la familia decide). mundo_fijo: siempre ese, sin elegir.
+    mundos: list[Mundo] = Field(default_factory=lambda: list(MUNDOS), min_length=1, max_length=9)
+    mundo_fijo: Mundo | None = None
+    companero: bool = True          # mascota que crece con su progreso
+    animaciones: Literal["normales", "calmadas"] = "normales"   # calmadas: sin saltos ni confeti (TEA)
+    adaptar_en_sesion: bool = True  # baja o sube la dificultad en la misma sesión si le cuesta o le va muy bien
+
+    @field_validator("mundos")
+    @classmethod
+    def _mundos_sin_repetir(cls, v: list[str]) -> list[str]:
+        return list(dict.fromkeys(v))
 
 
 class Preferencias(BaseModel):

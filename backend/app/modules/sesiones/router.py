@@ -7,7 +7,7 @@ from app.db import get_db
 from app.deps import requiere_rol
 from app.modules.sesiones import service
 from app.modules.sesiones.schemas import (
-    CierreIn, CierreOut, EjercicioPublico, SesionIn, SesionOut,ObservacionOut,
+    AjustarNivelIn, AjustarNivelOut, CierreIn, CierreOut, EjercicioPublico, ObservacionOut, SesionIn, SesionOut,
 )
 from app.modules.atencion import observaciones as obs
 from app.modules.ninos import service as ninos
@@ -60,13 +60,27 @@ def cerrar(sesion_id: UUID, datos: CierreIn, u: dict = Depends(solo_padres),
     respuestas = [{"ejercicio_id": str(r.ejercicio_id), "elecciones": r.elecciones, "ms": r.ms}
                   for r in datos.respuestas]
     try:
-            return service.cerrar(db, u["id"], str(sesion_id), respuestas, datos.detalle.model_dump(), datos.puntos_concentracion)
+            return service.cerrar(db, u["id"], str(sesion_id), respuestas, datos.detalle.model_dump(), datos.puntos_concentracion,
+                                  datos.aprendizaje.model_dump() if datos.aprendizaje else None)
     except service.NoEncontrada:
         raise _404
     except service.SesionCerrada:
         raise HTTPException(status.HTTP_409_CONFLICT, "La sesión ya fue cerrada")
     except service.RespuestasInvalidas as e:
         raise HTTPException(422, str(e))
+
+@router.post("/{sesion_id}/ajustar-nivel", response_model=AjustarNivelOut)
+def ajustar_nivel(sesion_id: UUID, datos: AjustarNivelIn, u: dict = Depends(solo_padres), db: Session = Depends(get_db)):
+    """Dificultad que se adapta en la misma sesión (máximo 3 cambios por sesión)."""
+    try:
+        return service.ajustar_nivel(db, u["id"], str(sesion_id), datos.model_dump())
+    except service.NoEncontrada:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Sesión no encontrada")
+    except service.SesionCerrada:
+        raise HTTPException(status.HTTP_409_CONFLICT, "La sesión ya terminó")
+    except service.AjusteNoPermitido as e:
+        raise HTTPException(status.HTTP_409_CONFLICT, e.mensaje)
+
 
 @router.get("/{sesion_id}/observaciones", response_model=list[ObservacionOut])
 def observaciones(sesion_id: UUID, u: dict = Depends(solo_padres),

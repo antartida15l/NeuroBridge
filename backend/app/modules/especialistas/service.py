@@ -10,7 +10,7 @@ _ACCESO_SEL = """a.id::text AS id, a.nino_id::text AS nino_id,
         u.email::text AS especialista_email, a.alcance, a.creado_en, a.expira_en, a.revocado_en,
         CASE WHEN a.revocado_en IS NOT NULL THEN 'revocado'
              WHEN a.expira_en <= now() THEN 'expirado'
-             ELSE 'vigente' END AS estado"""
+             ELSE 'vigente' END AS estado, a.monitoreo_vivo"""
 
 
 class NoEncontrado(Exception):
@@ -40,7 +40,8 @@ def _auditar(db: Session, nino_id: str, acceso_id: str | None, especialista_id: 
 
 
 # ---------- Lado del padre ----------
-def otorgar(db: Session, padre_id: str, nino_id: str, email: str, alcance: str, dias: int) -> dict:
+def otorgar(db: Session, padre_id: str, nino_id: str, email: str, alcance: str, dias: int,
+            monitoreo_vivo: bool = False) -> dict:
     nino = db.execute(
         text("SELECT id FROM ninos WHERE id = CAST(:n AS uuid) AND padre_id = CAST(:p AS uuid) "
              "FOR UPDATE"),
@@ -68,13 +69,13 @@ def otorgar(db: Session, padre_id: str, nino_id: str, email: str, alcance: str, 
         raise AccesoVigenteExiste()
 
     acceso_id = db.execute(
-        text("""INSERT INTO accesos_especialista (nino_id, especialista_id, alcance, expira_en)
-                VALUES (CAST(:n AS uuid), CAST(:e AS uuid), :al, now() + (:d * INTERVAL '1 day'))
+        text("""INSERT INTO accesos_especialista (nino_id, especialista_id, alcance, expira_en, monitoreo_vivo)
+                VALUES (CAST(:n AS uuid), CAST(:e AS uuid), :al, now() + (:d * INTERVAL '1 day'), :m)
                 RETURNING id::text"""),
-        {"n": nino_id, "e": esp["id"], "al": alcance, "d": dias},
+        {"n": nino_id, "e": esp["id"], "al": alcance, "d": dias, "m": monitoreo_vivo},
     ).scalar_one()
     _auditar(db, nino_id, acceso_id, esp["id"], esp["email"], padre_id, "otorgado", alcance,
-             {"dias": dias})
+             {"dias": dias, "monitoreo_vivo": monitoreo_vivo})
     consentimientos.registrar(db, padre_id, "especialista", True)
     db.commit()
     return obtener_acceso(db, padre_id, acceso_id)
@@ -127,6 +128,56 @@ def revocar(db: Session, padre_id: str, acceso_id: str) -> None:
     db.commit()
 
 
+def cambiar_monitoreo(db: Session, padre_id: str, acceso_id: str, activo: bool) -> dict:
+    """La familia activa o apaga el monitoreo en vivo de un acceso vigente. Al apagarlo se corta
+    cualquier vista abierta de ese especialista."""
+    fila = db.execute(
+        text("""UPDATE accesos_especialista a SET monitoreo_vivo = :m
+                FROM ninos n, usuarios u
+                WHERE a.id = CAST(:a AS uuid) AND n.id = a.nino_id AND u.id = a.especialista_id
+                  AND n.padre_id = CAST(:p AS uuid) AND a.revocado_en IS NULL AND a.expira_en > now()
+                RETURNING a.nino_id::text AS nino_id, a.especialista_id::text AS eid, u.email::text AS email, a.alcance"""),
+        {"m": activo, "a": acceso_id, "p": padre_id},
+    ).mappings().first()
+    if fila is None:
+        db.rollback()
+        raise NoEncontrado()
+    if not activo:
+        db.execute(
+            text("""UPDATE video_vivo SET estado = 'terminado', terminado_en = now()
+                    WHERE nino_id = CAST(:n AS uuid) AND especialista_id = CAST(:e AS uuid) AND estado <> 'terminado'"""),
+            {"n": fila["nino_id"], "e": fila["eid"]},
+        )
+    _auditar(db, fila["nino_id"], acceso_id, fila["eid"], fila["email"], padre_id,
+             "monitoreo_activado" if activo else "monitoreo_desactivado", fila["alcance"])
+    db.commit()
+    return obtener_acceso(db, padre_id, acceso_id)
+
+
+def monitoreo_permitido(db: Session, especialista_id: str, nino_id: str) -> dict | None:
+    """Acceso vigente con monitoreo en vivo activado por la familia (o None)."""
+    f = db.execute(
+        text("""SELECT a.id::text AS acceso_id, a.alcance, n.padre_id::text AS padre_id, n.nombre
+                FROM accesos_especialista a JOIN ninos n ON n.id = a.nino_id
+                WHERE a.nino_id = CAST(:n AS uuid) AND a.especialista_id = CAST(:e AS uuid)
+                  AND a.revocado_en IS NULL AND a.expira_en > now() AND a.monitoreo_vivo
+                ORDER BY a.creado_en DESC LIMIT 1"""),
+        {"n": nino_id, "e": especialista_id},
+    ).mappings().first()
+    return dict(f) if f else None
+
+
+def registrar_uso_vivo(db: Session, especialista: dict, nino_id: str, acceso: dict, accion: str, detalle: dict) -> None:
+    """Deja constancia (la familia la ve). Si falla, no corta el monitoreo."""
+    try:
+        with db.begin_nested():
+            _auditar(db, nino_id, acceso["acceso_id"], especialista["id"], especialista.get("email", ""),
+                     especialista["id"], accion, acceso["alcance"], detalle)
+        db.commit()
+    except Exception:  # noqa: BLE001
+        db.rollback()
+
+
 def auditoria(db: Session, padre_id: str, nino_id: str, limite: int = 200) -> list[dict]:
     filas = db.execute(
         text("""SELECT au.id, au.accion, au.alcance, au.especialista_email::text AS especialista_email,
@@ -152,7 +203,7 @@ def alcance_vigente(db: Session, especialista_id: str, nino_id: str) -> str | No
 
 def ninos_compartidos(db: Session, especialista_id: str) -> list[dict]:
     filas = db.execute(
-        text("""SELECT n.id::text AS nino_id, n.nombre, n.edad, a.alcance, a.expira_en
+        text("""SELECT n.id::text AS nino_id, n.nombre, n.edad, a.alcance, a.expira_en, a.monitoreo_vivo
                 FROM accesos_especialista a JOIN ninos n ON n.id = a.nino_id
                 WHERE a.especialista_id = CAST(:e AS uuid)
                   AND a.revocado_en IS NULL AND a.expira_en > now()

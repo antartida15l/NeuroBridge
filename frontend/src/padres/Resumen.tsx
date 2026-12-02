@@ -12,7 +12,7 @@ import Cargando from "../marca/Cargando";
 
 export const COLORES_NINO = ["#2f5bea", "#12b5a6", "#ff9a2e", "#7c5cfa", "#f0607a"];
 
-export type SeccionZona = "resumen" | "ninos" | "vivo" | "avisos" | "reporte" | "audio" | "guia" | "especialistas" | "consentimientos" | "historial" | "cuenta";
+export type SeccionZona = "resumen" | "aprendizaje" | "ninos" | "vivo" | "avisos" | "reporte" | "audio" | "guia" | "especialistas" | "consentimientos" | "historial" | "cuenta";
 
 /** Primera pantalla de la Zona de padres: tus niños, tus permisos y atajos. Nada más. */
 export default function Resumen({ irA }: { irA: (s: SeccionZona) => void }) {
@@ -33,6 +33,7 @@ export default function Resumen({ irA }: { irA: (s: SeccionZona) => void }) {
   const jugando = vivos.filter((v) => v.jugando).length;
   const atajos: { s: SeccionZona; ico: NombreIcono; t: string; d: string }[] = [
     { s: "vivo", ico: "vivo", t: "En vivo", d: sinLeer > 0 ? `${sinLeer} aviso(s) sin leer` : "Quién juega y avisos recientes" },
+    { s: "aprendizaje", ico: "libro", t: "Aprendizaje", d: "Cómo aprende mejor y conclusiones" },
     { s: "reporte", ico: "reporte", t: "Reporte", d: "Aciertos, niveles y evolución" },
     { s: "avisos", ico: "campana", t: "Avisos", d: "Cuándo le hablamos y qué te avisamos" },
     { s: "guia", ico: "ayuda", t: "Ayuda", d: "Preguntas frecuentes y guía" },

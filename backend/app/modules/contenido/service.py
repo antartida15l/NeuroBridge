@@ -89,4 +89,5 @@ def muestra(db: Session, habilidad: str, nivel: int, cantidad: int) -> list[dict
     ).mappings().all()
     return [{"id": f["id"], "nivel": f["nivel"], "tipo": f["contenido"]["tipo"],
              "enunciado": f["contenido"]["enunciado"],
-             "opciones": f["contenido"]["opciones"]} for f in filas]
+             "opciones": f["contenido"]["opciones"],
+             "medio": f["contenido"].get("medio")} for f in filas]

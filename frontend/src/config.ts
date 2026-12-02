@@ -7,6 +7,8 @@ export const API_URL = String(import.meta.env.VITE_API_URL || "/api").replace(/\
 /** Habilidades que el niño puede elegir. El id debe coincidir con el de los ejercicios del servidor. */
 export const HABILIDADES = [
   { id: "matematica_suma", nombre: "Sumas" },
+  { id: "matematica_resta", nombre: "Restas" },
+  { id: "lectura_silabas", nombre: "Sílabas" },
   { id: "lectura_comprension", nombre: "Lectura" },
 ] as const;
 

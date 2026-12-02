@@ -11,7 +11,7 @@ def test_ajustes_por_nino(client, registrar, con_zona, nino_de):
     r = client.put("/preferencias-avisos", headers=zona, json=nuevo)
     assert r.status_code == 200
     guardado = client.get("/preferencias-avisos", headers=padre).json()["ninos"]
-    assert guardado == {nino: {"perfil": "tea", "leer_en_voz": True}}       # el niño de otra familia se descarta
+    assert guardado == {nino: {"perfil": "tea", "leer_en_voz": True, "estilo": "mixto", "estilo_auto": False}}       # el niño de otra familia se descarta
 
     malo = {**p, "ninos": {nino: {"perfil": "otro", "leer_en_voz": True}}}
     assert client.put("/preferencias-avisos", headers=zona, json=malo).status_code == 422

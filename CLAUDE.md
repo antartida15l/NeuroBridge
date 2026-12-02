@@ -5,7 +5,8 @@ Demo para un congreso: apoyo emocional y académico para niños con TDAH/TEA, ba
 ## Stack
 - **Backend** (`backend/`): FastAPI + PostgreSQL + Alembic.
   - SQL crudo con `text()`; esquemas pydantic v2 estrictos; tests con pytest.
-  - Va en la migración 0011 (`pistas_ejercicio`).
+  - Va en la migración 0015 (`companero_y_cambios_nivel`).
+  - Seguridad: `core/cabeceras.py` (CSP y demás cabeceras) y `core/crypto.py` (AES-GCM para las notas; `CIFRADO_KEY` es opcional).
 - **Frontend** (`frontend/`): React + Vite + TypeScript.
   - Sistema de diseño en `src/tema.css` (se importa después de `styles.css`).
   - Íconos con el componente `Icono` (`src/marca/Iconos`). Nunca emojis.
@@ -15,7 +16,9 @@ Demo para un congreso: apoyo emocional y académico para niños con TDAH/TEA, ba
 - Roles: `padre`, `especialista` y `admin`.
 - La zona de padres se protege con PIN y el token `X-Zona-Padres`. Las dependencias son `padre` / `padre_con_zona` (`app/modules/zona.py`), `requiere_rol` y `usuario_actual`.
 - Consentimientos: `consentimiento_vigente` (tipos `asistente_ia`, `llamadas`, `video_en_vivo`).
-- El especialista solo ve a un niño si la familia le da acceso. El admin solo ve datos agregados.
+- El especialista solo ve a un niño si la familia le da acceso. El monitoreo en vivo (`monitoreo_vivo` en el acceso, módulo `monitoreo`) está apagado por defecto y lo activa la familia; cada vista y cada ayuda quedan en `auditoria_accesos`.
+- El admin solo ve datos agregados. Tiene un dataset de investigación con seudónimos (`admin/investigacion.py`), solo con el consentimiento `investigacion` y un mínimo de 3 familias.
+- Ayudas en vivo (`TipoAyuda` en `supervision/webrtc.ts`): pista, dibujo, pausa, respirar y estrella. Se mandan por el canal WebRTC y el niño las recibe en `ayudaAdulto` (`PantallaSesion`).
 
 ## Cámara e IA (en el navegador)
 - MediaPipe FaceLandmarker, con 478 puntos y 52 blendshapes, más un clasificador de emociones de 224×224 con EMA 0.4.
@@ -24,6 +27,9 @@ Demo para un congreso: apoyo emocional y académico para niños con TDAH/TEA, ba
   - `src/ia/vision.ts`, `src/ia/useVision.ts`, `src/ia/monitor.ts`.
   - `src/emociones/filtroSenales.ts`: perfiles estandar/tdah/tea, frustración, cansancio (párpados y bostezos) y señal baja.
 - Sensibilidad tranquila/equilibrada/atenta en `src/avisos/preferencias.ts`.
+- Aprendizaje (`src/aprendizaje`, `backend/app/modules/aprendizaje`): 5 estilos visual/auditivo/lectoescritura/movimiento/mixto (en preferencias, con `estilo_auto`), juegos para contar (patos, peces, manzanas, globos), rachas y colección, preguntas por edad (5/6/8/10) y desempeño, estilo sugerido por condición al registrar, motor adaptativo en `adaptativo.py`, historial con conclusiones por reglas y notas del especialista. Modos para el niño y niveles como mundos (Jardín, Montaña, Espacio) en `niveles.ts` y `ViajeNiveles.tsx`. Especificación en `docs/pedagogia/estilos_y_niveles.md`.
+- Mundos con fotos reales de dominio público (9 mundos × 5 fotos, más 8 compañeros) en `frontend/public/imagenes` (`catalogo.json`), obtenidas con `scripts/imagenes_libres.py`. Revisar siempre las fotos a mano antes de usarlas. Nunca personajes con marca (Disney, Marvel, anime). Créditos en `docs/legal/creditos_imagenes.md`.
+- La familia decide los mundos, el mundo fijo, el compañero, las animaciones calmadas y `adaptar_en_sesion`. La dificultad cambia en plena sesión (`POST /sesiones/{id}/ajustar-nivel`, máximo 3 veces) y cada cambio queda en `cambios_nivel` con su motivo.
 - Apoyo en niveles 0/1/2/3. Prioridad de las pistas: las del admin, luego las del banco y al final las automáticas (`backend/app/modules/apoyo`).
 - Asistente: Gemini por REST (`asistente/proveedores.py`). Filtra las partes `thought` y las respuestas en inglés o cortadas.
 

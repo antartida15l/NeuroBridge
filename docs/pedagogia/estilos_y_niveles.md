@@ -1,0 +1,120 @@
+# Estilos de aprendizaje y niveles
+
+Especificación de lo que hace el sistema con cada estilo y cómo avanza el niño. El código está en
+`frontend/src/aprendizaje` (escenas, modos y mundos) y `backend/app/modules/aprendizaje` y `dominio`.
+
+> Los estilos son una forma práctica de presentar la misma pregunta. No son un diagnóstico ni una
+> etiqueta del niño: el sistema compara resultados reales y la familia o el especialista deciden.
+
+## 1. Los cinco estilos
+
+| Estilo | Modo que ve el niño | Qué cambia en la sesión |
+|---|---|---|
+| **Visual** | «Mirar y descubrir» (ojo, azul) | Escena dibujada desde el inicio: grupos de patitos, peces, manzanas o globos; filas de 10 con números grandes; objetos con su color; pasos numerados de las historias. |
+| **Auditivo** | «Escuchar» (audio, violeta) | La voz lee pregunta y opciones al aparecer; botón grande para repetir. Dibujos ocultos hasta que falle o los pida. Felicitaciones habladas, sin confeti. |
+| **Lectura y escritura** | «Leer y escribir» (libro, amarillo) | La operación en palabras («¿Cuánto es tres más dos?»), números y palabras clave resaltados, campo para escribir la respuesta (acepta tildes y mayúsculas). |
+| **Movimiento** | «Tocar y moverse» (jugar, turquesa) | Toca cada figura para contarla; en restas con globos, revienta los que se van; palmadas por sílaba; cada 3 preguntas, pausa de movimiento de 15 s (6 rondas de retos tranquilos que se pueden hacer sentado). |
+| **Mixto** | «Un poco de todo» (chispa, coral) | Escenas visibles e invitación a tocar; voz si la familia la activó. Es el punto de partida recomendado. |
+
+En la primera pregunta aparece un cartel con el modo de hoy (se puede cerrar). Así la sesión es
+predecible, algo que ayuda sobre todo a niños con TEA.
+
+### Adaptaciones durante la sesión (cualquier estilo)
+- **Falla un intento** → aparece el dibujo si no se veía.
+- **Falla dos seguidas** → las siguientes preguntas llegan con dibujos (`forzarVisual`).
+- **Frustración detectada** → apoyo visual y sube el nivel de apoyo a 1.
+- **Apoyo ≥ 1 y falla** → la pista llega sola (una vez por ejercicio).
+- Cada adaptación queda en `kpi.aprendizaje.adaptaciones` y alimenta las conclusiones.
+
+### Cómo se elige el estilo
+1. **Al registrar**, una sugerencia según la condición declarada (`SUGERENCIA_POR_CONDICION`):
+   TDAH → movimiento o visual; TEA → visual o lectura; dislexia → auditivo o visual;
+   discalculia → movimiento o visual; resto → mixto.
+2. **Con «que el sistema elija»** (`estilo_auto`), el motor (`adaptativo.py`) prueba hasta 3 estilos,
+   2 sesiones cada uno, en el orden que suele ayudar a su perfil. Después se queda con el de mayor
+   puntaje: `0,6 × aciertos + 0,3 × atención − 0,3 × malestar`. No usa lectura y escritura con
+   menores de 6 años ni si la familia activó la lectura en voz alta.
+3. **El especialista** puede dejar una nota con `estilo_sugerido`, que la familia lee en el historial.
+
+### Cantidad de preguntas
+Según la edad (5 a 10) y menos si se cansa: −1 si la última sesión quedó corta y −2 si pasó dos veces seguidas
+(mínimo 4).
+
+## 2. Niveles: el camino de mundos
+
+Cada habilidad (sumas, restas, sílabas y lectura) tiene 3 niveles de dificultad que el niño ve como mundos:
+
+| Nivel | Mundo | Ícono | Cuándo sube | Cuándo baja |
+|---|---|---|---|---|
+| 1 | Jardín | hoja | — | — |
+| 2 | Montaña | sol | ≥ 5 respuestas en su nivel, > 65 % de aciertos en las últimas 10 y 2 aciertos seguidos | 2 fallos seguidos |
+| 3 | Espacio | cohete | igual que arriba | igual que arriba |
+
+- **Barra de progreso** (`estimador.progreso`): 40 % por practicar lo suficiente y 60 % por acertar.
+  Sin una racha de aciertos al final se queda en un 90 %, así la barra nunca promete una subida que
+  no va a ocurrir. En el Espacio muestra cuánto lo domina.
+- **Al subir**: el mundo nuevo aparece con una animación, suena una estrella y la voz lo anuncia.
+- **Al bajar**: nunca se dice «bajaste». El mensaje es «Hoy practicamos en el Jardín».
+- Las frases de ánimo cambian según el progreso: «¡Ya casi llegas a la Montaña!», «¡Vas avanzando por el camino!».
+
+## 3. Mundos, compañero y dificultad que se adapta
+
+### Mundos con fotos reales
+Hay 9 mundos: Océano, Granja, Frutas, Espacio, Dinosaurios, Vehículos, Selva, Héroes y Deportes. Cada
+uno tiene 5 fotos reales de dominio público (NASA, NOAA y Wikimedia, entre otras), revisadas una a una
+antes de usarlas con niños. Al empezar, el niño elige su mundo y las escenas para contar se arman con
+esas fotos: «3 delfines + 2 delfines». No se usan personajes con marca (Disney, Marvel, anime) por
+derechos de autor; los mundos recogen esos gustos con animales, vehículos, espacio y héroes reales.
+
+### Compañero que crece
+El niño elige una cría de animal (perrito, gatito, conejo, panda, búho, pingüino, zorro o tortuga) y
+le pone nombre. El compañero gana energía con su esfuerzo (10 por acierto y 5 por sesión) y pasa por
+5 etapas: Bebé (0), Explorador (100), Aventurero (300), Héroe (700) y Leyenda (1500). **Nunca baja.**
+Durante la sesión salta de alegría con cada acierto y al final se muestra cuánto creció.
+
+### Dificultad dentro de la sesión
+- **Falla 2 seguidas** o **se detecta frustración** → las preguntas que faltan pasan a un nivel más sencillo.
+- **Acierta 4 seguidas al primer intento** → las preguntas que faltan pasan a un nivel más retador
+  («¡Ahora vienen retos especiales!»).
+- Como mucho 3 cambios por sesión y al menos 3 preguntas entre un cambio y otro.
+- Es temporal: el nivel que queda para las próximas sesiones lo decide el cierre (sección 2).
+- Cada cambio, del momento o del cierre, queda en **Cambios de nivel** con su motivo en palabras,
+  por ejemplo: «Restas: durante la sesión bajó de nivel 2 (Montaña) a nivel 1 (Jardín) porque falló
+  varias seguidas. Acertó 3 de 7». Lo ven la familia y el especialista. **Al niño nunca se le dice que bajó.**
+
+### Lo que decide la familia
+Mundos permitidos, mundo fijo, compañero sí o no, animaciones calmadas (sin saltos ni confeti) y si la
+dificultad se adapta durante la sesión.
+
+## 3b. Capa de juego
+- **Racha**: contador con cohete desde 2 aciertos; celebración a los 3, 5 y 8.
+- **Colección del día**: cada acierto deja su figura (patito, pez, objeto) en la pantalla final.
+- **Estrellas finales**: 3 con ≥ 80 % de aciertos, 2 con ≥ 50 % y 1 si lo intentó.
+- **Estrellas de concentración**: premio por mantener la atención (cámara).
+
+## 4. Ayuda de un adulto durante la sesión
+Además de hablarle (frases que se leen en voz alta), el adulto que lo acompaña puede:
+- **Darle una pista**: aparece la siguiente pista del ejercicio.
+- **Mostrar el dibujo**: abre la escena para ver y tocar.
+- **Respirar juntos**: pausa con el juego de calma.
+- **Pausa corta**: descanso breve; después sigue donde iba.
+- **Mandar una estrella**: celebración con sonido (funciona incluso en pausa).
+
+Puede hacerlo la familia desde el mismo equipo (panel con PIN) o a distancia con la cámara en vivo.
+También puede hacerlo el especialista, si la familia activó su monitoreo en vivo.
+
+## 5. Datos que se guardan para mejorar
+Por sesión: actividad, nivel, estilo, adaptaciones, cada respuesta (acierto, intentos, tiempo, pistas),
+atención media y minuto a minuto, emociones en porcentaje, distracciones (atención baja o fuera de
+cámara), pausas, frustración, cansancio y momento del día. Con estos datos el historial saca
+conclusiones como «se distrae unas 4 veces por sesión» o «le va mejor por la mañana». El motor
+adaptativo elige el estilo y la cantidad de preguntas. Con permiso de la familia, alimentan el dataset
+de investigación.
+
+## 6. Niveles de apoyo (0 a 3)
+0 = sin ayuda · 1 = práctica guiada (pista automática al fallar) · 2 = ejemplo parecido resuelto ·
+3 = ejemplo completo. Las pistas salen del admin, luego del banco y al final se generan solas.
+
+## 7. Accesibilidad
+Objetivos táctiles de 44 px o más, sin desbordes a 375 px, `prefers-reduced-motion` apaga las animaciones
+de escenas, mundos y carteles, y todas las escenas tienen texto alternativo y región `aria-live`.

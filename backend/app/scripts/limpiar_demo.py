@@ -1,4 +1,4 @@
-"""Borra la familia y el especialista de DEMO (y todo lo suyo) en el orden correcto.
+"""Borra la familia, el especialista y el admin de DEMO (y todo lo suyo) en el orden correcto.
 
 Uso, desde backend/:   python -m app.scripts.limpiar_demo
 Después:               python -m app.scripts.cargar_demo
@@ -13,7 +13,7 @@ from sqlalchemy import text
 
 from app.db import SessionLocal
 
-EMAILS = ["demo.padre@example.com", "demo.especialista@example.com"]
+EMAILS = ["demo.padre@example.com", "demo.especialista@example.com", "demo.admin@example.com"]
 
 
 def main(sugerir: bool = True) -> None:

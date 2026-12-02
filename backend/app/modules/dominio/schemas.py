@@ -6,6 +6,7 @@ class HabilidadOut(BaseModel):
     dominio: float
     racha: int
     muestras: int
+    progreso: float = 0.0
 
 
 class DominioOut(BaseModel):

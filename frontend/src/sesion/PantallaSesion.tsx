@@ -16,7 +16,7 @@ import { Constancia } from "../supervision/constancia";
 import { decidir } from "../supervision/decisiones";
 import { EmisorLatidos } from "../supervision/latido";
 import MiniJuego from "../supervision/MiniJuego";
-import { useTransmision } from "../supervision/webrtc";
+import { useTransmision, type TipoAyuda } from "../supervision/webrtc";
 import { ajusteNino, cargarPreferencias, PARAMS_MONITOR, paramsPerfil, PREF_INICIAL, SENSIBILIDAD } from "../avisos/preferencias";
 import { combinarAtencion } from "../emociones/filtroSenales";
 import { ejemploParecido, MotorApoyo, type Ejemplo, type NivelApoyo } from "../apoyo/apoyo";
@@ -25,6 +25,28 @@ import { construirResumen, type EventoSesion, type RegistroEjercicio } from "../
 import { FiltroSenales } from "../emociones/filtroSenales";
 import { BotonPadres, PanelSupervision, PedirPin } from "../supervision/SupervisionPadres";
 import Cargando from "../marca/Cargando";
+import Escena from "../aprendizaje/Escena";
+import Muevete from "../aprendizaje/Muevete";
+import { Dibujo, Figura, Patito } from "../aprendizaje/Dibujos";
+import ApoyoLectura from "../aprendizaje/ApoyoLectura";
+import { ModoDeHoy, ViajeNiveles } from "../aprendizaje/ViajeNiveles";
+import { fraseAvance, leerAvance, MODOS } from "../aprendizaje/niveles";
+import { escenaDe, escenaVisibleAlInicio, invitaATocar, type Adaptacion, type Estilo, type Objeto, type Tema } from "../aprendizaje/escenas";
+
+import ElegirMundo from "../aprendizaje/ElegirMundo";
+import { BurbujaCompanero, TarjetaCompanero } from "../aprendizaje/Companero";
+import { itemDe, urlFoto, useCatalogo, type EstadoCompanero, type MundoId } from "../aprendizaje/mundos";
+
+type Premio = { tema: Tema; i: number } | { objeto: Objeto } | { src: string };
+const premioDe = (e: ReturnType<typeof escenaDe>, i: number): Premio => {
+  if (e && (e.tipo === "suma" || e.tipo === "resta")) return { tema: e.tema ?? "patos", i };
+  if (e && e.tipo === "palabra" && e.objeto) return { objeto: e.objeto };
+  if (e && e.tipo === "objetos") {
+    const o = e.items.find((x) => x.objeto)?.objeto;
+    if (o) return { objeto: o };
+  }
+  return { tema: "patos", i };
+};
 
 type Fase = "iniciando" | "jugando" | "pausa" | "cerrando" | "fin" | "error";
 type Retro = { tipo: "ok" | "reintento" | "siguiente"; texto: string } | null;
@@ -51,7 +73,7 @@ export default function PantallaSesion() {
   const [retro, setRetro] = useState<Retro>(null);
   const [verificando, setVerificando] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
-  const [pausa, setPausa] = useState<{ motivo: PausaEnvio["motivo"]; restante: number; juego?: boolean } | null>(null);
+  const [pausa, setPausa] = useState<{ motivo: PausaEnvio["motivo"]; restante: number; juego?: boolean; mover?: boolean } | null>(null);
   // «Terminar» pide confirmación con una ventana propia (no window.confirm: congela la página y en tableta se ve diminuta)
   const [confirmaFin, setConfirmaFin] = useState(false);
   const modalFin = useDialogo<HTMLDivElement>(confirmaFin, () => setConfirmaFin(false));
@@ -76,6 +98,26 @@ export default function PantallaSesion() {
   const [descartadas, setDescartadas] = useState<number[]>([]);
   const [ejemplo, setEjemplo] = useState<Ejemplo | null>(null);
   const [pidiendoPista, setPidiendoPista] = useState(false);
+  // Estilo de aprendizaje (lo elige la familia) y escena de la pregunta actual
+  const [estilo, setEstilo] = useState<Estilo>("mixto");
+  const [verEscena, setVerEscena] = useState(false);
+  const [invitar, setInvitar] = useState(false);
+  const [fiesta, setFiesta] = useState(0);
+  // Capa de juego: racha de aciertos y colección de premios del día
+  const [racha, setRacha] = useState(0);
+  const [avisoRacha, setAvisoRacha] = useState<number | null>(null);
+  const [coleccion, setColeccion] = useState<Premio[]>([]);
+  // Cartel del modo de juego de hoy (solo en la primera pregunta)
+  const [verModo, setVerModo] = useState(true);
+  // Mundo de fotos, compañero y lo que decidió la familia para la experiencia del niño
+  const catalogo = useCatalogo();
+  const [mundo, setMundo] = useState<MundoId | null>(null);
+  const [eligiendo, setEligiendo] = useState<{ permitidos: MundoId[]; pedirCompanero: boolean } | null>(null);
+  const [preparandoMundo, setPreparandoMundo] = useState(true);
+  const [companero, setCompanero] = useState<EstadoCompanero | null>(null);
+  const [companeroFin, setCompaneroFin] = useState<EstadoCompanero | null>(null);
+  const [felizComp, setFelizComp] = useState(0);
+  const [calmado, setCalmado] = useState(false);
   // Teclado y lector de pantalla: el foco no se pierde al cambiar de ejercicio ni al entrar en pausa
   const enunciadoRef = useRef<HTMLHeadingElement>(null);
   const opcionesRef = useRef<HTMLDivElement>(null);
@@ -113,7 +155,31 @@ export default function PantallaSesion() {
     eventosExtra: [] as EventoSesion[],
     // Detección mejorada: calibración personal, suavizado y señal combinada emoción + errores
     filtro: new FiltroSenales(),
+    // Aprendizaje: cómo se adaptó la sesión a lo que pasaba
+    estilo: "mixto" as Estilo,
+    forzarVisual: false,
+    fallosSeguidos: 0,
+    // Dificultad que se adapta en la misma sesión
+    adaptarEnSesion: true,
+    nivelSesion: 1,
+    facilesSeguidos: 0,
+    ultimoAjuste: -10,
+    ajustando: false,
+    mundo: null as MundoId | null,
+    sesionId: null as string | null,
+    desdeMovimiento: 0,
+    rondasMovimiento: 0,
+    adaptaciones: [] as Adaptacion[],
+    toques: 0,
+    escenas: 0,
+    lote: [] as Ejercicio[],
   }).current;
+
+  /** Deja constancia de un cambio que hizo el sistema para ayudarle (una vez por tipo). */
+  const adaptar = (a: Adaptacion, nota?: string) => {
+    if (!S.adaptaciones.includes(a)) S.adaptaciones.push(a);
+    if (nota) anotar(nota);
+  };
 
   const cambiarFase = (f: Fase) => {
     S.fase = f;
@@ -154,16 +220,18 @@ export default function PantallaSesion() {
     }
     S.pausaActual = null;
   }
-  function empezarPausa(motivo: PausaEnvio["motivo"], juego = false) {
+  function empezarPausa(motivo: PausaEnvio["motivo"], juego = false, mover = false) {
     if (S.fase !== "jugando") return;
     detenerReloj();
     callarVoz();
     S.pausaActual = { motivo, inicioS: segundos(), desde: performance.now() };
-    setPausa({ motivo, restante: sesion?.ajustes.pausa_seg ?? 30, juego });
+    if (motivo === "sugerida") adaptar("pausa");
+    setPausa({ motivo, restante: sesion?.ajustes.pausa_seg ?? 30, juego, mover });
     setAviso(null);
     setOfertaJuego(false);
     cambiarFase("pausa");
-    if (!juego) {
+    if (mover) S.ultimaPausaProgS = S.activoS;
+    if (!juego && !mover) {
       sonido("pausa");
       void hablar(["Hagamos una pausa.", "Respira despacio, con el círculo."]);
     }
@@ -188,9 +256,11 @@ export default function PantallaSesion() {
         intervenciones: S.intervenciones.slice(0, 100),
       },
       puntos_concentracion: S.puntos,
+      aprendizaje: { estilo: S.estilo, adaptaciones: S.adaptaciones.slice(0, 30), toques_conteo: Math.min(2000, S.toques), escenas: Math.min(100, S.escenas), mundo: S.mundo ?? undefined },
     };
     try {
       setResultado(await api<CierreResultado>(`/sesiones/${sesion.id}/cerrar`, { cuerpo }));
+      if (companero?.animal && ninoId) void api<EstadoCompanero>(`/aprendizaje/ninos/${ninoId}/companero`).then(setCompaneroFin).catch(() => undefined);
       cambiarFase("fin");
       // Fase C: resumen de emociones y atención por ejercicio (solo números; sin cámara no lleva datos de la cámara)
       if (S.ejs.length > 0 || S.lecturas.length > 0) {
@@ -245,6 +315,8 @@ export default function PantallaSesion() {
         S.monitor = new Monitor(paramsBase);
         S.inicioMs = performance.now();
         S.ejActual = { n: 0, inicio_s: 0, pistas: 0 };
+        S.estilo = (s.ajustes.estilo as Estilo | undefined) ?? "mixto";
+        setEstilo(S.estilo);
         void cargarPreferencias().then((p) => {
           S.prefs = p;
           S.filtro.usarExpresion = p.usar_expresion !== false;
@@ -252,6 +324,9 @@ export default function PantallaSesion() {
           const an = ajusteNino(p, ninoId);
           S.filtro.perfil = an.perfil;
           setLeerNino(an.leer_en_voz);
+          S.adaptarEnSesion = an.adaptar_en_sesion !== false;
+          setCalmado(an.animaciones === "calmadas");
+          void prepararMundo(an.mundos?.length ? (an.mundos as MundoId[]) : [], (an.mundo_fijo as MundoId | null) ?? null, an.companero !== false);
           // La sensibilidad y el perfil ajustan el Monitor (si aún no terminó de calibrar, se rehace)
           const conSensibilidad = { ...paramsBase, ...PARAMS_MONITOR[p.sensibilidad] } as Record<string, number>;
           if (S.monitor && !S.monitor.calibrado) S.monitor = new Monitor({ ...conSensibilidad, ...paramsPerfil(an.perfil, conSensibilidad), ...ajustesPrueba });
@@ -261,6 +336,11 @@ export default function PantallaSesion() {
         S.emisor.setProgreso(0, lote.length);
         S.emisor.arrancar();
         setSesion(s);
+        S.lote = lote;
+        S.nivelSesion = lote[0]?.nivel ?? 1;
+        S.sesionId = s.id;
+        // Si las preferencias tardan, la sesión no se queda esperando (sigue con los dibujos clásicos)
+        window.setTimeout(() => setPreparandoMundo(false), 6000);
         setEjercicios(lote);
         arrancarReloj();
         cambiarFase("jugando");
@@ -335,6 +415,10 @@ export default function PantallaSesion() {
       }
       if (ev === "frustracion") {
         anotar("Parece frustrado/a: expresión negativa y varios errores seguidos");
+        // El sistema se adapta: desde aquí, cada pregunta llega con su dibujo y se invita a tocar para contar
+        S.forzarVisual = true;
+        mostrarEscena("Se frustró: se pasó a apoyo visual con dibujos para tocar");
+        void ajustarNivel("bajar", "frustracion");
         if (S.prefs.apoyo_automatico && S.apoyo.nivel === 0) cambiarApoyo(1);
         if (S.prefs.juego_malestar) {
           setOfertaJuego(true);
@@ -408,6 +492,9 @@ export default function PantallaSesion() {
       const frase = (iv.motivo === "ausente" ? a.fraseAusente : a.fraseDistraccion).trim() || d.texto;
       setAviso(frase);
       void avisar(frase);
+      adaptar("voz");
+      // Si hay dibujo, se le invita a tocarlo: moverse un poco ayuda a volver a la tarea
+      if (escenaDe(S.lote[S.indice])) setInvitar(true);
       window.setTimeout(() => setAviso(null), 9000);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -455,7 +542,36 @@ export default function PantallaSesion() {
       void avisar(texto);
       window.setTimeout(() => setDeFamilia((t) => (t === texto ? null : t)), 7000);
     },
+    onAyuda: (tipo) => ayudaAdulto(tipo),
   });
+  // Ayudas del adulto que lo acompaña (familia a su lado, o en vivo la familia o un especialista con permiso)
+  function ayudaAdulto(tipo: TipoAyuda) {
+    const aviso = (t: string) => {
+      setDeFamilia(t);
+      window.setTimeout(() => setDeFamilia((x) => (x === t ? null : x)), 5000);
+    };
+    if (tipo === "estrella") {
+      setFiesta((f) => f + 1);
+      sonido("estrella");
+      aviso("¡Te mandaron una estrella!");
+      void decir("¡Te mandaron una estrella!");
+      return;
+    }
+    if (S.fase !== "jugando") return;
+    if (tipo === "pista") {
+      aviso("Te mandaron una pista");
+      void pedirPista();
+    } else if (tipo === "dibujo") {
+      aviso("Mira el dibujo");
+      mostrarEscena("Quien lo acompaña le mostró el dibujo");
+    } else if (tipo === "pausa") {
+      aviso("Vamos a descansar un momento");
+      empezarPausa("sugerida");
+    } else if (tipo === "respirar") {
+      aviso("Vamos a respirar juntos");
+      empezarPausa("sugerida", true);
+    }
+  }
   const enviarVivo = transmision.enviar;
   useEffect(() => {
     if (!ultima) return;
@@ -490,6 +606,7 @@ export default function PantallaSesion() {
     const nivel = Math.min(3, S.ejActual.pistas + 1);
     S.ejActual.pistas = nivel;
     S.eventosExtra.push({ t: segundos(), tipo: "pista" });
+    adaptar("pista");
     setAyuda(null);
     if (nivel === 3) {
       setEjemplo(ejemploParecido(habilidad ?? "", e.enunciado));
@@ -507,6 +624,70 @@ export default function PantallaSesion() {
       setPista({ nivel, texto: "Lee la pregunta otra vez, despacio. Piensa qué te pide antes de elegir." });
     } finally {
       setPidiendoPista(false);
+    }
+  }
+
+  // ---------- Mundo y compañero ----------
+  async function prepararMundo(permitidos: MundoId[], fijo: MundoId | null, conCompanero: boolean) {
+    let comp: EstadoCompanero | null = null;
+    if (conCompanero && ninoId) {
+      comp = await api<EstadoCompanero>(`/aprendizaje/ninos/${ninoId}/companero`).catch(() => null);
+      if (comp && !comp.permitido) comp = null;
+      setCompanero(comp);
+    }
+    const pedirCompanero = !!comp && !comp.animal;
+    const elegido = fijo ?? (permitidos.length === 1 ? permitidos[0] : null);
+    if (elegido && !pedirCompanero) {
+      S.mundo = elegido;
+      setMundo(elegido);
+    } else if (permitidos.length > 0 || pedirCompanero) {
+      setEligiendo({ permitidos: fijo ? [fijo] : permitidos, pedirCompanero });
+    }
+    setPreparandoMundo(false);
+  }
+
+  function listoMundo(r: { mundo: MundoId; companero?: { animal: string; nombre: string } }) {
+    S.mundo = r.mundo;
+    setMundo(r.mundo);
+    setEligiendo(null);
+    // El tiempo del primer ejercicio empieza ahora, no mientras elegía
+    S.ejActual = { ...S.ejActual, inicio_s: segundos() };
+    if (r.companero && ninoId) {
+      void api<EstadoCompanero>(`/aprendizaje/ninos/${ninoId}/companero`, { metodo: "PUT", cuerpo: r.companero })
+        .then((c) => setCompanero({ ...c, permitido: true })).catch(() => undefined);
+    }
+  }
+
+  /**
+   * Dificultad al momento: si falla 2 seguidas o se frustra, el resto de la sesión baja un nivel;
+   * si acierta 4 seguidas al primer intento, sube uno. Máximo 3 cambios por sesión y nunca dos
+   * cambios con menos de 3 preguntas entre medio. Al niño no se le dice «bajaste».
+   */
+  async function ajustarNivel(direccion: "bajar" | "subir", motivo: "fallos" | "frustracion" | "muy_bien") {
+    if (!S.sesionId || !S.adaptarEnSesion || S.ajustando || S.indice - S.ultimoAjuste < 3) return;
+    const restantes = S.lote.length - (S.indice + 1);
+    if (restantes < 2) return;
+    S.ajustando = true;
+    S.ultimoAjuste = S.indice;
+    try {
+      const resp = S.ejs.length;
+      const r = await api<{ cambiado: boolean; nivel: number; ejercicios: Ejercicio[]; mensaje: string }>(
+        `/sesiones/${S.sesionId}/ajustar-nivel`,
+        { cuerpo: { direccion, motivo, nivel_actual: S.nivelSesion, cantidad: restantes, excluir: S.lote.map((e) => e.id),
+                    aciertos: S.ejs.filter((x) => x.acerto).length, respondidas: resp } },
+      );
+      if (!r.cambiado || r.ejercicios.length === 0) return;
+      S.nivelSesion = r.nivel;
+      // Se reemplazan las preguntas que faltan (el total no cambia)
+      const nuevo = [...S.lote.slice(0, S.indice + 1), ...r.ejercicios, ...S.lote.slice(S.indice + 1 + r.ejercicios.length)].slice(0, S.lote.length);
+      S.lote = nuevo;
+      setEjercicios(nuevo);
+      adaptar(direccion === "bajar" ? "baja_nivel" : "sube_nivel", r.mensaje);
+      if (direccion === "subir") void decir("¡Ahora vienen retos especiales!");
+    } catch {
+      /* sin red: sigue con las preguntas que tenía */
+    } finally {
+      S.ajustando = false;
     }
   }
 
@@ -550,8 +731,31 @@ export default function PantallaSesion() {
           const n = S.apoyo.ejercicio(r.correcta && elecciones.length === 1);
           if (n !== null) cambiarApoyo(n);
         }
+        S.fallosSeguidos = r.correcta ? 0 : S.fallosSeguidos + 1;
+        S.facilesSeguidos = r.correcta && elecciones.length === 1 ? S.facilesSeguidos + 1 : 0;
+        if (S.fallosSeguidos >= 2) void ajustarNivel("bajar", "fallos");
+        else if (S.facilesSeguidos >= 4) { S.facilesSeguidos = 0; void ajustarNivel("subir", "muy_bien"); }
+        if (S.fallosSeguidos >= 2 && !S.forzarVisual) {
+          S.forzarVisual = true;
+          adaptar("visual", "Falló dos seguidas: las próximas preguntas llegan con dibujos");
+        }
+        S.desdeMovimiento += 1;
+        const nuevaRacha = r.correcta ? racha + 1 : 0;
+        setRacha(nuevaRacha);
+        if (r.correcta && [3, 5, 8].includes(nuevaRacha)) {
+          setAvisoRacha(nuevaRacha);
+          sonido("estrella");
+          void decir(`¡Racha de ${nuevaRacha}!`);
+          window.setTimeout(() => setAvisoRacha(null), 2600);
+        }
+        if (r.correcta) {
+          const f = itemDe(catalogo, S.mundo, ej.id);
+          setColeccion((c) => [...c, f ? { src: f.src } : premioDe(escenaDe(ej), S.indice)].slice(-20));
+          setFelizComp((n) => n + 1);
+        }
         if (r.correcta) {
           setAcertada(i);
+          if (S.estilo !== "auditivo" && !calmado) setFiesta((f) => f + 1);
           setIntentos(elecciones.slice(0, -1));
           setRetro({ tipo: "ok", texto: "¡Muy bien!" });
           sonido("acierto");
@@ -564,10 +768,18 @@ export default function PantallaSesion() {
         }
         await esperar(r.correcta ? 1300 : 1700);
         avanzar();
+        // Estilo «movimiento»: cada 3 preguntas, una pausa corta para moverse
+        if (S.estilo === "movimiento" && S.desdeMovimiento >= 3 && S.indice < ejercicios.length - 1 && S.indice > 0 && !S.cerrando) {
+          S.desdeMovimiento = 0;
+          S.rondasMovimiento += 1;
+          acciones.current.empezarPausa("programada", false, true);
+        }
       } else {
         setIntentos(elecciones);
         S.filtro.respuesta(false, segundos());
         setRetro({ tipo: "reintento", texto: "Casi. Inténtalo otra vez" });
+        // Si la pregunta tiene dibujo y no lo estaba viendo, aparece para ayudarle
+        if (!verEscena && escenaDe(ej)) mostrarEscena("Falló un intento: se le mostró el dibujo");
         // Práctica guiada: si falla, la pista llega sola (una vez por ejercicio)
         if (S.apoyo.nivel >= 1 && S.ejActual.pistas === 0 && S.prefs.apoyo_automatico) window.setTimeout(() => void pedirPista(), 900);
         sonido("intento");
@@ -595,14 +807,35 @@ export default function PantallaSesion() {
 
   const idActual = ejercicios[indice]?.id;
   useEffect(() => {
-    if (fase !== "jugando" || !hayVozEs || !(audio.leerAutomatico || leerNino) || !idActual) return;
+    if (fase !== "jugando" || !hayVozEs || !(audio.leerAutomatico || leerNino || estilo === "auditivo") || !idActual) return;
     const t = window.setTimeout(() => void hablar(textosDe(ejercicios[indice])), 450);
     return () => {
       window.clearTimeout(t);
       callarVoz();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [idActual, fase, hayVozEs, audio.leerAutomatico, leerNino]);
+  }, [idActual, fase, hayVozEs, audio.leerAutomatico, leerNino, estilo]);
+
+  // Escena de cada pregunta: según el estilo, o porque el sistema decidió ayudarle con dibujos
+  useEffect(() => {
+    const e = escenaDe(ejercicios[indice]);
+    // Si el dibujo muestra la respuesta (objetos de una historia), solo aparece como ayuda
+    const visible = !!e && e.tipo !== "objetos" && (escenaVisibleAlInicio(estilo) || S.forzarVisual);
+    setVerEscena(visible);
+    setInvitar(invitaATocar(estilo) || S.forzarVisual);
+    if (visible) S.escenas += 1;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [idActual, estilo]);
+
+  function mostrarEscena(nota?: string) {
+    if (!escenaDe(S.lote[S.indice])) return;
+    setVerEscena((v) => {
+      if (!v) S.escenas += 1;
+      return true;
+    });
+    setInvitar(true);
+    adaptar("visual", nota);
+  }
 
   // Al pasar al siguiente ejercicio, los botones de respuesta se reemplazan y el foco caería al <body>:
   // se lleva a la nueva pregunta para que el teclado y el lector de pantalla sigan en su sitio.
@@ -615,7 +848,7 @@ export default function PantallaSesion() {
 
   // Al terminar la cuenta de la pausa, el foco pasa a «Continuar»
   useEffect(() => {
-    if (pausa && !pausa.juego && pausa.restante === 0) continuarRef.current?.focus();
+    if (pausa && !pausa.juego && !pausa.mover && pausa.restante === 0) continuarRef.current?.focus();
   }, [pausa]);
 
   // Si no responde en un rato, se le ofrece ayuda; si sigue sin responder, un descanso. No necesita cámara.
@@ -645,7 +878,10 @@ export default function PantallaSesion() {
     if (fase !== "fin") return;
     sonido("fin");
     const resp = Number(resultado?.kpi.respondidas ?? 0);
-    void decir(resp > 0 ? "¡Terminaste! Muy buen trabajo." : "¡Gracias por venir!");
+    const av = leerAvance(resultado?.kpi);
+    const subio = !!av && av.nivel_despues > av.nivel_antes;
+    if (subio) sonido("estrella");
+    void decir(resp > 0 ? `¡Terminaste! Muy buen trabajo.${subio && av ? ` ${fraseAvance(av)}` : ""}` : "¡Gracias por venir!");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fase]);
 
@@ -684,6 +920,7 @@ export default function PantallaSesion() {
     const resp = Number(resultado?.kpi.respondidas ?? 0);
     const ok = Number(resultado?.kpi.correctas ?? 0);
     const estrellas = resp === 0 ? 0 : ok / resp >= 0.8 ? 3 : ok / resp >= 0.5 ? 2 : 1;
+    const avance = resp > 0 ? leerAvance(resultado?.kpi) : null;
     return (
       <main className="ss">
         <Cielo red={false} />
@@ -696,6 +933,20 @@ export default function PantallaSesion() {
                 {Array.from({ length: estrellas }, (_, i) => <Icono key={i} nombre="estrella" tam={64} relleno grosor={1.5} />)}
               </div>
             )}
+            {companeroFin && <TarjetaCompanero antes={companero} despues={companeroFin} />}
+            {avance && <ViajeNiveles avance={avance} />}
+            {coleccion.length > 0 && (
+              <div className="coleccion" data-testid="coleccion">
+                <h2>Tu colección de hoy</h2>
+                <div className="coleccion-fila" aria-label={`Ganaste ${coleccion.length} premios`}>
+                  {coleccion.map((c, k) => (
+                    <span key={k} style={{ animationDelay: `${k * 80}ms` }}>
+                      {"src" in c ? <img className="esc-foto" src={urlFoto(c.src)} alt="" style={{ width: 44, height: 44 }} /> : "objeto" in c ? <Dibujo objeto={c.objeto} tam={40} /> : <Figura tema={c.tema} i={c.i} tam={40} />}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
             <p className="suave" style={{ fontSize: "1.15rem" }}>{resp > 0 ? `Respondiste ${resp} ${resp === 1 ? "ejercicio" : "ejercicios"}.` : "Vuelve cuando quieras."}</p>
             <button className="boton" style={{ minHeight: 52, padding: "0 28px", fontSize: "1.05rem" }} onClick={() => navegar("/")}>Volver al inicio</button>
           </div>
@@ -705,9 +956,10 @@ export default function PantallaSesion() {
   }
 
   const ej = ejercicios[indice];
+  const escena = escenaDe(ej);
   const avance = ejercicios.length ? (indice / ejercicios.length) * 100 : 0;
   return (
-    <main className="ss" data-testid="sesion">
+    <main className={`ss ${calmado ? "calmado" : ""}`} data-testid="sesion">
       <Cielo red={false} />
       {confirmaFin && (
         <div className="modal-fondo">
@@ -731,6 +983,11 @@ export default function PantallaSesion() {
           <span className="ss-contador">{indice + 1} de {ejercicios.length}</span>
         </div>
         <div className="ss-acciones">
+          {racha >= 2 && (
+            <span className="ss-racha" data-testid="racha" aria-label={`Racha de ${racha} aciertos`}>
+              <Icono nombre="cohete" tam={15} /> {racha}
+            </span>
+          )}
           {puntos > 0 && (
             <span className="ss-estrellas" data-testid="puntos" aria-label={`${puntos} estrellas de concentración`}>
               <Icono nombre="estrella" tam={16} relleno /> {puntos}
@@ -749,7 +1006,16 @@ export default function PantallaSesion() {
         </div>
       </header>
 
-      <section className="ss-centro">
+      {(preparandoMundo || eligiendo) && (
+        <section className="ss-centro">
+          {eligiendo
+            ? <ElegirMundo permitidos={eligiendo.permitidos} pedirCompanero={eligiendo.pedirCompanero} onListo={listoMundo} decir={(t) => void decir(t)} />
+            : <Cargando variante="pantalla" texto="Preparando tu mundo…" />}
+        </section>
+      )}
+      {companero?.animal && !eligiendo && <BurbujaCompanero c={companero} feliz={felizComp} />}
+      <section className="ss-centro" hidden={preparandoMundo || !!eligiendo}>
+        {verModo && indice === 0 && acertada === null && <ModoDeHoy modo={MODOS[estilo]} onCerrar={() => setVerModo(false)} />}
         <div className="ss-pregunta" key={ej.id}>
           {hayVozEs && (
             <button className={`ss-escuchar ${hablando ? "hablando" : ""} ${leerNino ? "grande" : ""}`} onClick={() => leerEjercicio(true)} data-testid="leer" aria-label="Escuchar la pregunta y las respuestas">
@@ -758,6 +1024,18 @@ export default function PantallaSesion() {
           )}
           <h1 className="ss-enunciado" data-testid="enunciado" ref={enunciadoRef} tabIndex={-1}>{ej.enunciado}</h1>
         </div>
+        {estilo === "lectoescritura" && acertada === null && (
+          <ApoyoLectura key={`lec-${ej.id}`} enunciado={ej.enunciado} opciones={ej.opciones} bloqueado={verificando || fase !== "jugando"}
+            onRespuesta={(k) => { if (!intentos.includes(k)) void elegir(k); }} />
+        )}
+        {escena && verEscena && (
+          <Escena key={`esc-${ej.id}`} escena={escena} invitar={invitar} decir={(t) => void decir(t)} onToque={() => { S.toques += 1; }} foto={itemDe(catalogo, mundo, ej.id)} />
+        )}
+        {escena && !verEscena && acertada === null && (
+          <button type="button" className="esc-ver" onClick={() => mostrarEscena()} data-testid="ver-dibujo">
+            <Icono nombre="ojo" tam={18} /> Ver con dibujos
+          </button>
+        )}
         <div className="ss-opciones" role="group" aria-label="Respuestas" key={`op-${ej.id}`} ref={opcionesRef}>
           {ej.opciones.map((o, i) => {
             const estado = acertada === i ? "acierto" : intentos.includes(i) ? "fallo" : descartadas.includes(i) ? "descartada" : "";
@@ -812,6 +1090,7 @@ export default function PantallaSesion() {
               onRepetir={() => leerEjercicio(true)}
               silencio={audio.silencio}
               onSilencio={(v) => { if (v) callarVoz(); cambiarAudio({ silencio: v }); }}
+              onAyuda={(t) => { ayudaAdulto(t); if (t !== "estrella") setSupervisando(false); }}
             />
           )}
         </div>
@@ -825,6 +1104,16 @@ export default function PantallaSesion() {
           }}
           onCancelar={() => setPidiendoPin(false)}
         />
+      )}
+
+      {fiesta > 0 && acertada !== null && (
+        <div className="esc-fiesta" aria-hidden="true" key={fiesta}>
+          <div>{[0, 1, 2].map((k) => <Patito key={k} tam={k === 1 ? 84 : 64} />)}</div>
+        </div>
+      )}
+
+      {avisoRacha && fase === "jugando" && (
+        <div className="esc-racha" role="status" data-testid="aviso-racha"><Icono nombre="cohete" tam={18} /> ¡Racha de {avisoRacha}!</div>
       )}
 
       {premio && fase === "jugando" && (
@@ -879,8 +1168,10 @@ export default function PantallaSesion() {
       )}
 
       {fase === "pausa" && pausa && (
-        <div className="ss-capa" role="dialog" aria-modal="true" aria-label={pausa.juego ? "Juego para descansar" : "Pausa"} data-testid="pausa" ref={capaPausa} tabIndex={-1}>
-          {pausa.juego ? (
+        <div className="ss-capa" role="dialog" aria-modal="true" aria-label={pausa.mover ? "Pausa para moverse" : pausa.juego ? "Juego para descansar" : "Pausa"} data-testid="pausa" ref={capaPausa} tabIndex={-1}>
+          {pausa.mover ? (
+            <Muevete ronda={S.rondasMovimiento} decir={(t) => void decir(t)} onListo={reanudar} />
+          ) : pausa.juego ? (
             <MiniJuego onTerminar={reanudar} />
           ) : (
             <div>

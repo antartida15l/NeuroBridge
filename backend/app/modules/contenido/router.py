@@ -16,7 +16,7 @@ solo_admin = requiere_rol("admin")
 @router.post("/ejercicios", response_model=EjercicioAdminOut, status_code=201)
 def crear(datos: EjercicioIn, u: dict = Depends(solo_admin), db: Session = Depends(get_db)):
     return service.crear_borrador(db, datos.codigo, datos.habilidad, datos.nivel,
-                                  datos.contenido.model_dump())
+                                  datos.contenido.model_dump(exclude_none=True))
 
 
 @router.get("/ejercicios", response_model=list[EjercicioAdminOut])

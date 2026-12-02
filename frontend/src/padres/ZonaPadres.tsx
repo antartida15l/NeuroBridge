@@ -8,6 +8,7 @@ import { liberarCamara } from "../ia/camara";
 import { Icono, type NombreIcono } from "../marca/Iconos";
 import EnVivo, { type Vivo } from "../supervision/EnVivo";
 import AudioPadres from "./Audio";
+import Aprendizaje from "./Aprendizaje";
 import Avisos from "./Avisos";
 import Consentimientos from "./Consentimientos";
 import Especialistas from "./Especialistas";
@@ -27,6 +28,7 @@ const MENU: { id: SeccionZona; ico: NombreIcono; texto: string }[] = [
   { id: "ninos", ico: "ninos", texto: "Perfiles" },
   { id: "vivo", ico: "vivo", texto: "En vivo" },
   { id: "avisos", ico: "campana", texto: "Avisos" },
+  { id: "aprendizaje", ico: "libro", texto: "Aprendizaje" },
   { id: "reporte", ico: "reporte", texto: "Reporte" },
   { id: "audio", ico: "audio", texto: "Audio" },
   { id: "guia", ico: "ayuda", texto: "Ayuda" },
@@ -50,7 +52,7 @@ function Reloj() {
   );
 }
 
-const PRINCIPALES: SeccionZona[] = ["resumen", "vivo", "reporte", "especialistas"];
+const PRINCIPALES: SeccionZona[] = ["resumen", "vivo", "aprendizaje", "reporte"];
 
 export default function ZonaPadres() {
   const [abierta, setAbierta] = useState(hayZona());
@@ -165,6 +167,7 @@ export default function ZonaPadres() {
             {seccion === "ninos" && <ListaNinos />}
             {seccion === "vivo" && <EnVivo />}
             {seccion === "avisos" && <Avisos />}
+            {seccion === "aprendizaje" && <Aprendizaje />}
             {seccion === "reporte" && <ReportePadre />}
             {seccion === "audio" && <AudioPadres />}
             {seccion === "guia" && <Guia />}

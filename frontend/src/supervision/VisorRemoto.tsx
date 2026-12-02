@@ -4,7 +4,8 @@ import { ApiError, api } from "../api/cliente";
 import { Icono } from "../marca/Iconos";
 import { expresion, porcentaje } from "./etiquetas";
 import Linea from "./Linea";
-import { dormir, esperarIce, webrtcDisponible, type EstadoVideo, type LecturaVivo } from "./webrtc";
+import { dormir, esperarIce, webrtcDisponible, type EstadoVideo, type LecturaVivo, type TipoAyuda } from "./webrtc";
+import type { NombreIcono } from "../marca/Iconos";
 import { useDialogo } from "../accesibilidad/useDialogo";
 
 const MAX_S = 10 * 60;
@@ -16,10 +17,28 @@ const FRASES: [string, string][] = [
   ["Estoy contigo", "Aquí estoy contigo. ¡Vas muy bien!"],
 ];
 
+// Ayudas además de la voz: actúan en la pantalla del niño
+const AYUDAS: { tipo: TipoAyuda; texto: string; icono: NombreIcono; detalle: string }[] = [
+  { tipo: "pista", texto: "Darle una pista", icono: "chispa", detalle: "Aparece la siguiente pista del ejercicio" },
+  { tipo: "dibujo", texto: "Mostrar el dibujo", icono: "ojo", detalle: "Muestra la escena para ver y tocar" },
+  { tipo: "respirar", texto: "Respirar juntos", icono: "respirar", detalle: "Pausa con el juego de calma" },
+  { tipo: "pausa", texto: "Pausa corta", icono: "pausa", detalle: "Descanso breve; luego sigue donde iba" },
+  { tipo: "estrella", texto: "Mandar una estrella", icono: "estrella", detalle: "Celebración y sonido de estrella" },
+];
+
+/** Rutas según quién mira: la familia (con PIN) o un especialista con monitoreo activado por la familia. */
+const RUTAS = {
+  familia: { base: "/video-vivo", zona: true },
+  especialista: { base: "/especialista/monitoreo/video", zona: false },
+} as const;
+
 type Fase = "pidiendo" | "esperando" | "conectando" | "conectado" | "error" | "terminado";
 
-/** Lado del ADULTO: ve la cámara de su hijo/a en tiempo real, con su atención y expresión. */
-export default function VisorRemoto({ ninoId, nombre, onCerrar }: { ninoId: string; nombre: string; onCerrar: () => void }) {
+/** Lado del ADULTO: ve la cámara del niño en tiempo real, con su atención y expresión, y puede ayudarle. */
+export default function VisorRemoto({ ninoId, nombre, onCerrar, quien = "familia" }: {
+  ninoId: string; nombre: string; onCerrar: () => void; quien?: keyof typeof RUTAS;
+}) {
+  const ruta = RUTAS[quien];
   const caja = useDialogo(true, onCerrar);
   const [fase, setFase] = useState<Fase>("pidiendo");
   const [error, setError] = useState<string | null>(null);
@@ -49,12 +68,12 @@ export default function VisorRemoto({ ninoId, nombre, onCerrar }: { ninoId: stri
 
     (async () => {
       try {
-        const r = await api<{ id: string; ice_servers: RTCIceServer[] }>("/video-vivo/solicitar", { cuerpo: { nino_id: ninoId }, zona: true });
+        const r = await api<{ id: string; ice_servers: RTCIceServer[] }>(`${ruta.base}/solicitar`, { cuerpo: { nino_id: ninoId }, zona: ruta.zona });
         id = r.id;
         setFase("esperando");
         let e: EstadoVideo | null = null;
         for (let i = 0; i < 25 && vivo; i++) {
-          e = await api<EstadoVideo>(`/video-vivo/${id}`, { zona: true });
+          e = await api<EstadoVideo>(`${ruta.base}/${id}`, { zona: ruta.zona });
           if (e.oferta || e.estado === "terminado") break;
           await dormir(1000);
         }
@@ -88,10 +107,10 @@ export default function VisorRemoto({ ninoId, nombre, onCerrar }: { ninoId: stri
         await esta.setRemoteDescription({ type: "offer", sdp: e.oferta });
         await esta.setLocalDescription(await esta.createAnswer());
         await esperarIce(esta);
-        await api(`/video-vivo/${id}/respuesta`, { cuerpo: { sdp: esta.localDescription?.sdp ?? "" }, zona: true });
+        await api(`${ruta.base}/${id}/respuesta`, { cuerpo: { sdp: esta.localDescription?.sdp ?? "" }, zona: ruta.zona });
       } catch (err) {
         if (err instanceof ApiError && (err.status === 409 || err.status === 404)) fallar(err.message);
-        else if (err instanceof ApiError && err.status === 403) fallar("Tu PIN venció. Vuelve a entrar a la zona de padres.");
+        else if (err instanceof ApiError && err.status === 403) fallar(quien === "familia" ? "Tu PIN venció. Vuelve a entrar a la zona de padres." : "No tienes permiso para ver esta cámara.");
         else fallar("No se pudo conectar con la cámara.");
       }
     })();
@@ -100,8 +119,9 @@ export default function VisorRemoto({ ninoId, nombre, onCerrar }: { ninoId: stri
       vivo = false;
       pc?.close();
       canal.current = null;
-      if (id) void api(`/video-vivo/${id}/terminar`, { cuerpo: {}, zona: true }).catch(() => undefined);
+      if (id) void api(`${ruta.base}/${id}/terminar`, { cuerpo: {}, zona: ruta.zona }).catch(() => undefined);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ninoId, nombre]);
 
   // Máximo 10 minutos por vista
@@ -124,6 +144,19 @@ export default function VisorRemoto({ ninoId, nombre, onCerrar }: { ninoId: stri
     c.send(JSON.stringify({ t: "frase", texto: frase.trim().slice(0, 160) }));
     setEnviado(frase.trim());
     window.setTimeout(() => setEnviado(null), 3000);
+    registrar("frase");
+  }
+  function ayudar(a: (typeof AYUDAS)[number]) {
+    const c = canal.current;
+    if (!c || c.readyState !== "open") return;
+    c.send(JSON.stringify({ t: a.tipo }));
+    setEnviado(a.texto);
+    window.setTimeout(() => setEnviado(null), 3000);
+    registrar(a.tipo);
+  }
+  /** El especialista deja constancia de cada ayuda (la familia la ve en su registro). */
+  function registrar(tipo: TipoAyuda | "frase") {
+    if (quien === "especialista") void api(`/especialista/monitoreo/ninos/${ninoId}/ayuda`, { cuerpo: { tipo } }).catch(() => undefined);
   }
   function enviarTexto(e: FormEvent) {
     e.preventDefault();
@@ -197,10 +230,18 @@ export default function VisorRemoto({ ninoId, nombre, onCerrar }: { ninoId: stri
               <input aria-label="Frase corta" placeholder="Escribe algo corto…" maxLength={160} value={texto} onChange={(e) => setTexto(e.target.value)} disabled={fase !== "conectado"} style={{ flex: 1, minWidth: 0 }} />
               <button className="boton pequeno icono-solo" aria-label="Enviar frase" disabled={fase !== "conectado" || !texto.trim()}><Icono nombre="enviar" tam={16} /></button>
             </form>
+            <h3 style={{ margin: "14px 0 6px" }}>Ayudarle</h3>
+            <div className="rv-ayudas">
+              {AYUDAS.map((a) => (
+                <button key={a.tipo} type="button" className="boton secundario pequeno" disabled={fase !== "conectado"} title={a.detalle} onClick={() => ayudar(a)} data-testid={`rv-ayuda-${a.tipo}`}>
+                  <Icono nombre={a.icono} tam={15} /> {a.texto}
+                </button>
+              ))}
+            </div>
             {enviado && <p className="msg ok" role="status" style={{ marginTop: 8 }}>Enviado: «{enviado}»</p>}
 
             <p className="suave rv-nota">
-              <Icono nombre="candado" tam={14} /> El video va directo de su dispositivo al tuyo: no pasa por el servidor ni se guarda. {nombre} ve un aviso de que lo estás acompañando. La atención y la expresión son estimaciones, no diagnósticos.
+              <Icono nombre="candado" tam={14} /> El video va directo de su dispositivo al tuyo: no pasa por el servidor ni se guarda. {nombre} ve un aviso de que lo estás acompañando.{quien === "especialista" && " La familia ve en su registro cuándo miraste y qué ayudas enviaste."} La atención y la expresión son estimaciones, no diagnósticos.
             </p>
           </aside>
         </div>

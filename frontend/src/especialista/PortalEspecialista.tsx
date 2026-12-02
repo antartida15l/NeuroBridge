@@ -10,6 +10,8 @@ import { fechaCorta } from "../reportes/etiquetas";
 import VistaReporte from "../reportes/VistaReporte";
 import Conversacion, { type AccesoChat } from "../comunicacion/Conversacion";
 import EmocionesEspecialista from "../emociones/EmocionesEspecialista";
+import AprendizajeEspecialista from "./AprendizajeEspecialista";
+import MonitoreoEspecialista from "./MonitoreoEspecialista";
 import Cargando from "../marca/Cargando";
 import FondoVivo from "../marca/FondoVivo";
 
@@ -26,7 +28,7 @@ export default function PortalEspecialista() {
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [chats, setChats] = useState<AccesoChat[]>([]);
-  const [vista, setVista] = useState<"reporte" | "emociones" | "conversacion">("reporte");
+  const [vista, setVista] = useState<"reporte" | "aprendizaje" | "emociones" | "vivo" | "conversacion">("reporte");
 
   useEffect(() => {
     api<NinoCompartido[]>("/especialista/ninos").then(
@@ -103,6 +105,7 @@ export default function PortalEspecialista() {
                 <li>Ves lo que la familia eligió, por el tiempo que eligió (máximo 90 días).</li>
                 <li>Nunca ves respuestas una por una ni la condición declarada.</li>
                 <li>Cada consulta queda registrada y la familia la ve.</li>
+                <li>El monitoreo en vivo solo aparece si la familia lo activa.</li>
               </ul>
             </div>
           </aside>
@@ -128,20 +131,22 @@ export default function PortalEspecialista() {
                   <div className="fila esp-herramientas" style={{ gap: 8 }}>
                     <div className="segmento" role="tablist" style={{ marginLeft: 0 }}>
                       <button role="tab" aria-checked={vista === "reporte"} className="si" onClick={() => setVista("reporte")}><Icono nombre="reporte" tam={15} /> Reporte</button>
+                      <button role="tab" aria-checked={vista === "aprendizaje"} className="si" onClick={() => setVista("aprendizaje")} data-testid="tab-aprendizaje"><Icono nombre="libro" tam={15} /> Aprendizaje</button>
                       <button role="tab" aria-checked={vista === "emociones"} className="si" onClick={() => setVista("emociones")} data-testid="tab-emociones"><Icono nombre="corazon" tam={15} /> Emociones</button>
+                      <button role="tab" aria-checked={vista === "vivo"} className="si" onClick={() => setVista("vivo")} data-testid="tab-vivo"><Icono nombre="vivo" tam={15} /> En vivo</button>
                       <button role="tab" aria-checked={vista === "conversacion"} className="si" onClick={() => setVista("conversacion")} disabled={!chat}>
                         <Icono nombre="ayuda" tam={15} /> Conversación{pendientes(chat) > 0 && <span className="insignia">{pendientes(chat)}</span>}
                       </button>
                     </div>
-                    {vista !== "conversacion" && <div className="segmento" role="tablist" style={{ marginLeft: 0 }}>
+                    {vista !== "conversacion" && vista !== "vivo" && <div className="segmento" role="tablist" style={{ marginLeft: 0 }}>
                       {[[7, "7 días"], [30, "30 días"], [90, "90 días"]].map(([v, t]) => (
                         <button key={v} role="tab" aria-checked={dias === v} className="si" onClick={() => setDias(Number(v))}>{t}</button>
                       ))}
                     </div>}
-                    {vista === "reporte" && <button className="boton translucido icono-solo esp-imprimir" aria-label="Imprimir o guardar como PDF" title="Imprimir o guardar como PDF" onClick={() => window.print()}><Icono nombre="documento" tam={18} /></button>}
+                    {(vista === "reporte" || vista === "aprendizaje") && <button className="boton translucido icono-solo esp-imprimir" aria-label="Imprimir o guardar como PDF" title="Imprimir o guardar como PDF" onClick={() => window.print()}><Icono nombre="documento" tam={18} /></button>}
                   </div>
                 </div>
-                {vista === "emociones" ? <EmocionesEspecialista ninoId={elegido.nino_id} alcance={elegido.alcance} dias={dias} /> : vista === "conversacion" && chat ? <Conversacion acceso={chat} rol="especialista" /> : (
+                {vista === "vivo" ? <MonitoreoEspecialista ninoId={elegido.nino_id} nombre={elegido.nombre} permitido={!!elegido.monitoreo_vivo} /> : vista === "aprendizaje" ? <AprendizajeEspecialista ninoId={elegido.nino_id} dias={dias} /> : vista === "emociones" ? <EmocionesEspecialista ninoId={elegido.nino_id} alcance={elegido.alcance} dias={dias} /> : vista === "conversacion" && chat ? <Conversacion acceso={chat} rol="especialista" /> : (
                   <>
                     {cargando && !reporte && <Cargando variante="tarjetas" cuantas={5} texto="Preparando el reporte…" />}
                     {reporte && <div className={cargando ? "anim cargando-suave" : "anim"} aria-busy={cargando}><VistaReporte r={reporte} ninoId={elegido.nino_id} /></div>}

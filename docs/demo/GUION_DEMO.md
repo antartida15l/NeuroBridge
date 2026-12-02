@@ -7,6 +7,9 @@ Capturas de cada paso: [`docs/presentacion/capturas/`](../presentacion/capturas/
 |---|---|---|---|
 | Familia | `demo.padre@example.com` | `Demo-NeuroBridge-1` | `1234` |
 | Especialista | `demo.especialista@example.com` | `Demo-NeuroBridge-1` | — |
+| Admin | `demo.admin@example.com` | `Demo-NeuroBridge-1` | — |
+
+Cómo organizar un perfil de Chrome por rol (padre + niño, especialista, admin): [`PREPARAR_DEMO.md`](PREPARAR_DEMO.md).
 
 ---
 

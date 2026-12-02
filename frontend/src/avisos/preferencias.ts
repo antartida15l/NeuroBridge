@@ -4,7 +4,21 @@ import { api } from "../api/cliente";
 export type Motivo = "atencion_baja" | "ausente" | "malestar" | "concentracion";
 export type PerfilDeteccion = "estandar" | "tdah" | "tea";
 /** Ajustes de CADA niño: cómo se interpreta su cámara y si se le lee todo en voz alta. */
-export interface AjusteNino { perfil: PerfilDeteccion; leer_en_voz: boolean }
+export type EstiloAprendizaje = "visual" | "auditivo" | "lectoescritura" | "movimiento" | "mixto";
+export type MundoPref = "oceano" | "granja" | "frutas" | "espacio" | "dinos" | "vehiculos" | "selva" | "heroes" | "deportes";
+export const TODOS_LOS_MUNDOS: MundoPref[] = ["oceano", "granja", "frutas", "espacio", "dinos", "vehiculos", "selva", "heroes", "deportes"];
+export interface AjusteNino {
+  perfil: PerfilDeteccion;
+  leer_en_voz: boolean;
+  estilo: EstiloAprendizaje;
+  estilo_auto: boolean;
+  /** Mundos de fotos que puede elegir; mundo_fijo = siempre ese, sin elegir */
+  mundos: MundoPref[];
+  mundo_fijo: MundoPref | null;
+  companero: boolean;
+  animaciones: "normales" | "calmadas";
+  adaptar_en_sesion: boolean;
+}
 export interface PreferenciasAvisos {
   sensibilidad: "tranquila" | "equilibrada" | "atenta";
   voz_distraccion: boolean;
@@ -29,7 +43,10 @@ export const PREF_INICIAL: PreferenciasAvisos = {
   ninos: {},
 };
 
-export const AJUSTE_NINO_INICIAL: AjusteNino = { perfil: "estandar", leer_en_voz: false };
+export const AJUSTE_NINO_INICIAL: AjusteNino = {
+  perfil: "estandar", leer_en_voz: false, estilo: "mixto", estilo_auto: false,
+  mundos: TODOS_LOS_MUNDOS, mundo_fijo: null, companero: true, animaciones: "normales", adaptar_en_sesion: true,
+};
 export const ajusteNino = (p: PreferenciasAvisos, ninoId: string | undefined): AjusteNino => ({
   ...AJUSTE_NINO_INICIAL,
   ...((ninoId && p.ninos?.[ninoId]) || {}),

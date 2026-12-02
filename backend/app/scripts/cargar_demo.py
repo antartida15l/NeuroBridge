@@ -30,7 +30,8 @@ CLAVE_DEMO = "Demo-NeuroBridge-1"
 PIN_DEMO = "1234"
 EMAIL_PADRE = "demo.padre@example.com"
 EMAIL_ESPECIALISTA = "demo.especialista@example.com"
-EMAILS = (EMAIL_PADRE, EMAIL_ESPECIALISTA)
+EMAIL_ADMIN = "demo.admin@example.com"
+EMAILS = (EMAIL_PADRE, EMAIL_ESPECIALISTA, EMAIL_ADMIN)
 REVISOR_DEMO = "DEMO · sin revisión docente"
 
 # Tres perfiles de ejemplo. `p0`→`p1`: probabilidad de acertar a la primera al inicio y al final del periodo.
@@ -237,6 +238,13 @@ def crear_demo(db: Session, semanas: int = 6, semilla: int = 7) -> dict:
         },
     ).mappings().one()
 
+    # Un administrador de demo (solo ve datos agregados), para mostrar ese rol sin pedir contraseña por teclado.
+    db.execute(
+        text("""INSERT INTO usuarios (email, pass_hash, rol, email_verificado, tiene_password)
+                VALUES (:e, :h, 'admin', true, true)"""),
+        {"e": EMAIL_ADMIN, "h": cuentas.hash_secreto(CLAVE_DEMO)},
+    )
+
     db.commit()
 
     especialistas.otorgar(
@@ -304,6 +312,7 @@ def main(argv: list[str] | None = None) -> int:
             f"   Especialista  {EMAIL_ESPECIALISTA} / {CLAVE_DEMO} "
             f"(ve a Luis)"
         )
+        print(f"   Admin         {EMAIL_ADMIN} / {CLAVE_DEMO}")
         print(
             "   Para quitar todo: "
             "python -m app.scripts.cargar_demo --borrar"

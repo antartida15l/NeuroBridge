@@ -32,6 +32,7 @@ class EjercicioPublico(BaseModel):
     tipo: str
     enunciado: str
     opciones: list[str]
+    medio: dict | None = None
 
 
 class RespuestaIn(BaseModel):
@@ -82,11 +83,44 @@ class DetalleIn(_Estricto):
     intervenciones: list[IntervencionIn] = Field(default_factory=list, max_length=100)
 
 
+Estilo = Literal["visual", "auditivo", "lectoescritura", "movimiento", "mixto"]
+Adaptacion = Literal["visual", "voz", "pausa", "pista", "escena_simple", "baja_nivel", "sube_nivel"]
+Mundo = Literal["oceano", "granja", "frutas", "espacio", "dinos", "vehiculos", "selva", "heroes", "deportes", "clasico"]
+
+
+class AprendizajeIn(_Estricto):
+    """Cómo se adaptó la sesión. Solo etiquetas y números."""
+    estilo: Estilo = "mixto"
+    adaptaciones: list[Adaptacion] = Field(default_factory=list, max_length=30)
+    toques_conteo: int = Field(default=0, ge=0, le=2_000)   # patitos/objetos que tocó para contar
+    escenas: int = Field(default=0, ge=0, le=100)           # preguntas que vio con escena o imagen
+    mundo: Mundo | None = None                               # mundo de imágenes que eligió
+
+
+class AjustarNivelIn(_Estricto):
+    """Ajuste de dificultad en plena sesión (lo decide el navegador con reglas simples)."""
+    direccion: Literal["bajar", "subir"]
+    motivo: Literal["fallos", "frustracion", "muy_bien"]
+    nivel_actual: int = Field(ge=1, le=3)
+    cantidad: int = Field(ge=1, le=15)
+    excluir: list[UUID] = Field(default_factory=list, max_length=60)
+    aciertos: int = Field(default=0, ge=0, le=100)
+    respondidas: int = Field(default=0, ge=0, le=100)
+
+
+class AjustarNivelOut(BaseModel):
+    cambiado: bool
+    nivel: int
+    ejercicios: list["EjercicioPublico"]
+    mensaje: str
+
+
 class CierreIn(BaseModel):
     respuestas: list[RespuestaIn] = Field(max_length=100)
     detalle: DetalleIn = Field(default_factory=DetalleIn)
     # Premio por mantener la concentración. Es aparte de la nota: la atención nunca califica.
     puntos_concentracion: int = Field(default=0, ge=0, le=200)
+    aprendizaje: AprendizajeIn | None = None
 
 class CierreOut(BaseModel):
     nota: float | None

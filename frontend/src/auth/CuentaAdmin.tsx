@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { ApiError, api } from "../api/cliente";
+import { ApiError, api, descargar } from "../api/cliente";
 import { Barras, Porcentaje } from "../admin/Graficos";
 import PistasApoyo from "../admin/PistasApoyo";
 import { Icono, type NombreIcono } from "../marca/Iconos";
@@ -49,7 +49,7 @@ interface Ejercicio {
 interface Especialista { id: string; email: string; creado_en: string; activada: boolean; accesos_vigentes: number }
 interface Evento { id: number; admin_email: string; accion: string; objetivo: string; fecha: string }
 
-type Seccion = "resumen" | "cuentas" | "especialistas" | "ejercicios" | "apoyo" | "estadisticas" | "actividad";
+type Seccion = "resumen" | "cuentas" | "especialistas" | "ejercicios" | "apoyo" | "estadisticas" | "investigacion" | "actividad";
 const mensaje = (e: unknown) => (e instanceof ApiError || e instanceof Error ? e.message : "Error");
 const ROL: Record<Cuenta["rol"], string> = { padre: "Familia", especialista: "Especialista", admin: "Administración" };
 const PERMISO: Record<string, string> = { camara: "Cámara", investigacion: "Investigación", especialista: "Compartir con especialistas", asistente_ia: "Guía con IA", terminos: "Términos" };
@@ -502,7 +502,69 @@ function EstadisticasVista() {
 }
 
 // ---------- Actividad ----------
+interface ResumenInvestigacion { familias_con_consentimiento: number; ninos: number; sesiones: number; respuestas: number; se_puede_exportar: boolean; minimo_familias: number }
+
+/** Datos para investigación y para entrenar modelos: solo de familias que lo aceptaron, sin nada que identifique. */
+function Investigacion() {
+  const [r, setR] = useState<ResumenInvestigacion | null>(null);
+  const [series, setSeries] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  useEffect(() => {
+    api<ResumenInvestigacion>("/admin/investigacion/resumen").then(setR, (e) => setError(mensaje(e)));
+  }, []);
+  async function bajar() {
+    setOcupado(true);
+    setError(null);
+    try {
+      await descargar(`/admin/investigacion/dataset?series=${series}`, "neurobridge_investigacion.jsonl");
+    } catch (e) {
+      setError(mensaje(e));
+    } finally {
+      setOcupado(false);
+    }
+  }
+  return (
+    <section data-testid="adm-investigacion-vista">
+      <div className="pagina-cab">
+        <h2>Investigación</h2>
+        <p>Datos anónimos para mejorar el sistema y entrenar modelos. Solo entran las familias que aceptaron el permiso «Investigación».</p>
+      </div>
+      {error && <p className="error" role="alert">{error}</p>}
+      {r === null ? <Cargando variante="tarjetas" cuantas={4} /> : (
+        <>
+          <dl className="mon-datos">
+            <div><dt>Familias que aceptaron</dt><dd>{r.familias_con_consentimiento}</dd></div>
+            <div><dt>Niños</dt><dd>{r.ninos}</dd></div>
+            <div><dt>Sesiones</dt><dd>{r.sesiones}</dd></div>
+            <div><dt>Respuestas</dt><dd>{r.respuestas}</dd></div>
+          </dl>
+          <div className="tarjeta">
+            <h3>Qué incluye</h3>
+            <ul>
+              <li>Por sesión: franja de edad, semana, momento del día, actividad, nivel, estilo y adaptaciones.</li>
+              <li>Cada respuesta: acierto, intentos, tiempo y pistas.</li>
+              <li>Atención media, emociones en porcentaje, distracciones, pausas, frustración y cansancio.</li>
+              <li>Opcional: la serie segundo a segundo de atención y emoción (solo números).</li>
+            </ul>
+            <p className="suave"><Icono nombre="candado" tam={14} /> Nunca incluye nombres, correos, condición, fechas exactas, notas ni imágenes. Cada niño aparece con un código que no se puede revertir. Cada descarga queda en Actividad.</p>
+            <label className="fila" style={{ margin: "10px 0" }}>
+              <input type="checkbox" checked={series} onChange={(e) => setSeries(e.target.checked)} />
+              <span>Incluir la serie de atención y emoción (archivo más grande)</span>
+            </label>
+            {!r.se_puede_exportar && <p className="suave" role="status">Hacen falta al menos {r.minimo_familias} familias que acepten para descargar: con menos se podría reconocer a alguien.</p>}
+            <button className="boton" disabled={!r.se_puede_exportar || ocupado} onClick={() => void bajar()} data-testid="bajar-dataset">
+              <Icono nombre="descargar" tam={17} /> {ocupado ? "Preparando…" : "Descargar datos (JSON Lines)"}
+            </button>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
 const ACCIONES: Record<string, string> = {
+  exportar_dataset: "Descargó datos de investigación",
   crear_especialista: "Creó un especialista",
   eliminar_especialista: "Eliminó un especialista",
   activar_ejercicio: "Activó un ejercicio",
@@ -554,6 +616,7 @@ const MENU: { id: Seccion; ico: NombreIcono; texto: string }[] = [
   { id: "ejercicios", ico: "libro", texto: "Ejercicios" },
   { id: "apoyo", ico: "chispa", texto: "Pistas y apoyo" },
   { id: "estadisticas", ico: "reporte", texto: "Estadísticas" },
+  { id: "investigacion", ico: "investigacion", texto: "Investigación" },
   { id: "actividad", ico: "historial", texto: "Actividad" },
 ];
 
@@ -600,6 +663,7 @@ export default function CuentaAdmin() {
             {seccion === "ejercicios" && <Ejercicios />}
             {seccion === "apoyo" && <PistasApoyo />}
             {seccion === "estadisticas" && <EstadisticasVista />}
+            {seccion === "investigacion" && <Investigacion />}
             {seccion === "actividad" && <Actividad />}
           </section>
         </div>

@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { ApiError, api, guardarZona } from "../api/cliente";
 import type { LecturaVision } from "../ia/useVision";
-import { Icono } from "../marca/Iconos";
+import { Icono, type NombreIcono } from "../marca/Iconos";
+import type { TipoAyuda } from "./webrtc";
 import { expresion, porcentaje } from "./etiquetas";
 import { useDialogo } from "../accesibilidad/useDialogo";
 
@@ -75,6 +76,30 @@ interface PanelProps {
   onRepetir?: () => void;
   silencio?: boolean;
   onSilencio?: (v: boolean) => void;
+  /** Ayudas en la pantalla del niño, además de la voz */
+  onAyuda?: (tipo: TipoAyuda) => void;
+}
+
+const AYUDAS_LOCAL: [TipoAyuda, string, NombreIcono][] = [
+  ["pista", "Pista", "chispa"],
+  ["dibujo", "Dibujo", "ojo"],
+  ["respirar", "Respirar", "respirar"],
+  ["pausa", "Pausa", "pausa"],
+  ["estrella", "Estrella", "estrella"],
+];
+
+function ControlesAyuda({ onAyuda }: Pick<PanelProps, "onAyuda">) {
+  if (!onAyuda) return null;
+  return (
+    <>
+      <h3>Ayudarle</h3>
+      <div className="rv-ayudas" data-testid="controles-ayuda">
+        {AYUDAS_LOCAL.map(([tipo, texto, ico]) => (
+          <button key={tipo} className="boton secundario pequeno" onClick={() => onAyuda(tipo)} data-testid={`ayuda-${tipo}`}><Icono nombre={ico} tam={15} /> {texto}</button>
+        ))}
+      </div>
+    </>
+  );
 }
 
 const FRASES: [string, string][] = [
@@ -107,7 +132,7 @@ function ControlesAudio({ onDecir, onRepetir, silencio, onSilencio }: Pick<Panel
 }
 
 /** Lo que ve el adulto mientras supervisa. El vídeo nunca sale del navegador. */
-export function PanelSupervision({ sinCamara = false, visionError = null, onReintentar, hechos = 0, total = 0, lectura, visionEstado, calibrado, puntos, bitacora, onOcultar, onDecir, onRepetir, silencio, onSilencio }: PanelProps) {
+export function PanelSupervision({ sinCamara = false, visionError = null, onReintentar, hechos = 0, total = 0, lectura, visionEstado, calibrado, puntos, bitacora, onOcultar, onDecir, onRepetir, silencio, onSilencio, onAyuda }: PanelProps) {
   const atencion = lectura?.atencion ?? null;
   const cerrar = (
     <p style={{ margin: "12px 0 0" }}>
@@ -126,6 +151,7 @@ export function PanelSupervision({ sinCamara = false, visionError = null, onRein
           <dt>Estrellas</dt><dd>{puntos}</dd>
         </dl>
         <ControlesAudio onDecir={onDecir} onRepetir={onRepetir} silencio={silencio} onSilencio={onSilencio} />
+      <ControlesAyuda onAyuda={onAyuda} />
         {cerrar}
       </div>
     );
@@ -158,6 +184,7 @@ export function PanelSupervision({ sinCamara = false, visionError = null, onRein
         </ul>
       )}
       <ControlesAudio onDecir={onDecir} onRepetir={onRepetir} silencio={silencio} onSilencio={onSilencio} />
+      <ControlesAyuda onAyuda={onAyuda} />
       {cerrar}
     </div>
   );

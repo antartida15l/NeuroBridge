@@ -396,6 +396,9 @@ button.fila-item:hover { background: #f8faff; }
 .datos-supervision dd { margin: 0; font-weight: 600; }
 .botones-audio { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .botones-audio .boton { justify-content: flex-start; }
+.rv-ayudas { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.rv-ayudas .boton { justify-content: flex-start; text-align: left; min-height: 44px; }
+@media (max-width: 420px) { .rv-ayudas, .botones-audio { grid-template-columns: 1fr; } }
 .bitacora { list-style: none; padding: 0; margin: 8px 0 0; font-size: 0.8rem; color: var(--suave); display: grid; gap: 4px; }
 
 /* ---------- En vivo ---------- */
@@ -1624,3 +1627,13 @@ html[data-contraste="alto"] .fondo-vivo { display: none; }
 .ss-tarjeta-fin { width: min(580px, 100%); max-width: 580px; } .ss-tarjeta-fin h1 { text-wrap: balance; }
 /* Enlaces con aspecto de botón: siempre centrados como los <button> */
 a.boton { display: inline-flex; align-items: center; justify-content: center; }
+
+/* Especialista: monitoreo en vivo */
+.mon { display: grid; gap: 14px; }
+.mon h3 { display: flex; align-items: center; gap: 8px; }
+.mon-datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 14px 0 8px; }
+.mon-datos div { padding: 10px 12px; border-radius: 14px; background: var(--fondo-suave, #f6f8fb); }
+.mon-datos dt { font-size: 0.8rem; color: var(--suave); }
+.mon-datos dd { margin: 2px 0 0; font-weight: 800; font-size: 1.05rem; }
+.mon-alertas { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.mon-alertas li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--linea); flex-wrap: wrap; }

@@ -135,3 +135,16 @@ export async function api<T = void>(path: string, o: Opciones = {}): Promise<T> 
   }
   return datos as T;
 }
+
+/** Descarga un archivo de la API (por ejemplo, el dataset de investigación) con la sesión actual. */
+export async function descargar(path: string, nombre: string): Promise<void> {
+  let r = await pedir(path, {});
+  if (r.status === 401 && (await refrescar())) r = await pedir(path, {});
+  if (!r.ok) await leer(r);
+  const url = URL.createObjectURL(await r.blob());
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = nombre;
+  a.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

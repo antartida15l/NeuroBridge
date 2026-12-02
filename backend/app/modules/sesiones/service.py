@@ -91,8 +91,45 @@ def ejercicios_para(db: Session, padre_id: str, sesion_id: str, cantidad: int) -
     return []
 
 
+class AjusteNoPermitido(Exception):
+    def __init__(self, mensaje: str):
+        super().__init__(mensaje)
+        self.mensaje = mensaje
+
+
+def ajustar_nivel(db: Session, padre_id: str, sesion_id: str, datos: dict) -> dict:
+    """Cambia la dificultad del resto de la sesión (un nivel arriba o abajo) y lo deja registrado.
+    Las respuestas de otro nivel no mueven el dominio: el nivel que queda lo decide el cierre."""
+    from app.modules.aprendizaje import niveles
+    from app.modules.preferencias.router import leer
+
+    sesion = obtener(db, padre_id, sesion_id)
+    if sesion is None:
+        raise NoEncontrada()
+    if sesion["fin"] is not None:
+        raise SesionCerrada()
+    ajuste = leer(db, padre_id).ninos.get(sesion["nino_id"])
+    if ajuste is not None and not ajuste.adaptar_en_sesion:
+        raise AjusteNoPermitido("La familia desactivó los cambios de dificultad durante la sesión.")
+    actual = datos["nivel_actual"]
+    nuevo = max(1, min(3, actual + (-1 if datos["direccion"] == "bajar" else 1)))
+    if nuevo == actual or niveles.ajustes_en_sesion(db, sesion_id) >= niveles.MAX_AJUSTES_POR_SESION:
+        return {"cambiado": False, "nivel": actual, "ejercicios": [], "mensaje": "Se mantiene el nivel."}
+    habilidad = sesion["ajustes"]["habilidad"]
+    excluir = {str(x) for x in datos.get("excluir", [])}
+    lote = [e for e in contenido.muestra(db, habilidad, nuevo, datos["cantidad"] + len(excluir)) if e["id"] not in excluir]
+    lote = lote[: datos["cantidad"]]
+    if not lote:
+        return {"cambiado": False, "nivel": actual, "ejercicios": [], "mensaje": "No hay ejercicios en ese nivel."}
+    texto = niveles.registrar(db, sesion["nino_id"], sesion_id, habilidad, actual, nuevo, "sesion", datos["motivo"],
+                              {"aciertos": datos.get("aciertos", 0), "respondidas": datos.get("respondidas", 0)})
+    db.commit()
+    return {"cambiado": True, "nivel": nuevo, "ejercicios": lote, "mensaje": texto}
+
+
 def cerrar(db: Session, padre_id: str, sesion_id: str,
-           respuestas: list[dict], detalle: dict, puntos_concentracion: int = 0) -> dict:
+           respuestas: list[dict], detalle: dict, puntos_concentracion: int = 0,
+           aprendizaje: dict | None = None) -> dict:
     s = db.execute(
         text("""SELECT s.ajustes, s.fin, s.nino_id::text AS nino_id,
                        EXTRACT(EPOCH FROM (now() - s.inicio))::int AS duracion
@@ -150,8 +187,18 @@ def cerrar(db: Session, padre_id: str, sesion_id: str,
         **comp,
     }
     kpi["dominio"] = dominio_srv.aplicar_sesion(db, s["nino_id"], habilidad, items)
+    # Cada cambio del nivel que queda se explica a la familia y al especialista
+    from app.modules.aprendizaje import niveles
+    for c in kpi["dominio"].get("cambios", []):
+        niveles.registrar(db, s["nino_id"], sesion_id, habilidad, c["de"], c["a"], "cierre", c["motivo"],
+                          {"aciertos": kpi["correctas"], "respondidas": n})
     if puntos_concentracion:
         kpi["puntos_concentracion"] = puntos_concentracion   # no entra en la nota
+    # Estilo con el que jugó y cómo se adaptó (el estilo lo fija la sesión, no el navegador)
+    apr = dict(aprendizaje or {})
+    apr["estilo"] = s["ajustes"].get("estilo", apr.get("estilo", "mixto"))
+    apr["adaptaciones"] = list(dict.fromkeys(apr.get("adaptaciones", [])))
+    kpi["aprendizaje"] = apr
     
     # Las lecturas emocionales solo se guardan con consentimiento de cámara vigente,
     # tanto al iniciar la sesión como al cerrarla. Si no, se descartan sin perder la sesión.

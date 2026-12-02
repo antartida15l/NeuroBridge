@@ -84,7 +84,8 @@ def ejercicios_para(db: Session, padre_id: str, sesion_id: str, cantidad: int) -
     nino = ninos.obtener(db, padre_id, sesion["nino_id"])
     habilidad = sesion["ajustes"]["habilidad"]
     # El módulo de dominio mantendrá el nivel; si no hay ejercicios en él, se baja.
-    for nivel in range(_nivel_de(nino["dominio"], habilidad), 0, -1):
+    tope = int(sesion["ajustes"].get("nivel_max") or 3)   # plan del especialista
+    for nivel in range(min(tope, _nivel_de(nino["dominio"], habilidad)), 0, -1):
         lote = contenido.muestra(db, habilidad, nivel, cantidad)
         if lote:
             return lote
@@ -112,7 +113,8 @@ def ajustar_nivel(db: Session, padre_id: str, sesion_id: str, datos: dict) -> di
     if ajuste is not None and not ajuste.adaptar_en_sesion:
         raise AjusteNoPermitido("La familia desactivó los cambios de dificultad durante la sesión.")
     actual = datos["nivel_actual"]
-    nuevo = max(1, min(3, actual + (-1 if datos["direccion"] == "bajar" else 1)))
+    tope = int(sesion["ajustes"].get("nivel_max") or 3)   # el plan del especialista pone el techo
+    nuevo = max(1, min(tope, actual + (-1 if datos["direccion"] == "bajar" else 1)))
     if nuevo == actual or niveles.ajustes_en_sesion(db, sesion_id) >= niveles.MAX_AJUSTES_POR_SESION:
         return {"cambiado": False, "nivel": actual, "ejercicios": [], "mensaje": "Se mantiene el nivel."}
     habilidad = sesion["ajustes"]["habilidad"]

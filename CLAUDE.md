@@ -5,7 +5,7 @@ Demo para un congreso: apoyo emocional y académico para niños con TDAH/TEA, ba
 ## Stack
 - **Backend** (`backend/`): FastAPI + PostgreSQL + Alembic.
   - SQL crudo con `text()`; esquemas pydantic v2 estrictos; tests con pytest.
-  - Va en la migración 0015 (`companero_y_cambios_nivel`).
+  - Va en la migración 0016 (`metas_y_planes`).
   - Seguridad: `core/cabeceras.py` (CSP y demás cabeceras) y `core/crypto.py` (AES-GCM para las notas; `CIFRADO_KEY` es opcional).
 - **Frontend** (`frontend/`): React + Vite + TypeScript.
   - Sistema de diseño en `src/tema.css` (se importa después de `styles.css`).
@@ -30,6 +30,7 @@ Demo para un congreso: apoyo emocional y académico para niños con TDAH/TEA, ba
 - Aprendizaje (`src/aprendizaje`, `backend/app/modules/aprendizaje`): 5 estilos visual/auditivo/lectoescritura/movimiento/mixto (en preferencias, con `estilo_auto`), juegos para contar (patos, peces, manzanas, globos), rachas y colección, preguntas por edad (5/6/8/10) y desempeño, estilo sugerido por condición al registrar, motor adaptativo en `adaptativo.py`, historial con conclusiones por reglas y notas del especialista. Modos para el niño y niveles como mundos (Jardín, Montaña, Espacio) en `niveles.ts` y `ViajeNiveles.tsx`. Especificación en `docs/pedagogia/estilos_y_niveles.md`.
 - Mundos con fotos reales de dominio público (9 mundos × 5 fotos, más 8 compañeros) en `frontend/public/imagenes` (`catalogo.json`), obtenidas con `scripts/imagenes_libres.py`. Revisar siempre las fotos a mano antes de usarlas. Nunca personajes con marca (Disney, Marvel, anime). Créditos en `docs/legal/creditos_imagenes.md`.
 - La familia decide los mundos, el mundo fijo, el compañero, las animaciones calmadas y `adaptar_en_sesion`. La dificultad cambia en plena sesión (`POST /sesiones/{id}/ajustar-nivel`, máximo 3 veces) y cada cambio queda en `cambios_nivel` con su motivo.
+- Metas con recompensa (`modules/metas`): las pone la familia con PIN y el avance se calcula de las sesiones. Plan del especialista (`modules/planes`): se aplica al congelar los ajustes (estilo, preguntas, `nivel_max`), la indicación va cifrada y la familia lo puede quitar. Momento de oro: `momento_oro()` en `aprendizaje/service.py`. Calma guiada: `aprendizaje/Calma.tsx`. Informe para el colegio: `padres/InformeColegio.tsx`.
 - Apoyo en niveles 0/1/2/3. Prioridad de las pistas: las del admin, luego las del banco y al final las automáticas (`backend/app/modules/apoyo`).
 - Asistente: Gemini por REST (`asistente/proveedores.py`). Filtra las partes `thought` y las respuestas en inglés o cortadas.
 

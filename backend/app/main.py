@@ -33,6 +33,9 @@ from app.modules.admin_apoyo.router import router as admin_apoyo_router
 from app.modules.aprendizaje.router import router as aprendizaje_router
 from app.modules.aprendizaje.router import router_especialista as aprendizaje_especialista_router
 from app.modules.monitoreo.router import router as monitoreo_router
+from app.modules.metas.router import router as metas_router
+from app.modules.planes.router import router_especialista as planes_especialista_router
+from app.modules.planes.router import router_familia as planes_familia_router
 from app.modules.admin.investigacion import router as investigacion_router
 
 app = FastAPI(title="NeuroBridge API")
@@ -71,6 +74,9 @@ app.include_router(admin_apoyo_router)
 app.include_router(aprendizaje_router)
 app.include_router(aprendizaje_especialista_router)
 app.include_router(monitoreo_router)
+app.include_router(metas_router)
+app.include_router(planes_especialista_router)
+app.include_router(planes_familia_router)
 app.include_router(investigacion_router)
 
 @app.get("/salud")

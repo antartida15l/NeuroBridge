@@ -6,6 +6,8 @@ import { Patito, Palma } from "../aprendizaje/Dibujos";
 import { ESTILOS, type Estilo } from "../aprendizaje/escenas";
 import { MODOS } from "../aprendizaje/niveles";
 import ExperienciaNino from "./ExperienciaNino";
+import Metas, { PlanesFamilia } from "./Metas";
+import InformeColegio from "./InformeColegio";
 import VistaAprendizaje, { type Historial } from "../aprendizaje/VistaAprendizaje";
 import { Icono } from "../marca/Iconos";
 import Cargando from "../marca/Cargando";
@@ -31,6 +33,7 @@ export default function Aprendizaje() {
   const [ninoId, setNinoId] = useState("");
   const [dias, setDias] = useState(90);
   const [h, setH] = useState<Historial | null>(null);
+  const [informe, setInforme] = useState(false);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [estado, setEstado] = useState("");
@@ -94,10 +97,15 @@ export default function Aprendizaje() {
             <button className="boton translucido icono-solo" aria-label="Imprimir o guardar como PDF" title="Imprimir o guardar como PDF" onClick={() => window.print()}>
               <Icono nombre="documento" tam={18} />
             </button>
+            <button className="boton secundario pequeno" disabled={!h || !nino} onClick={() => setInforme(true)} data-testid="abrir-informe">
+              <Icono nombre="reporte" tam={16} /> Informe para el colegio
+            </button>
           </div>
+          {informe && h && nino && <InformeColegio h={h} nombre={nino.nombre} edad={nino.edad} onCerrar={() => setInforme(false)} />}
 
           {nino && (
             <div className="no-imprimir">
+              <PlanesFamilia ninoId={nino.id} />
               <h3 className="av-titulo">¿Cómo aprende mejor {nino.nombre}?</h3>
               <p className="suave" style={{ marginTop: -6 }}>
                 Con {nino.edad} años, cada sesión tiene hasta {preguntasPorEdad(nino.edad)} preguntas. Si le cuesta, se frustra o se distrae, el sistema se adapta solo (dibujos, voz, pistas o pausas) y lo verás en el historial.
@@ -128,6 +136,7 @@ export default function Aprendizaje() {
                 </dl>
               </details>
               <ExperienciaNino nombre={nino.nombre} actual={actual} listo={listo} guardar={(c, ok) => void guardarNino(c, ok)} />
+              <Metas ninoId={nino.id} nombre={nino.nombre} />
               <p className="apr-estado suave" role="status">{estado}</p>
               {h?.proxima && (
                 <div className="apr-proxima" data-testid="proxima-sesion">

@@ -86,6 +86,31 @@ Durante la sesión salta de alegría con cada acierto y al final se muestra cuá
 Mundos permitidos, mundo fijo, compañero sí o no, animaciones calmadas (sin saltos ni confeti) y si la
 dificultad se adapta durante la sesión.
 
+## 3c. Calma antes de seguir
+Cuando se detecta frustración, o cuando el adulto envía «Respirar juntos», aparece una burbuja de
+respiración guiada (inhalar 4 s y exhalar 5 s). Con cámara, vuelve a la pregunta cuando su cara se ve
+tranquila 3 lecturas seguidas, tras al menos 2 respiraciones. Sin cámara, tras 3 respiraciones. El
+niño siempre puede decir «Ya estoy bien». Nunca se le dice «estás enojado».
+
+## 3d. Momento de oro
+Con 3 sesiones o más, el historial sugiere la franja del día y la duración en que rinde mejor
+(puntaje = 0,6 × aciertos + 0,4 × atención). Si su atención cae en un minuto concreto, no recomienda
+sesiones más largas que eso. Indica la confianza según cuántas sesiones hay.
+
+## 3e. Metas con recompensa
+La familia pone hasta 3 metas a la vez (sesiones, aciertos o minutos en 3 a 30 días) con un premio que
+sea una experiencia juntos. El niño ve su avance al terminar cada sesión y una celebración al cumplirla.
+
+## 3f. Plan del especialista
+Con acceso vigente, el especialista fija por actividad el estilo, el nivel máximo, las preguntas por
+sesión, las sesiones por semana y una indicación (que se guarda cifrada). El sistema lo aplica solo al
+abrir cada sesión: el plan manda sobre la elección automática. La familia lo ve y lo puede quitar.
+
+## 3g. Informe para el colegio
+Desde Aprendizaje, la familia genera un informe listo para imprimir o guardar en PDF. Elige qué
+incluir (atención, emociones, cambios de nivel, notas del especialista). Nunca incluye la condición ni
+imágenes.
+
 ## 3b. Capa de juego
 - **Racha**: contador con cohete desde 2 aciertos; celebración a los 3, 5 y 8.
 - **Colección del día**: cada acierto deja su figura (patito, pez, objeto) en la pantalla final.

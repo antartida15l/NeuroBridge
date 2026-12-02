@@ -322,3 +322,67 @@
 .apr-niveles li { display: flex; gap: 10px; align-items: flex-start; line-height: 1.45; }
 .apr-niveles li.baja .apr-c-ico { color: var(--sol-oscuro); background: var(--sol-suave); }
 .apr-niveles li.sube .apr-c-ico { color: #0b7a3c; background: var(--exito-suave); }
+
+/* Calma: respiración guiada antes de seguir */
+.calma { text-align: center; max-width: 460px; }
+.calma h1 { font-size: clamp(1.7rem, 5vw, 2.3rem); margin: 0 0 6px; }
+.calma-burbuja { width: 190px; height: 190px; margin: 18px auto; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffffff 0%, #bfeee8 35%, #6fcfc3 100%); box-shadow: 0 10px 40px rgba(18, 181, 166, 0.35);
+  transform: scale(0.6); transition: transform 4s ease-in-out; }
+.calma-burbuja.inhala { transform: scale(1); }
+.calma-burbuja.exhala { transform: scale(0.6); transition-duration: 5s; }
+.calma-cuenta { font-weight: 700; color: var(--suave); }
+/* Con movimiento reducido la burbuja no crece: cambia de color para marcar el ritmo */
+@media (prefers-reduced-motion: reduce) {
+  .calma-burbuja, .calma-burbuja.inhala, .calma-burbuja.exhala { transform: scale(0.85); transition: background 0.3s; }
+  .calma-burbuja.exhala { background: radial-gradient(circle at 35% 30%, #ffffff 0%, #d9e6ff 40%, #8fb3ff 100%); }
+}
+.calmado .calma-burbuja { transition-duration: 4s !important; }
+
+/* Metas y plan */
+.metas { margin: 22px 0 8px; }
+.metas-lista { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 10px; }
+.meta { display: grid; gap: 6px; padding: 12px 14px; border-radius: 16px; border: 1px solid var(--linea); background: #fff; }
+.meta.cumplida { border-color: #9fe3b8; background: var(--exito-suave); }
+.meta-cab { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: center; }
+.meta .boton { justify-self: start; }
+.metas-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; align-items: end; }
+.metas-form label { display: grid; gap: 4px; font-weight: 700; font-size: 0.92rem; }
+.metas-form input, .metas-form select { min-height: 44px; }
+.metas-premio { grid-column: span 2; }
+@media (max-width: 520px) { .metas-premio { grid-column: auto; } }
+.plan-fila { display: grid; gap: 4px; }
+.plan-fila + .plan-fila { border-top: 1px solid rgba(0,0,0,0.08); padding-top: 10px; }
+.plan-fila .boton { justify-self: start; }
+
+/* Momento de oro */
+.apr-oro { display: flex; gap: 12px; align-items: center; padding: 14px 16px; border-radius: 18px; background: linear-gradient(90deg, #fff5df, #fffbe6); border: 1px solid #f5dc7a; margin-bottom: 16px; }
+.apr-oro .apr-c-ico { background: #fff; color: var(--sol-oscuro); }
+
+/* Meta en la pantalla final del niño */
+.meta-nino { display: grid; gap: 6px; width: 100%; max-width: 460px; margin: 4px auto 10px; padding: 12px 14px; border-radius: 22px; background: #fff; border: 1px solid var(--linea); box-shadow: var(--sombra-s); text-align: left; }
+.meta-nino.cumplida { background: var(--exito-suave); border-color: #9fe3b8; }
+.meta-nino strong { font-size: 1.05rem; }
+
+/* Informe para el colegio */
+.informe-modal { max-width: 880px; width: min(880px, 96vw); max-height: 92vh; overflow: auto; display: grid; gap: 16px; }
+.informe-opciones { display: grid; gap: 10px; }
+.informe-opciones label { display: grid; gap: 4px; font-weight: 700; }
+.informe-opciones input:not([type="checkbox"]) { min-height: 44px; }
+.informe-checks { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.informe-checks label { display: flex; align-items: center; gap: 6px; font-weight: 600; min-height: 44px; }
+.informe-hoja { background: #fff; color: #1d2433; padding: 28px 32px; border: 1px solid var(--linea); border-radius: 12px; font-size: 0.98rem; line-height: 1.5; }
+.informe-hoja h1 { font-size: 1.5rem; margin: 0 0 4px; }
+.informe-hoja h2 { font-size: 1.08rem; margin: 18px 0 6px; padding-bottom: 4px; border-bottom: 2px solid #e6ebf3; }
+.informe-hoja table { width: 100%; border-collapse: collapse; }
+.informe-hoja th, .informe-hoja td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #e6ebf3; }
+.informe-hoja ul { margin: 0; padding-left: 20px; }
+.informe-datos { list-style: none; padding: 0 !important; }
+.informe-hoja footer { margin-top: 22px; font-size: 0.8rem; color: #5b6577; }
+@media print {
+  body.imprimiendo-informe #root { display: none !important; }
+  body.imprimiendo-informe .informe-fondo { position: static !important; background: none !important; padding: 0 !important; }
+  body.imprimiendo-informe .informe-modal { max-height: none; overflow: visible; box-shadow: none; padding: 0; width: auto; }
+  body.imprimiendo-informe .no-imprimir { display: none !important; }
+  body.imprimiendo-informe .informe-hoja { border: 0; padding: 0; }
+}

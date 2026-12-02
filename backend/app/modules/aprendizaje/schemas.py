@@ -85,6 +85,7 @@ class HistorialOut(BaseModel):
     conclusiones: list[Conclusion]
     notas: list[NotaOut]
     cambios_nivel: list["CambioNivel"] = []
+    momento_oro: "MomentoOro | None" = None
     puede_escribir: bool = True
     proxima: "Proxima | None" = None
 
@@ -101,6 +102,14 @@ class Proxima(BaseModel):
     recomendacion: Recomendacion
     preguntas: int
     motivo: str
+
+
+class MomentoOro(BaseModel):
+    franja: Literal["manana", "tarde", "noche"] | None
+    minutos: int | None
+    confianza: Literal["baja", "media", "alta"]
+    sesiones: int
+    texto: str
 
 
 class CambioNivel(BaseModel):

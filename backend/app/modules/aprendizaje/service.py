@@ -209,6 +209,52 @@ def conclusiones(sesiones: list[dict], por_habilidad: list[dict], por_estilo: li
     return c
 
 
+def momento_oro(sesiones: list[dict], por_minuto: list[dict]) -> dict | None:
+    """Cuándo y cuánto rinde mejor: franja del día y duración, según sus propias sesiones.
+    Puntaje = 0,6 × aciertos + 0,4 × atención (sin cámara, solo aciertos). Necesita 3 sesiones o más."""
+    validas = [s for s in sesiones if s["precision"] is not None and s["duracion_s"] > 30]
+    if len(validas) < 3:
+        return None
+
+    def puntaje(ss: list[dict]) -> float:
+        prec = sum(s["precision"] for s in ss) / len(ss)
+        aten = [s["atencion"] for s in ss if s["atencion"] is not None]
+        return 0.6 * prec + 0.4 * (sum(aten) / len(aten)) if aten else prec
+
+    franjas: dict[str, list[dict]] = defaultdict(list)
+    for s in validas:
+        franjas[s["franja"]].append(s)
+    candidatas = {k: v for k, v in franjas.items() if len(v) >= 2}
+    franja = max(candidatas, key=lambda k: puntaje(candidatas[k])) if candidatas else None
+
+    # Duración: tramo de minutos con mejor puntaje; si la atención cae en un minuto, no pasar de ahí
+    tramos = {"corta": [s for s in validas if s["duracion_s"] <= 360],
+              "media": [s for s in validas if 360 < s["duracion_s"] <= 720],
+              "larga": [s for s in validas if s["duracion_s"] > 720]}
+    tramos = {k: v for k, v in tramos.items() if len(v) >= 2}
+    minutos = None
+    if tramos:
+        mejor = max(tramos, key=lambda k: puntaje(tramos[k]))
+        durs = sorted(s["duracion_s"] for s in tramos[mejor])
+        minutos = max(3, round(durs[len(durs) // 2] / 60))
+    puntos = [p for p in por_minuto if p["atencion"] is not None]
+    if len(puntos) >= 4:
+        inicio = sum(p["atencion"] for p in puntos[:2]) / 2
+        caida = next((p["minuto"] for p in puntos[2:] if inicio - p["atencion"] >= 0.15), None)
+        if caida is not None:
+            minutos = min(minutos or caida, max(3, caida))
+    if franja is None and minutos is None:
+        return None
+    partes = []
+    if franja:
+        partes.append(NOMBRE_FRANJA[franja])
+    if minutos:
+        partes.append(f"sesiones de unos {minutos} minutos")
+    confianza = "alta" if len(validas) >= 10 else "media" if len(validas) >= 6 else "baja"
+    return {"franja": franja, "minutos": minutos, "confianza": confianza, "sesiones": len(validas),
+            "texto": "Rinde mejor " + " y con ".join(partes) + "."}
+
+
 def _notas(db: Session, nino_id: str) -> list[dict]:
     filas = db.execute(
         text("""SELECT n.id::text AS id, n.autor_rol, n.tipo, n.estilo_sugerido, n.texto, n.creado_en,
@@ -246,6 +292,7 @@ def historial(db: Session, nino_id: str, dias: int) -> dict:
         "conclusiones": conclusiones(sesiones, por_habilidad, por_estilo, emo["emociones"], emo["por_minuto"]),
         "notas": _notas(db, nino_id),
         "cambios_nivel": niveles.listar(db, nino_id, dias),
+        "momento_oro": momento_oro(sesiones, emo["por_minuto"]),
     }
 
 

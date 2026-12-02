@@ -27,6 +27,7 @@ import { BotonPadres, PanelSupervision, PedirPin } from "../supervision/Supervis
 import Cargando from "../marca/Cargando";
 import Escena from "../aprendizaje/Escena";
 import Muevete from "../aprendizaje/Muevete";
+import Calma from "../aprendizaje/Calma";
 import { Dibujo, Figura, Patito } from "../aprendizaje/Dibujos";
 import ApoyoLectura from "../aprendizaje/ApoyoLectura";
 import { ModoDeHoy, ViajeNiveles } from "../aprendizaje/ViajeNiveles";
@@ -36,6 +37,7 @@ import { escenaDe, escenaVisibleAlInicio, invitaATocar, type Adaptacion, type Es
 import ElegirMundo from "../aprendizaje/ElegirMundo";
 import { BurbujaCompanero, TarjetaCompanero } from "../aprendizaje/Companero";
 import { itemDe, urlFoto, useCatalogo, type EstadoCompanero, type MundoId } from "../aprendizaje/mundos";
+import type { Meta } from "../padres/Metas";
 
 type Premio = { tema: Tema; i: number } | { objeto: Objeto } | { src: string };
 const premioDe = (e: ReturnType<typeof escenaDe>, i: number): Premio => {
@@ -73,7 +75,7 @@ export default function PantallaSesion() {
   const [retro, setRetro] = useState<Retro>(null);
   const [verificando, setVerificando] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
-  const [pausa, setPausa] = useState<{ motivo: PausaEnvio["motivo"]; restante: number; juego?: boolean; mover?: boolean } | null>(null);
+  const [pausa, setPausa] = useState<{ motivo: PausaEnvio["motivo"]; restante: number; juego?: boolean; mover?: boolean; calma?: boolean } | null>(null);
   // «Terminar» pide confirmación con una ventana propia (no window.confirm: congela la página y en tableta se ve diminuta)
   const [confirmaFin, setConfirmaFin] = useState(false);
   const modalFin = useDialogo<HTMLDivElement>(confirmaFin, () => setConfirmaFin(false));
@@ -118,6 +120,9 @@ export default function PantallaSesion() {
   const [companeroFin, setCompaneroFin] = useState<EstadoCompanero | null>(null);
   const [felizComp, setFelizComp] = useState(0);
   const [calmado, setCalmado] = useState(false);
+  // Metas que puso la familia: se ven al terminar, con su avance
+  const [metasAntes, setMetasAntes] = useState<Meta[]>([]);
+  const [metasFin, setMetasFin] = useState<Meta[] | null>(null);
   // Teclado y lector de pantalla: el foco no se pierde al cambiar de ejercicio ni al entrar en pausa
   const enunciadoRef = useRef<HTMLHeadingElement>(null);
   const opcionesRef = useRef<HTMLDivElement>(null);
@@ -220,18 +225,18 @@ export default function PantallaSesion() {
     }
     S.pausaActual = null;
   }
-  function empezarPausa(motivo: PausaEnvio["motivo"], juego = false, mover = false) {
+  function empezarPausa(motivo: PausaEnvio["motivo"], juego = false, mover = false, calma = false) {
     if (S.fase !== "jugando") return;
     detenerReloj();
     callarVoz();
     S.pausaActual = { motivo, inicioS: segundos(), desde: performance.now() };
     if (motivo === "sugerida") adaptar("pausa");
-    setPausa({ motivo, restante: sesion?.ajustes.pausa_seg ?? 30, juego, mover });
+    setPausa({ motivo, restante: sesion?.ajustes.pausa_seg ?? 30, juego, mover, calma });
     setAviso(null);
     setOfertaJuego(false);
     cambiarFase("pausa");
     if (mover) S.ultimaPausaProgS = S.activoS;
-    if (!juego && !mover) {
+    if (!juego && !mover && !calma) {
       sonido("pausa");
       void hablar(["Hagamos una pausa.", "Respira despacio, con el círculo."]);
     }
@@ -260,6 +265,14 @@ export default function PantallaSesion() {
     };
     try {
       setResultado(await api<CierreResultado>(`/sesiones/${sesion.id}/cerrar`, { cuerpo }));
+      void api<Meta[]>(`/metas/ninos/${ninoId}/vigentes`).then((m) => {
+        setMetasFin(m);
+        const nueva = m.find((x) => x.cumplida && !metasAntes.find((a) => a.id === x.id)?.cumplida);
+        if (nueva) {
+          sonido("estrella");
+          void decir(`¡Cumpliste tu meta! Ganaste: ${nueva.recompensa}`);
+        }
+      }).catch(() => undefined);
       if (companero?.animal && ninoId) void api<EstadoCompanero>(`/aprendizaje/ninos/${ninoId}/companero`).then(setCompaneroFin).catch(() => undefined);
       cambiarFase("fin");
       // Fase C: resumen de emociones y atención por ejercicio (solo números; sin cámara no lleva datos de la cámara)
@@ -339,6 +352,7 @@ export default function PantallaSesion() {
         S.lote = lote;
         S.nivelSesion = lote[0]?.nivel ?? 1;
         S.sesionId = s.id;
+        void api<Meta[]>(`/metas/ninos/${ninoId}/vigentes`).then(setMetasAntes).catch(() => undefined);
         // Si las preferencias tardan, la sesión no se queda esperando (sigue con los dibujos clásicos)
         window.setTimeout(() => setPreparandoMundo(false), 6000);
         setEjercicios(lote);
@@ -569,7 +583,7 @@ export default function PantallaSesion() {
       empezarPausa("sugerida");
     } else if (tipo === "respirar") {
       aviso("Vamos a respirar juntos");
-      empezarPausa("sugerida", true);
+      empezarPausa("sugerida", false, false, true);
     }
   }
   const enviarVivo = transmision.enviar;
@@ -934,6 +948,20 @@ export default function PantallaSesion() {
               </div>
             )}
             {companeroFin && <TarjetaCompanero antes={companero} despues={companeroFin} />}
+            {metasFin?.slice(0, 2).map((m) => {
+              const recien = m.cumplida && !metasAntes.find((a) => a.id === m.id)?.cumplida;
+              return (
+                <section key={m.id} className={`meta-nino ${m.cumplida ? "cumplida" : ""}`} data-testid="meta-nino">
+                  <strong role="status">{recien ? `¡Cumpliste tu meta! Ganaste: ${m.recompensa}` : m.cumplida ? `Meta cumplida: ${m.recompensa}` : `Tu meta: ${m.texto}`}</strong>
+                  {!m.cumplida && <>
+                    <div className="viaje-barra" role="progressbar" aria-valuemin={0} aria-valuemax={m.objetivo} aria-valuenow={m.avance} aria-label={`Llevas ${m.avance} de ${m.objetivo}`}>
+                      <span style={{ width: `${Math.max(4, (m.avance / m.objetivo) * 100)}%` }} />
+                    </div>
+                    <small>Llevas {m.avance} de {m.objetivo} · Premio: {m.recompensa}</small>
+                  </>}
+                </section>
+              );
+            })}
             {avance && <ViajeNiveles avance={avance} />}
             {coleccion.length > 0 && (
               <div className="coleccion" data-testid="coleccion">
@@ -1124,7 +1152,8 @@ export default function PantallaSesion() {
         <div className="ss-flotante juego" role="status" data-testid="oferta-juego">
           <span className="ico-circ"><Icono nombre="corazon" tam={20} /></span>
           <span>¿Quieres un juego para descansar un momento?</span>
-          <button className="boton pequeno" onClick={() => acciones.current.empezarPausa("sugerida", true)} data-testid="aceptar-juego">Sí, vamos</button>
+          <button className="boton pequeno" onClick={() => acciones.current.empezarPausa("sugerida", false, false, true)} data-testid="aceptar-calma">Respirar conmigo</button>
+          <button className="boton pequeno" onClick={() => acciones.current.empezarPausa("sugerida", true)} data-testid="aceptar-juego">Un juego</button>
           <button className="boton secundario pequeno" onClick={() => setOfertaJuego(false)}>Seguir</button>
         </div>
       )}
@@ -1168,8 +1197,10 @@ export default function PantallaSesion() {
       )}
 
       {fase === "pausa" && pausa && (
-        <div className="ss-capa" role="dialog" aria-modal="true" aria-label={pausa.mover ? "Pausa para moverse" : pausa.juego ? "Juego para descansar" : "Pausa"} data-testid="pausa" ref={capaPausa} tabIndex={-1}>
-          {pausa.mover ? (
+        <div className="ss-capa" role="dialog" aria-modal="true" aria-label={pausa.calma ? "Respirar con calma" : pausa.mover ? "Pausa para moverse" : pausa.juego ? "Juego para descansar" : "Pausa"} data-testid="pausa" ref={capaPausa} tabIndex={-1}>
+          {pausa.calma ? (
+            <Calma emocion={ultima?.emocion as string | null | undefined} rostro={ultima?.rostro} decir={(t) => void decir(t)} onListo={reanudar} />
+          ) : pausa.mover ? (
             <Muevete ronda={S.rondasMovimiento} decir={(t) => void decir(t)} onListo={reanudar} />
           ) : pausa.juego ? (
             <MiniJuego onTerminar={reanudar} />

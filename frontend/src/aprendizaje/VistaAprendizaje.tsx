@@ -18,6 +18,7 @@ export type Historial = {
   por_minuto: { minuto: number; atencion: number | null }[];
   conclusiones: { tipo: "fortaleza" | "atencion" | "cuidado" | "sugerencia" | "info"; texto: string }[];
   notas: Nota[];
+  momento_oro?: { franja: "manana" | "tarde" | "noche" | null; minutos: number | null; confianza: "baja" | "media" | "alta"; sesiones: number; texto: string } | null;
   cambios_nivel?: { id: number; habilidad: string; de_nivel: number; a_nivel: number; momento: "sesion" | "cierre"; texto: string; creado_en: string }[];
   proxima?: { estilo: Estilo; estilo_origen: "familia" | "automatico"; recomendacion: { estilo: Estilo; explorando: boolean; motivo: string }; preguntas: number; motivo: string } | null;
 };
@@ -80,6 +81,14 @@ export default function VistaAprendizaje({ h, rol, onNota, onBorrar, idPropio }:
           </div>
         ))}
       </div>
+
+      {h.momento_oro && (
+        <div className="apr-oro" data-testid="momento-oro" role="note">
+          <span className="apr-c-ico" aria-hidden="true"><Icono nombre="sol" tam={18} /></span>
+          <span><strong>Momento de oro.</strong> {h.momento_oro.texto}{" "}
+            <small className="suave">Según {h.momento_oro.sesiones} sesiones (confianza {h.momento_oro.confianza}). Una sugerencia, no una regla.</small></span>
+        </div>
+      )}
 
       <section className="tarjeta apr-concl" aria-labelledby="apr-concl-t">
         <h3 id="apr-concl-t"><Icono nombre="chispa" tam={18} /> Conclusiones del sistema</h3>

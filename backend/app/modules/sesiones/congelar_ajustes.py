@@ -42,4 +42,10 @@ def congelar(db: Session, padre_id: str, nino: dict, habilidad: str) -> dict:
     ajustes["camara"] = consentimiento_vigente(db, padre_id, "camara")
     ajustes["congelado_en"] = datetime.now(timezone.utc).isoformat()
     ajustes["atencion"] = dict(PARAMS_ATENCION)
-    return ajustes
+    # Plan del especialista para esta actividad (si hay uno vigente): manda sobre lo anterior
+    from app.modules.planes.router import aplicar
+    try:
+        nivel = int(((nino.get("dominio") or {}).get(habilidad) or {}).get("nivel", 1))
+    except (TypeError, ValueError):
+        nivel = 1
+    return aplicar(db, nino["id"], habilidad, ajustes, nivel)

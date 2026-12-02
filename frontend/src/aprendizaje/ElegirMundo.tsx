@@ -1,15 +1,17 @@
 import { useState, type FormEvent } from "react";
-import { COMPANEROS, fotoCompanero, MUNDO_INFO, portada, urlFoto, useCatalogo, type MundoId } from "./mundos";
+import { COMPANEROS, fotoCompanero, MUNDO_INFO, portada, urlFoto, useCatalogo, type ItemFoto, type MundoId } from "./mundos";
 import "./aprendizaje.css";
 
 /**
  * Pantalla de inicio del niño: elige a qué mundo va hoy (de los que su familia permite)
  * y, la primera vez, elige su compañero y le pone nombre. Todo con fotos y textos grandes.
  */
-export default function ElegirMundo({ permitidos, pedirCompanero, onListo, decir }: {
+export default function ElegirMundo({ permitidos, pedirCompanero, onListo, decir, casa = [] }: {
   permitidos: MundoId[];
   pedirCompanero: boolean;
-  onListo: (r: { mundo: MundoId; companero?: { animal: string; nombre: string } }) => void;
+  onListo: (r: { mundo: MundoId | "casa"; companero?: { animal: string; nombre: string } }) => void;
+  /** Fotos propias de la familia (solo en este dispositivo) */
+  casa?: ItemFoto[];
   decir: (t: string) => void;
 }) {
   const cat = useCatalogo();
@@ -61,6 +63,15 @@ export default function ElegirMundo({ permitidos, pedirCompanero, onListo, decir
     <section className="elegir" data-testid="elegir-mundo" aria-labelledby="el-m">
       <h1 id="el-m">¿A qué mundo vamos hoy?</h1>
       <div className="elegir-rejilla mundos">
+        {casa.length > 0 && (
+          <button type="button" className="elegir-tarjeta mundo" style={{ ["--mundo" as string]: "#8a4fd1" }}
+            onClick={() => { decir("¡Vamos a jugar con las cosas de tu casa!"); onListo({ mundo: "casa", companero: animal ? { animal, nombre: nombre.trim() } : undefined }); }}
+            data-testid="mundo-casa">
+            <img src={casa[0].src} alt="" />
+            <span>Mi casa</span>
+            <small>Con tus propias cosas</small>
+          </button>
+        )}
         {permitidos.map((m) => {
           const p = portada(cat, m);
           return (

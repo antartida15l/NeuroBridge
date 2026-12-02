@@ -5,7 +5,7 @@ Demo para un congreso: apoyo emocional y académico para niños con TDAH/TEA, ba
 ## Stack
 - **Backend** (`backend/`): FastAPI + PostgreSQL + Alembic.
   - SQL crudo con `text()`; esquemas pydantic v2 estrictos; tests con pytest.
-  - Va en la migración 0016 (`metas_y_planes`).
+  - Va en la migración 0017 (`album`).
   - Seguridad: `core/cabeceras.py` (CSP y demás cabeceras) y `core/crypto.py` (AES-GCM para las notas; `CIFRADO_KEY` es opcional).
 - **Frontend** (`frontend/`): React + Vite + TypeScript.
   - Sistema de diseño en `src/tema.css` (se importa después de `styles.css`).
@@ -31,6 +31,7 @@ Demo para un congreso: apoyo emocional y académico para niños con TDAH/TEA, ba
 - Mundos con fotos reales de dominio público (9 mundos × 5 fotos, más 8 compañeros) en `frontend/public/imagenes` (`catalogo.json`), obtenidas con `scripts/imagenes_libres.py`. Revisar siempre las fotos a mano antes de usarlas. Nunca personajes con marca (Disney, Marvel, anime). Créditos en `docs/legal/creditos_imagenes.md`.
 - La familia decide los mundos, el mundo fijo, el compañero, las animaciones calmadas y `adaptar_en_sesion`. La dificultad cambia en plena sesión (`POST /sesiones/{id}/ajustar-nivel`, máximo 3 veces) y cada cambio queda en `cambios_nivel` con su motivo.
 - Metas con recompensa (`modules/metas`): las pone la familia con PIN y el avance se calcula de las sesiones. Plan del especialista (`modules/planes`): se aplica al congelar los ajustes (estilo, preguntas, `nivel_max`), la indicación va cifrada y la familia lo puede quitar. Momento de oro: `momento_oro()` en `aprendizaje/service.py`. Calma guiada: `aprendizaje/Calma.tsx`. Informe para el colegio: `padres/InformeColegio.tsx`.
+- Álbum permanente (`aprendizaje/album.py`, `/album/:ninoId`): las cartas se validan contra `catalogo.json` y nunca hay más cartas que aciertos. Cuentos por mundo: `aprendizaje/cuentos.ts`. Ficha «Así aprende»: `ficha()` en `service.py`. Modo aula: `GET /especialista/monitoreo/aula`. «Mi casa»: `aprendizaje/miMundo.ts`, fotos propias guardadas solo en el navegador; las fotos con caras se rechazan con MediaPipe en modo IMAGE.
 - Apoyo en niveles 0/1/2/3. Prioridad de las pistas: las del admin, luego las del banco y al final las automáticas (`backend/app/modules/apoyo`).
 - Asistente: Gemini por REST (`asistente/proveedores.py`). Filtra las partes `thought` y las respuestas en inglés o cortadas.
 

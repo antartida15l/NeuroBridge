@@ -159,7 +159,12 @@ def test_los_puntos_de_concentracion_se_guardan_pero_no_cambian_la_nota(client, 
                            json={"respuestas": resp, "puntos_concentracion": puntos}).json()
     client.post(f"/sesiones/{juego['sesion']}/cerrar", headers=juego["padre"], json={"respuestas": []})
     sin, con = jugar(0), jugar(7)
-    assert sin["nota"] == con["nota"]
+    # El motor adaptativo puede cambiar el número de preguntas entre sesiones: se compara la nota de
+    # cada sesión con la que daría la misma calificación sin puntos (los puntos no deben sumar nada)
+    from app.modules.sesiones.calificacion import calcular_nota
+    for r in (sin, con):
+        n = r["kpi"]["respondidas"]
+        assert r["nota"] == calcular_nota([(1, True, 1)] * n, r["kpi"]["objetivo"])[0]
     assert "puntos_concentracion" not in sin["kpi"] and con["kpi"]["puntos_concentracion"] == 7
 
 

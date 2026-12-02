@@ -44,6 +44,7 @@ class SesionAprendizaje(BaseModel):
     distracciones: int = 0
     pausas: int = 0
     franja: Literal["manana", "tarde", "noche"] | None = None
+    mundo: str | None = None
 
 
 class Grupo(BaseModel):
@@ -86,6 +87,7 @@ class HistorialOut(BaseModel):
     notas: list[NotaOut]
     cambios_nivel: list["CambioNivel"] = []
     momento_oro: "MomentoOro | None" = None
+    ficha: dict | None = None
     puede_escribir: bool = True
     proxima: "Proxima | None" = None
 

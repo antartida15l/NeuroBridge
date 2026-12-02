@@ -1637,3 +1637,15 @@ a.boton { display: inline-flex; align-items: center; justify-content: center; }
 .mon-datos dd { margin: 2px 0 0; font-weight: 800; font-size: 1.05rem; }
 .mon-alertas { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .mon-alertas li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--linea); flex-wrap: wrap; }
+
+/* Modo aula */
+.aula-boton { width: 100%; justify-content: center; margin-bottom: 12px; min-height: 44px; }
+.aula-rejilla { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.aula-tarjeta { display: grid; gap: 6px; padding: 14px; border-radius: 18px; background: #fff; border: 2px solid var(--linea); box-shadow: var(--sombra-s); }
+.aula-tarjeta.atender { border-color: var(--coral); box-shadow: 0 0 0 4px var(--coral-suave); }
+.aula-tarjeta.inactivo { opacity: 0.7; }
+.aula-cab { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.aula-medidor { display: flex; align-items: center; gap: 8px; }
+.aula-medidor meter { flex: 1; }
+.aula-aviso { margin: 0; font-size: 0.88rem; display: flex; gap: 6px; align-items: flex-start; color: #9b2c1f; }
+.aula-tarjeta .boton { justify-self: start; min-height: 44px; }

@@ -73,7 +73,7 @@ le pone nombre. El compañero gana energía con su esfuerzo (10 por acierto y 5 
 Durante la sesión salta de alegría con cada acierto y al final se muestra cuánto creció.
 
 ### Dificultad dentro de la sesión
-- **Falla 2 seguidas** o **se detecta frustración** → las preguntas que faltan pasan a un nivel más sencillo.
+- **Le cuestan 2 seguidas** (no acierta o necesita 2 intentos o más) o **se detecta frustración** → las preguntas que faltan pasan a un nivel más sencillo.
 - **Acierta 4 seguidas al primer intento** → las preguntas que faltan pasan a un nivel más retador
   («¡Ahora vienen retos especiales!»).
 - Como mucho 3 cambios por sesión y al menos 3 preguntas entre un cambio y otro.
@@ -110,6 +110,27 @@ abrir cada sesión: el plan manda sobre la elección automática. La familia lo 
 Desde Aprendizaje, la familia genera un informe listo para imprimir o guardar en PDF. Elige qué
 incluir (atención, emociones, cambios de nivel, notas del especialista). Nunca incluye la condición ni
 imágenes.
+
+## 3h. Álbum permanente
+Cada acierto en un mundo de fotos le da la carta de esa foto. Las cartas no se pierden nunca y hay 45
+para coleccionar. Pueden ser **doradas** (si la gana en una racha de 5 o más) o **brillantes** (con 3
+o más estrellas de concentración). El servidor valida cada carta contra el catálogo y nunca acepta
+más cartas que aciertos.
+
+## 3i. Cuentos donde el niño es protagonista
+Cada mundo tiene una misión, por ejemplo encender el faro del arrecife o llegar a Saturno. Cada acierto
+avanza un paso del cuento y el final se celebra al terminar. El niño y su compañero son los
+protagonistas. El cuento nunca retrocede.
+
+## 3j. Mi casa (fotos propias)
+La familia agrega hasta 8 fotos de sus cosas (mascota, juguetes). Se reducen y se guardan **solo en
+ese dispositivo**, nunca en el servidor. Si el detector encuentra una cara en la foto, la rechaza.
+
+## 3k. Ficha «Así aprende» y modo aula
+La ficha reúne en una sola vista el estilo que mejor le funciona, el mejor momento, el mundo favorito,
+qué le ayuda (dibujos, pistas, pausas…), las distracciones y el nivel por actividad. El modo aula
+muestra al especialista, en un panel, a todos los niños cuya familia activó el monitoreo en vivo.
+Aparecen primero los que necesitan atención.
 
 ## 3b. Capa de juego
 - **Racha**: contador con cohete desde 2 aciertos; celebración a los 3, 5 y 8.

@@ -2,7 +2,9 @@ import { useState, type FormEvent } from "react";
 import { Icono, type NombreIcono } from "../marca/Iconos";
 import { fechaCorta, nombreHabilidad } from "../reportes/etiquetas";
 import { ESTILOS, type Estilo } from "./escenas";
+import { MUNDO_INFO, type MundoId } from "./mundos";
 import "./aprendizaje.css";
+const MUNDO_NIVEL = ["", "Jardín", "Montaña", "Espacio"];
 
 export type Grupo = { sesiones: number; respondidas: number; correctas: number; precision: number | null; atencion: number | null; malestar: number | null; tendencia: "sube" | "baja" | "estable" | null; habilidad?: string; estilo?: string };
 export type Nota = { id: string; autor_rol: "padre" | "especialista"; autor: string | null; tipo: string; estilo_sugerido: string | null; texto: string; creado_en: string };
@@ -18,6 +20,7 @@ export type Historial = {
   por_minuto: { minuto: number; atencion: number | null }[];
   conclusiones: { tipo: "fortaleza" | "atencion" | "cuidado" | "sugerencia" | "info"; texto: string }[];
   notas: Nota[];
+  ficha?: { estilo: string | null; estilo_precision: number | null; momento: string | null; mundo_favorito: string | null; niveles: Record<string, number>; le_ayuda: string[]; distracciones_por_sesion: number | null; sesiones: number } | null;
   momento_oro?: { franja: "manana" | "tarde" | "noche" | null; minutos: number | null; confianza: "baja" | "media" | "alta"; sesiones: number; texto: string } | null;
   cambios_nivel?: { id: number; habilidad: string; de_nivel: number; a_nivel: number; momento: "sesion" | "cierre"; texto: string; creado_en: string }[];
   proxima?: { estilo: Estilo; estilo_origen: "familia" | "automatico"; recomendacion: { estilo: Estilo; explorando: boolean; motivo: string }; preguntas: number; motivo: string } | null;
@@ -27,7 +30,7 @@ const pct = (v: number | null | undefined) => (v === null || v === undefined ? "
 const nombreEstilo = (e: string) => ESTILOS.find((x) => x.k === e)?.t ?? e;
 const EMOCION: Record<string, string> = { neutral: "Tranquilo", feliz: "Contento", triste: "Triste", enojo: "Enojado", miedo: "Con miedo", sorpresa: "Sorprendido", asco: "Desagrado", desprecio: "Desagrado" };
 const COLOR_EMO: Record<string, string> = { neutral: "#8b95a7", feliz: "#12a150", sorpresa: "#2f5bea", triste: "#7c5cfa", enojo: "#d92d3a", miedo: "#d4513f", asco: "#9a6400", desprecio: "#9a6400" };
-const ADAPT: Record<string, string> = { visual: "Dibujos", voz: "Aviso con voz", pausa: "Pausa", pista: "Pistas", escena_simple: "Escena simple" };
+const ADAPT: Record<string, string> = { visual: "Dibujos", voz: "Aviso con voz", pausa: "Pausa", pista: "Pistas", escena_simple: "Escena simple", baja_nivel: "Preguntas más sencillas", sube_nivel: "Retos más difíciles" };
 const CONCL: Record<string, { ico: NombreIcono; t: string }> = {
   fortaleza: { ico: "estrella", t: "Fortaleza" },
   atencion: { ico: "ojo", t: "Atención" },
@@ -66,7 +69,8 @@ export default function VistaAprendizaje({ h, rol, onNota, onBorrar, idPropio }:
     { ico: "estrella", v: pct(resumen.precision), t: "aciertos", c: "sol" },
     { ico: "reporte", v: resumen.minutos, t: "minutos", c: "violeta" },
     { ico: "ojo", v: pct(resumen.atencion), t: "atención media", c: "coral" },
-    { ico: "campana", v: resumen.sesiones ? (Math.round(((resumen.distracciones ?? 0) / resumen.sesiones) * 10) / 10).toLocaleString("es") : "—", t: "distracciones por sesión", c: "sol" },
+    // Igual que en la ficha: solo cuentan las sesiones con cámara (sin cámara no se pueden ver distracciones)
+    { ico: "campana", v: h.ficha?.distracciones_por_sesion != null ? h.ficha.distracciones_por_sesion.toLocaleString("es") : "—", t: "distracciones por sesión (con cámara)", c: "sol" },
   ];
   const emoTotal = h.emociones.reduce((s, e) => s + e.segundos, 0);
 
@@ -81,6 +85,20 @@ export default function VistaAprendizaje({ h, rol, onNota, onBorrar, idPropio }:
           </div>
         ))}
       </div>
+
+      {h.ficha && h.ficha.sesiones >= 2 && (
+        <section className="tarjeta ficha" aria-labelledby="apr-ficha-t" data-testid="ficha">
+          <h3 id="apr-ficha-t"><Icono nombre="usuario" tam={18} /> Así aprende</h3>
+          <dl className="ficha-datos">
+            <div><dt>Estilo que mejor le funciona</dt><dd>{h.ficha.estilo ? `${nombreEstilo(h.ficha.estilo)} (${pct(h.ficha.estilo_precision)})` : "Aún comparando"}</dd></div>
+            <div><dt>Mejor momento</dt><dd>{h.ficha.momento ?? "Aún sin datos suficientes"}</dd></div>
+            <div><dt>Mundo favorito</dt><dd>{h.ficha.mundo_favorito ? (MUNDO_INFO[h.ficha.mundo_favorito as MundoId]?.nombre ?? (h.ficha.mundo_favorito === "casa" ? "Mi casa" : h.ficha.mundo_favorito)) : "—"}</dd></div>
+            <div><dt>Le ayuda</dt><dd>{h.ficha.le_ayuda.length ? h.ficha.le_ayuda.join(", ") : "Aún sin un patrón claro"}</dd></div>
+            <div><dt>Distracciones por sesión</dt><dd>{h.ficha.distracciones_por_sesion != null ? h.ficha.distracciones_por_sesion.toLocaleString("es") : "—"}</dd></div>
+            <div><dt>Nivel por actividad</dt><dd>{Object.entries(h.ficha.niveles).map(([k, n]) => `${nombreHabilidad(k)}: ${MUNDO_NIVEL[n] ?? n}`).join(" · ") || "—"}</dd></div>
+          </dl>
+        </section>
+      )}
 
       {h.momento_oro && (
         <div className="apr-oro" data-testid="momento-oro" role="note">

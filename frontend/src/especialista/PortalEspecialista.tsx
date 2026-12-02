@@ -13,6 +13,7 @@ import EmocionesEspecialista from "../emociones/EmocionesEspecialista";
 import AprendizajeEspecialista from "./AprendizajeEspecialista";
 import MonitoreoEspecialista from "./MonitoreoEspecialista";
 import PlanEspecialista from "./PlanEspecialista";
+import ModoAula from "./ModoAula";
 import Cargando from "../marca/Cargando";
 import FondoVivo from "../marca/FondoVivo";
 
@@ -24,6 +25,7 @@ export default function PortalEspecialista() {
   const navegar = useNavigate();
   const [ninos, setNinos] = useState<NinoCompartido[] | null>(null);
   const [ninoId, setNinoId] = useState("");
+  const [aula, setAula] = useState(false);
   const [dias, setDias] = useState(30);
   const [reporte, setReporte] = useState<Reporte | null>(null);
   const [cargando, setCargando] = useState(false);
@@ -77,6 +79,11 @@ export default function PortalEspecialista() {
       <main className="contenedor">
         <div className="zona">
           <aside className="zona-lado no-imprimir">
+            {ninos?.some((n) => n.monitoreo_vivo) && (
+              <button className={`boton ${aula ? "" : "secundario"} aula-boton`} aria-pressed={aula} onClick={() => { setAula(true); setNinoId(""); }} data-testid="abrir-aula">
+                <Icono nombre="ninos" tam={18} /> Modo aula
+              </button>
+            )}
             <div className="zona-titulo">Niños compartidos contigo</div>
             {ninos === null && !error && <Cargando variante="filas" cuantas={2} />}
             {ninos?.length === 0 && (
@@ -90,7 +97,7 @@ export default function PortalEspecialista() {
               {ninos?.map((n, i) => {
                 const quedan = diasRestantes(n.expira_en);
                 return (
-                  <button key={n.nino_id} className="esp-nino" aria-pressed={n.nino_id === ninoId} onClick={() => { setNinoId(n.nino_id); setVista("reporte"); }}>
+                  <button key={n.nino_id} className="esp-nino" aria-pressed={n.nino_id === ninoId} onClick={() => { setAula(false); setNinoId(n.nino_id); setVista("reporte"); }}>
                     <span className="avatar-g" aria-hidden="true" style={{ background: avatarDe(n.nino_id).fondo, width: 40, height: 40 }}><Icono nombre={avatarDe(n.nino_id).ico} tam={20} /></span>
                     <span className="esp-nino-texto">
                       <strong>{n.nombre} {pendientes(chats.find((c) => c.nino_id === n.nino_id && c.estado === "vigente")) > 0 && <span className="insignia">{pendientes(chats.find((c) => c.nino_id === n.nino_id && c.estado === "vigente"))}</span>}</strong>
@@ -114,7 +121,8 @@ export default function PortalEspecialista() {
 
           <section className="zona-contenido">
             {error && <p className="error" role="alert">{error}</p>}
-            {!ninoId && ninos && ninos.length > 0 && (
+            {aula && <ModoAula />}
+            {!aula && !ninoId && ninos && ninos.length > 0 && (
               <div className="esp-elegir">
                 <Icono nombre="reporte" tam={34} />
                 <h2>Elige un niño</h2>

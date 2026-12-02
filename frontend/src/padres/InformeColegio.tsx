@@ -67,7 +67,7 @@ export default function InformeColegio({ h, nombre, edad, onCerrar }: { h: Histo
             <ul className="informe-datos">
               <li><strong>{h.resumen.sesiones}</strong> sesiones · <strong>{h.resumen.minutos}</strong> minutos</li>
               <li><strong>{h.resumen.correctas}/{h.resumen.respondidas}</strong> respuestas acertadas ({pct(h.resumen.precision)})</li>
-              {incluir.atencion && <li>Atención media estimada: <strong>{pct(h.resumen.atencion)}</strong>{h.resumen.sesiones ? ` · ${(Math.round(((h.resumen.distracciones ?? 0) / h.resumen.sesiones) * 10) / 10).toLocaleString("es")} distracciones por sesión` : ""}</li>}
+              {incluir.atencion && <li>Atención media estimada: <strong>{pct(h.resumen.atencion)}</strong>{h.ficha?.distracciones_por_sesion != null ? ` · ${h.ficha.distracciones_por_sesion.toLocaleString("es")} distracciones por sesión (con cámara)` : ""}</li>}
             </ul>
           </section>
 

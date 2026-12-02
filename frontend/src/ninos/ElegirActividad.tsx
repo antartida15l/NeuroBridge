@@ -63,6 +63,7 @@ export default function ElegirActividad() {
         )}
         <h1>{nino ? `¡Hola, ${nino.nombre}!` : "¡Hola!"}</h1>
         <p>¿Qué quieres practicar hoy?</p>
+        <Link to={`/album/${ninoId}`} className="boton secundario album-boton" data-testid="ir-album"><Icono nombre="estrella" tam={18} relleno /> Mi álbum</Link>
       </div>
       <div className="rejilla-act">
         {HABILIDADES.map((h, i) => {

@@ -68,6 +68,12 @@ def elegir_companero(request: Request, nino_id: UUID, datos: CompaneroIn, u: dic
     return companero.guardar(db, _de_familia(db, u, nino_id), datos.animal, datos.nombre)
 
 
+@router.get("/ninos/{nino_id}/album")
+def ver_album(nino_id: UUID, u: dict = Depends(solo_padre), db: Session = Depends(get_db)):
+    from app.modules.aprendizaje import album
+    return album.ver(db, _de_familia(db, u, nino_id))
+
+
 @router.post("/ninos/{nino_id}/notas", response_model=NotaOut, status_code=201)
 @limiter.limit("20/minute")
 def nota_familia(request: Request, nino_id: UUID, datos: NotaIn, u: dict = Depends(padre_con_zona), db: Session = Depends(get_db)):

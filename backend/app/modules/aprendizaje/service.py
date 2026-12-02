@@ -4,7 +4,7 @@ Junta lo que ya guarda cada sesión (kpi y resumen de emociones) y saca conclusi
 sencillas y explicables. No usa IA: el nombre y la condición del niño no salen de aquí.
 Las conclusiones son orientativas; el especialista las confirma o corrige con sus notas.
 """
-from collections import defaultdict
+from collections import Counter, defaultdict
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -90,6 +90,7 @@ def _sesiones(db: Session, nino_id: str, dias: int) -> list[dict]:
             "distracciones": sum(1 for m in interv if m in ("atencion_baja", "ausente")),
             "pausas": len(det.get("pausas") or []),
             "franja": franja_dia(f["inicio"].astimezone().hour),
+            "mundo": apr.get("mundo"),
         })
     return salida
 
@@ -255,6 +256,39 @@ def momento_oro(sesiones: list[dict], por_minuto: list[dict]) -> dict | None:
             "texto": "Rinde mejor " + " y con ".join(partes) + "."}
 
 
+AYUDA = {"visual": "ver la escena con dibujos o fotos", "pista": "recibir pistas", "pausa": "hacer pausas",
+         "voz": "escuchar la pregunta", "baja_nivel": "bajar un poco la dificultad"}
+
+
+def ficha(db: Session, nino_id: str, sesiones: list[dict], por_estilo: list[dict], oro: dict | None) -> dict:
+    """«Así aprende»: el perfil vivo del niño en una sola vista (estilo, momento, mundo, niveles y
+    qué le ayuda). Todo sale de sus sesiones con reglas simples; nada de IA ni de su condición."""
+    mundos = Counter(s["mundo"] for s in sesiones if s.get("mundo"))
+    estilos = [e for e in por_estilo if e["sesiones"] >= MIN_SESIONES and e["precision"] is not None]
+    mejor = max(estilos, key=lambda e: (e["precision"], e["atencion"] or 0)) if estilos else None
+    dominio = db.execute(text("SELECT dominio FROM ninos WHERE id = CAST(:n AS uuid)"), {"n": nino_id}).scalar() or {}
+    niveles = {h: int((e or {}).get("nivel", 1)) for h, e in dominio.items()}
+    ayudas = []
+    for clave, texto in AYUDA.items():
+        con = [s for s in sesiones if clave in s["adaptaciones"] and s["precision"] is not None]
+        sin = [s for s in sesiones if clave not in s["adaptaciones"] and s["precision"] is not None]
+        if len(con) >= MIN_SESIONES and len(sin) >= MIN_SESIONES:
+            dif = sum(s["precision"] for s in con) / len(con) - sum(s["precision"] for s in sin) / len(sin)
+            if dif >= 0.08:
+                ayudas.append(texto)
+    con_cam = [s for s in sesiones if s["atencion"] is not None]
+    return {
+        "estilo": mejor["estilo"] if mejor else None,
+        "estilo_precision": mejor["precision"] if mejor else None,
+        "momento": oro["texto"] if oro else None,
+        "mundo_favorito": mundos.most_common(1)[0][0] if mundos else None,
+        "niveles": niveles,
+        "le_ayuda": ayudas[:3],
+        "distracciones_por_sesion": round(sum(s["distracciones"] for s in con_cam) / len(con_cam), 1) if con_cam else None,
+        "sesiones": len(sesiones),
+    }
+
+
 def _notas(db: Session, nino_id: str) -> list[dict]:
     filas = db.execute(
         text("""SELECT n.id::text AS id, n.autor_rol, n.tipo, n.estilo_sugerido, n.texto, n.creado_en,
@@ -292,7 +326,8 @@ def historial(db: Session, nino_id: str, dias: int) -> dict:
         "conclusiones": conclusiones(sesiones, por_habilidad, por_estilo, emo["emociones"], emo["por_minuto"]),
         "notas": _notas(db, nino_id),
         "cambios_nivel": niveles.listar(db, nino_id, dias),
-        "momento_oro": momento_oro(sesiones, emo["por_minuto"]),
+        "momento_oro": (oro := momento_oro(sesiones, emo["por_minuto"])),
+        "ficha": ficha(db, nino_id, sesiones, por_estilo, oro),
     }
 
 

@@ -85,7 +85,7 @@ class DetalleIn(_Estricto):
 
 Estilo = Literal["visual", "auditivo", "lectoescritura", "movimiento", "mixto"]
 Adaptacion = Literal["visual", "voz", "pausa", "pista", "escena_simple", "baja_nivel", "sube_nivel"]
-Mundo = Literal["oceano", "granja", "frutas", "espacio", "dinos", "vehiculos", "selva", "heroes", "deportes", "clasico"]
+Mundo = Literal["oceano", "granja", "frutas", "espacio", "dinos", "vehiculos", "selva", "heroes", "deportes", "clasico", "casa"]
 
 
 class AprendizajeIn(_Estricto):
@@ -95,6 +95,12 @@ class AprendizajeIn(_Estricto):
     toques_conteo: int = Field(default=0, ge=0, le=2_000)   # patitos/objetos que tocó para contar
     escenas: int = Field(default=0, ge=0, le=100)           # preguntas que vio con escena o imagen
     mundo: Mundo | None = None                               # mundo de imágenes que eligió
+    premios: list["PremioIn"] = Field(default_factory=list, max_length=40)   # cartas para su álbum
+
+
+class PremioIn(_Estricto):
+    carta: str = Field(pattern=r"^[a-z]+/[a-z0-9]+$", max_length=40)
+    rareza: Literal["normal", "dorada", "brillante"] = "normal"
 
 
 class AjustarNivelIn(_Estricto):
@@ -104,7 +110,7 @@ class AjustarNivelIn(_Estricto):
     nivel_actual: int = Field(ge=1, le=3)
     cantidad: int = Field(ge=1, le=15)
     excluir: list[UUID] = Field(default_factory=list, max_length=60)
-    aciertos: int = Field(default=0, ge=0, le=100)
+    aciertos: int = Field(default=0, ge=0, le=100)   # al primer intento
     respondidas: int = Field(default=0, ge=0, le=100)
 
 

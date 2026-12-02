@@ -23,8 +23,10 @@ def texto_motivo(momento: str, motivo: str, habilidad: str, de: int, a: int, dat
     resp, ok = datos.get("respondidas"), datos.get("aciertos")
     cuenta = f" Acertó {ok} de {resp}." if resp else ""
     if momento == "sesion":
+        # En la sesión se cuentan los aciertos al primer intento: es lo que muestra si le costaba
+        cuenta = f" Hasta ahí acertó {ok} de {resp} al primer intento." if resp else ""
         if motivo == "fallos":
-            return f"{h}: durante la sesión bajó {cambio} porque falló varias seguidas.{cuenta} Sigue practicando con ejercicios más sencillos."
+            return f"{h}: durante la sesión bajó {cambio} porque le costaron varias seguidas (necesitó más de un intento).{cuenta} Sigue practicando con ejercicios más sencillos."
         if motivo == "frustracion":
             return f"{h}: durante la sesión bajó {cambio} porque se notó frustración.{cuenta} Primero recuperar la confianza."
         return f"{h}: durante la sesión subió {cambio} porque acertaba con facilidad.{cuenta}"

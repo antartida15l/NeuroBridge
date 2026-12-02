@@ -93,7 +93,7 @@ export interface CierreEnvio {
   respuestas: RespuestaEnvio[];
   detalle: { pausas: PausaEnvio[]; lecturas: LecturaEnvio[]; intervenciones: Intervencion[] };
   puntos_concentracion?: number;
-  aprendizaje?: { estilo: "visual" | "auditivo" | "lectoescritura" | "movimiento" | "mixto"; adaptaciones: ("visual" | "voz" | "pausa" | "pista" | "escena_simple" | "baja_nivel" | "sube_nivel")[]; toques_conteo: number; escenas: number; mundo?: string };
+  aprendizaje?: { estilo: "visual" | "auditivo" | "lectoescritura" | "movimiento" | "mixto"; adaptaciones: ("visual" | "voz" | "pausa" | "pista" | "escena_simple" | "baja_nivel" | "sube_nivel")[]; toques_conteo: number; escenas: number; mundo?: string; premios?: { carta: string; rareza: "normal" | "dorada" | "brillante" }[] };
 }
 
 export interface CierreResultado {

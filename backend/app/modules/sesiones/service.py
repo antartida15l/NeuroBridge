@@ -200,6 +200,10 @@ def cerrar(db: Session, padre_id: str, sesion_id: str,
     apr = dict(aprendizaje or {})
     apr["estilo"] = s["ajustes"].get("estilo", apr.get("estilo", "mixto"))
     apr["adaptaciones"] = list(dict.fromkeys(apr.get("adaptaciones", [])))
+    # Cartas para el álbum: no más que los aciertos de la sesión (no se pueden inventar premios)
+    from app.modules.aprendizaje import album
+    premios = apr.pop("premios", [])[: kpi["correctas"]]
+    kpi["album_nuevas"] = album.guardar(db, s["nino_id"], premios)
     kpi["aprendizaje"] = apr
     
     # Las lecturas emocionales solo se guardan con consentimiento de cámara vigente,

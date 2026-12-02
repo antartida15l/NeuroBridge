@@ -38,6 +38,10 @@ import ElegirMundo from "../aprendizaje/ElegirMundo";
 import { BurbujaCompanero, TarjetaCompanero } from "../aprendizaje/Companero";
 import { itemDe, urlFoto, useCatalogo, type EstadoCompanero, type MundoId } from "../aprendizaje/mundos";
 import type { Meta } from "../padres/Metas";
+import { CUENTOS, pasoDe } from "../aprendizaje/cuentos";
+import { comoItems, leerMiMundo } from "../aprendizaje/miMundo";
+import type { ItemFoto } from "../aprendizaje/mundos";
+import type { Nino } from "../api/tipos";
 
 type Premio = { tema: Tema; i: number } | { objeto: Objeto } | { src: string };
 const premioDe = (e: ReturnType<typeof escenaDe>, i: number): Premio => {
@@ -113,7 +117,12 @@ export default function PantallaSesion() {
   const [verModo, setVerModo] = useState(true);
   // Mundo de fotos, compañero y lo que decidió la familia para la experiencia del niño
   const catalogo = useCatalogo();
-  const [mundo, setMundo] = useState<MundoId | null>(null);
+  const [mundo, setMundo] = useState<MundoId | "casa" | null>(null);
+  const [propias] = useState<ItemFoto[]>(() => (ninoId ? comoItems(leerMiMundo(ninoId)) : []));
+  // Cuento donde el niño es protagonista (su nombre se queda en esta pantalla)
+  const [nombreNino, setNombreNino] = useState("");
+  const [aciertosCuento, setAciertosCuento] = useState(0);
+  const [verCuento, setVerCuento] = useState(true);
   const [eligiendo, setEligiendo] = useState<{ permitidos: MundoId[]; pedirCompanero: boolean } | null>(null);
   const [preparandoMundo, setPreparandoMundo] = useState(true);
   const [companero, setCompanero] = useState<EstadoCompanero | null>(null);
@@ -168,10 +177,12 @@ export default function PantallaSesion() {
     adaptarEnSesion: true,
     nivelSesion: 1,
     facilesSeguidos: 0,
+    dificilesSeguidos: 0,
     ultimoAjuste: -10,
     ajustando: false,
-    mundo: null as MundoId | null,
+    mundo: null as MundoId | "casa" | null,
     sesionId: null as string | null,
+    premios: [] as { carta: string; rareza: "normal" | "dorada" | "brillante" }[],
     desdeMovimiento: 0,
     rondasMovimiento: 0,
     adaptaciones: [] as Adaptacion[],
@@ -261,7 +272,7 @@ export default function PantallaSesion() {
         intervenciones: S.intervenciones.slice(0, 100),
       },
       puntos_concentracion: S.puntos,
-      aprendizaje: { estilo: S.estilo, adaptaciones: S.adaptaciones.slice(0, 30), toques_conteo: Math.min(2000, S.toques), escenas: Math.min(100, S.escenas), mundo: S.mundo ?? undefined },
+      aprendizaje: { estilo: S.estilo, adaptaciones: S.adaptaciones.slice(0, 30), toques_conteo: Math.min(2000, S.toques), escenas: Math.min(100, S.escenas), mundo: S.mundo ?? undefined, premios: S.premios.slice(0, 40) },
     };
     try {
       setResultado(await api<CierreResultado>(`/sesiones/${sesion.id}/cerrar`, { cuerpo }));
@@ -650,20 +661,24 @@ export default function PantallaSesion() {
       setCompanero(comp);
     }
     const pedirCompanero = !!comp && !comp.animal;
-    const elegido = fijo ?? (permitidos.length === 1 ? permitidos[0] : null);
+    if (ninoId) void api<Nino[]>("/ninos").then((l) => setNombreNino(l.find((n) => n.id === ninoId)?.nombre ?? "")).catch(() => undefined);
+    const hayCasa = propias.length > 0;
+    const elegido = fijo ?? (permitidos.length === 1 && !hayCasa ? permitidos[0] : null);
     if (elegido && !pedirCompanero) {
       S.mundo = elegido;
       setMundo(elegido);
-    } else if (permitidos.length > 0 || pedirCompanero) {
+    } else if (permitidos.length > 0 || pedirCompanero || hayCasa) {
       setEligiendo({ permitidos: fijo ? [fijo] : permitidos, pedirCompanero });
     }
     setPreparandoMundo(false);
   }
 
-  function listoMundo(r: { mundo: MundoId; companero?: { animal: string; nombre: string } }) {
+  function listoMundo(r: { mundo: MundoId | "casa"; companero?: { animal: string; nombre: string } }) {
     S.mundo = r.mundo;
     setMundo(r.mundo);
     setEligiendo(null);
+    const c = CUENTOS[r.mundo];
+    window.setTimeout(() => void decir(c.intro(nombreNino || "Tú", r.companero?.nombre || companero?.nombre || "tu amigo")), 1600);
     // El tiempo del primer ejercicio empieza ahora, no mientras elegía
     S.ejActual = { ...S.ejActual, inicio_s: segundos() };
     if (r.companero && ninoId) {
@@ -673,7 +688,7 @@ export default function PantallaSesion() {
   }
 
   /**
-   * Dificultad al momento: si falla 2 seguidas o se frustra, el resto de la sesión baja un nivel;
+   * Dificultad al momento: si le cuestan 2 seguidas (2 intentos o más) o se frustra, el resto de la sesión baja un nivel;
    * si acierta 4 seguidas al primer intento, sube uno. Máximo 3 cambios por sesión y nunca dos
    * cambios con menos de 3 preguntas entre medio. Al niño no se le dice «bajaste».
    */
@@ -688,7 +703,7 @@ export default function PantallaSesion() {
       const r = await api<{ cambiado: boolean; nivel: number; ejercicios: Ejercicio[]; mensaje: string }>(
         `/sesiones/${S.sesionId}/ajustar-nivel`,
         { cuerpo: { direccion, motivo, nivel_actual: S.nivelSesion, cantidad: restantes, excluir: S.lote.map((e) => e.id),
-                    aciertos: S.ejs.filter((x) => x.acerto).length, respondidas: resp } },
+                    aciertos: S.ejs.filter((x) => x.acerto && x.intentos === 1).length, respondidas: resp } },
       );
       if (!r.cambiado || r.ejercicios.length === 0) return;
       S.nivelSesion = r.nivel;
@@ -747,7 +762,9 @@ export default function PantallaSesion() {
         }
         S.fallosSeguidos = r.correcta ? 0 : S.fallosSeguidos + 1;
         S.facilesSeguidos = r.correcta && elecciones.length === 1 ? S.facilesSeguidos + 1 : 0;
-        if (S.fallosSeguidos >= 2) void ajustarNivel("bajar", "fallos");
+        // «Le costó»: no acertó, o necesitó 2 intentos o más (con 3 opciones siempre termina acertando)
+        S.dificilesSeguidos = !r.correcta || elecciones.length >= 2 ? S.dificilesSeguidos + 1 : 0;
+        if (S.dificilesSeguidos >= 2) { S.dificilesSeguidos = 0; void ajustarNivel("bajar", "fallos"); }
         else if (S.facilesSeguidos >= 4) { S.facilesSeguidos = 0; void ajustarNivel("subir", "muy_bien"); }
         if (S.fallosSeguidos >= 2 && !S.forzarVisual) {
           S.forzarVisual = true;
@@ -763,9 +780,15 @@ export default function PantallaSesion() {
           window.setTimeout(() => setAvisoRacha(null), 2600);
         }
         if (r.correcta) {
-          const f = itemDe(catalogo, S.mundo, ej.id);
+          const f = itemDe(catalogo, S.mundo, ej.id, propias);
           setColeccion((c) => [...c, f ? { src: f.src } : premioDe(escenaDe(ej), S.indice)].slice(-20));
           setFelizComp((n) => n + 1);
+          setAciertosCuento((n) => n + 1);
+          // Carta para el álbum permanente (solo fotos del catálogo; las propias no salen del equipo)
+          if (f && S.mundo && S.mundo !== "casa") {
+            const rareza = nuevaRacha >= 5 ? "dorada" : puntos >= 3 ? "brillante" : "normal";
+            S.premios.push({ carta: `${S.mundo}/${f.clave}`, rareza });
+          }
         }
         if (r.correcta) {
           setAcertada(i);
@@ -947,6 +970,15 @@ export default function PantallaSesion() {
                 {Array.from({ length: estrellas }, (_, i) => <Icono key={i} nombre="estrella" tam={64} relleno grosor={1.5} />)}
               </div>
             )}
+            {mundo && resp > 0 && aciertosCuento > 0 && (
+              <p className="cuento-final" data-testid="cuento-final">{CUENTOS[mundo].final(nombreNino || "Tú", companero?.nombre || "tu amigo")}</p>
+            )}
+            {Array.isArray(resultado?.kpi.album_nuevas) && (resultado?.kpi.album_nuevas as string[]).length > 0 && (
+              <section className="album-nuevas" data-testid="album-nuevas">
+                <strong>¡{(resultado?.kpi.album_nuevas as string[]).length === 1 ? "Una carta nueva" : `${(resultado?.kpi.album_nuevas as string[]).length} cartas nuevas`} para tu álbum!</strong>
+                <div>{(resultado?.kpi.album_nuevas as string[]).slice(0, 6).map((c) => <img key={c} className="esc-foto" src={urlFoto(`imagenes/${c}.webp`)} alt="" />)}</div>
+              </section>
+            )}
             {companeroFin && <TarjetaCompanero antes={companero} despues={companeroFin} />}
             {metasFin?.slice(0, 2).map((m) => {
               const recien = m.cumplida && !metasAntes.find((a) => a.id === m.id)?.cumplida;
@@ -984,6 +1016,7 @@ export default function PantallaSesion() {
   }
 
   const ej = ejercicios[indice];
+  const cuento = mundo ? CUENTOS[mundo] : null;
   const escena = escenaDe(ej);
   const avance = ejercicios.length ? (indice / ejercicios.length) * 100 : 0;
   return (
@@ -1037,13 +1070,20 @@ export default function PantallaSesion() {
       {(preparandoMundo || eligiendo) && (
         <section className="ss-centro">
           {eligiendo
-            ? <ElegirMundo permitidos={eligiendo.permitidos} pedirCompanero={eligiendo.pedirCompanero} onListo={listoMundo} decir={(t) => void decir(t)} />
+            ? <ElegirMundo permitidos={eligiendo.permitidos} pedirCompanero={eligiendo.pedirCompanero} onListo={listoMundo} decir={(t) => void decir(t)} casa={propias} />
             : <Cargando variante="pantalla" texto="Preparando tu mundo…" />}
         </section>
       )}
       {companero?.animal && !eligiendo && <BurbujaCompanero c={companero} feliz={felizComp} />}
       <section className="ss-centro" hidden={preparandoMundo || !!eligiendo}>
         {verModo && indice === 0 && acertada === null && <ModoDeHoy modo={MODOS[estilo]} onCerrar={() => setVerModo(false)} />}
+        {cuento && verCuento && (
+          <div className="cuento" data-testid="cuento" role="note">
+            <span className="cuento-titulo">{cuento.titulo}</span>
+            <p aria-live="polite">{pasoDe(cuento, aciertosCuento) ?? cuento.intro(nombreNino || "Tú", companero?.nombre || "tu amigo")}</p>
+            <button type="button" className="modo-cerrar" onClick={() => setVerCuento(false)} aria-label="Ocultar el cuento"><Icono nombre="x" tam={16} /></button>
+          </div>
+        )}
         <div className="ss-pregunta" key={ej.id}>
           {hayVozEs && (
             <button className={`ss-escuchar ${hablando ? "hablando" : ""} ${leerNino ? "grande" : ""}`} onClick={() => leerEjercicio(true)} data-testid="leer" aria-label="Escuchar la pregunta y las respuestas">
@@ -1057,7 +1097,7 @@ export default function PantallaSesion() {
             onRespuesta={(k) => { if (!intentos.includes(k)) void elegir(k); }} />
         )}
         {escena && verEscena && (
-          <Escena key={`esc-${ej.id}`} escena={escena} invitar={invitar} decir={(t) => void decir(t)} onToque={() => { S.toques += 1; }} foto={itemDe(catalogo, mundo, ej.id)} />
+          <Escena key={`esc-${ej.id}`} escena={escena} invitar={invitar} decir={(t) => void decir(t)} onToque={() => { S.toques += 1; }} foto={itemDe(catalogo, mundo, ej.id, propias)} />
         )}
         {escena && !verEscena && acertada === null && (
           <button type="button" className="esc-ver" onClick={() => mostrarEscena()} data-testid="ver-dibujo">

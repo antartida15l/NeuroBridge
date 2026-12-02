@@ -1,11 +1,13 @@
 import type { AjusteNino, MundoPref } from "../avisos/preferencias";
 import { MUNDO_IDS, MUNDO_INFO, portada, urlFoto, useCatalogo } from "../aprendizaje/mundos";
+import MiMundoEditor from "./MiMundoEditor";
 
 /**
  * La familia decide cómo vive el niño sus sesiones: qué mundos de fotos puede elegir (o uno fijo),
  * si tiene compañero, si las animaciones son calmadas y si la dificultad cambia durante la sesión.
  */
-export default function ExperienciaNino({ nombre, actual, listo, guardar }: {
+export default function ExperienciaNino({ ninoId, nombre, actual, listo, guardar }: {
+  ninoId: string;
   nombre: string;
   actual: AjusteNino;
   listo: boolean;
@@ -40,6 +42,7 @@ export default function ExperienciaNino({ nombre, actual, listo, guardar }: {
           );
         })}
       </fieldset>
+      <MiMundoEditor ninoId={ninoId} nombre={nombre} />
 
       <label className="exp-fila">
         <span><strong>Mundo fijo</strong><small>Si lo eliges, no se le pregunta: siempre ese (útil si los cambios le inquietan).</small></span>
@@ -63,7 +66,7 @@ export default function ExperienciaNino({ nombre, actual, listo, guardar }: {
       </label>
 
       <label className="exp-fila">
-        <span><strong>Ajustar la dificultad durante la sesión</strong><small>Si falla 2 seguidas o se frustra, las preguntas que faltan son más sencillas; si acierta 4 seguidas, más retadoras. Verás cada cambio y su motivo en el historial.</small></span>
+        <span><strong>Ajustar la dificultad durante la sesión</strong><small>Si le cuestan 2 seguidas o se frustra, las preguntas que faltan son más sencillas; si acierta 4 seguidas, más retadoras. Verás cada cambio y su motivo en el historial.</small></span>
         <input type="checkbox" checked={actual.adaptar_en_sesion} disabled={!listo} data-testid="exp-adaptar"
           onChange={(e) => guardar({ adaptar_en_sesion: e.target.checked }, e.target.checked ? "Listo: la dificultad se adapta en la sesión." : "Listo: la dificultad solo cambia entre sesiones.")} />
       </label>

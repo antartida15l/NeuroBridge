@@ -149,3 +149,55 @@ def ayuda(request: Request, nino_id: UUID, datos: AyudaIn, u: dict = Depends(sol
     nid = str(nino_id)
     accesos.registrar_uso_vivo(db, u, nid, _permiso(db, u, nid), "ayuda_enviada", {"tipo": datos.tipo})
     return Response(status_code=204)
+
+
+# ---------- Modo aula: todos los niños con monitoreo activado, en un solo panel ----------
+class TarjetaAula(BaseModel):
+    nino_id: str
+    nombre: str
+    jugando: bool
+    habilidad: str | None
+    hace_s: int | None
+    estado: EstadoVivoOut | None
+    avisos_recientes: int
+    ultimo_aviso: str | None
+
+
+@router.get("/aula", response_model=list[TarjetaAula])
+@limiter.limit("30/minute")
+def aula(request: Request, u: dict = Depends(solo_especialista), db: Session = Depends(get_db)):
+    """Primero los que necesitan atención (avisos en los últimos 5 minutos), luego los que juegan."""
+    filas = db.execute(
+        text("""SELECT DISTINCT ON (a.nino_id) a.id::text AS acceso_id, a.alcance, a.nino_id::text AS nino_id,
+                       n.nombre, n.padre_id::text AS padre_id
+                FROM accesos_especialista a JOIN ninos n ON n.id = a.nino_id
+                WHERE a.especialista_id = CAST(:e AS uuid) AND a.monitoreo_vivo
+                  AND a.revocado_en IS NULL AND a.expira_en > now()
+                ORDER BY a.nino_id, a.creado_en DESC"""),
+        {"e": u["id"]},
+    ).mappings().all()
+    salida = []
+    for f in filas:
+        s = db.execute(
+            text("""SELECT id::text AS id, ajustes->>'habilidad' AS habilidad, estado_vivo AS estado,
+                           EXTRACT(EPOCH FROM (now() - actualizado_en))::int AS hace_s
+                    FROM sesiones WHERE nino_id = CAST(:n AS uuid) AND fin IS NULL
+                      AND actualizado_en > now() - make_interval(secs => :v)
+                    ORDER BY actualizado_en DESC LIMIT 1"""),
+            {"n": f["nino_id"], "v": VENTANA_VIVO_S},
+        ).mappings().first()
+        avisos = db.execute(
+            text("""SELECT motivo, accion FROM alertas_padres WHERE nino_id = CAST(:n AS uuid)
+                      AND creado_en > now() - interval '5 minutes' AND motivo <> 'concentracion'
+                    ORDER BY creado_en DESC"""),
+            {"n": f["nino_id"]},
+        ).mappings().all()
+        if s:
+            _auditar_vista(db, u, f["nino_id"], dict(f))
+        salida.append({
+            "nino_id": f["nino_id"], "nombre": f["nombre"], "jugando": s is not None,
+            "habilidad": s["habilidad"] if s else None, "hace_s": s["hace_s"] if s else None,
+            "estado": s["estado"] if s else None, "avisos_recientes": len(avisos),
+            "ultimo_aviso": redactar(f["nombre"], avisos[0]["motivo"], avisos[0]["accion"]) if avisos else None,
+        })
+    return sorted(salida, key=lambda t: (-t["avisos_recientes"], not t["jugando"], t["nombre"]))

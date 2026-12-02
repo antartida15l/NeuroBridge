@@ -18,6 +18,7 @@ const PortalEspecialista = lazy(() => import("./especialista/PortalEspecialista"
 const Laboratorio = lazy(() => import("./laboratorio/Laboratorio"));
 const ZonaPadres = lazy(() => import("./padres/ZonaPadres"));
 const PantallaSesion = lazy(() => import("./sesion/PantallaSesion"));
+const AlbumNino = lazy(() => import("./aprendizaje/AlbumNino"));
 
 /** Pantallas de padres e hijos. Cada rol tiene su sitio: no se muestra "Sin permiso" a quien entra por la puerta equivocada. */
 function RutaPadre() {
@@ -51,6 +52,7 @@ export default function App() {
           </Route>
           <Route element={<RutaPadre />}>
             <Route path="/sesion/:ninoId" element={<PantallaSesion />} />
+            <Route path="/album/:ninoId" element={<AlbumNino />} />
             <Route element={<Cabecera />}>
               <Route path="/" element={<SeleccionNino />} />
               <Route path="/jugar/:ninoId" element={<ElegirActividad />} />

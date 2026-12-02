@@ -135,7 +135,7 @@ export default function Aprendizaje() {
                   ))}
                 </dl>
               </details>
-              <ExperienciaNino nombre={nino.nombre} actual={actual} listo={listo} guardar={(c, ok) => void guardarNino(c, ok)} />
+              <ExperienciaNino ninoId={nino.id} nombre={nino.nombre} actual={actual} listo={listo} guardar={(c, ok) => void guardarNino(c, ok)} />
               <Metas ninoId={nino.id} nombre={nino.nombre} />
               <p className="apr-estado suave" role="status">{estado}</p>
               {h?.proxima && (

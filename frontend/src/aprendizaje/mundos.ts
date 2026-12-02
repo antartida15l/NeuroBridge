@@ -46,11 +46,12 @@ export function useCatalogo(): Catalogo | null {
   return c;
 }
 
-export const urlFoto = (src: string) => `${base}${src}`;
+/** Las fotos propias ya vienen como datos (data:image/webp…); las del catálogo, como ruta. */
+export const urlFoto = (src: string) => (src.startsWith("data:") ? src : `${base}${src}`);
 
 /** La foto de cada pregunta: siempre la misma para la misma pregunta, y variada entre preguntas. */
-export function itemDe(c: Catalogo | null, mundo: MundoId | null | undefined, semilla: string): ItemFoto | null {
-  const items = mundo ? c?.temas[mundo]?.items : undefined;
+export function itemDe(c: Catalogo | null, mundo: MundoId | "casa" | null | undefined, semilla: string, propias: ItemFoto[] = []): ItemFoto | null {
+  const items = mundo === "casa" ? propias : mundo ? c?.temas[mundo]?.items : undefined;
   if (!items?.length) return null;
   let h = 7;
   for (const ch of semilla) h = (h * 31 + ch.charCodeAt(0)) >>> 0;

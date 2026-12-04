@@ -8,20 +8,8 @@ import { useEffect, useState } from "react";
 
 const base = import.meta.env.BASE_URL;
 
-export type MundoId = "oceano" | "granja" | "frutas" | "espacio" | "dinos" | "vehiculos" | "selva" | "heroes" | "deportes";
-export const MUNDO_IDS: MundoId[] = ["oceano", "granja", "frutas", "espacio", "dinos", "vehiculos", "selva", "heroes", "deportes"];
-
-export const MUNDO_INFO: Record<MundoId, { nombre: string; frase: string; color: string }> = {
-  oceano: { nombre: "Océano", frase: "Delfines, tortugas y peces de colores", color: "#1d8fd1" },
-  granja: { nombre: "Granja", frase: "Perritos, gatitos y pollitos", color: "#4f9d2d" },
-  frutas: { nombre: "Frutas", frase: "Fresas, manzanas y naranjas", color: "#e0532b" },
-  espacio: { nombre: "Espacio", frase: "Cohetes, planetas y astronautas", color: "#4b3fa8" },
-  dinos: { nombre: "Dinosaurios", frase: "Tiranosaurios y cuellos largos", color: "#7a6a2b" },
-  vehiculos: { nombre: "Vehículos", frase: "Trenes, autos y veleros", color: "#c2412d" },
-  selva: { nombre: "Selva", frase: "Leones, jirafas y tigres", color: "#2e7d4f" },
-  heroes: { nombre: "Héroes", frase: "Bomberos, rescates y robots", color: "#b3261e" },
-  deportes: { nombre: "Deportes", frase: "Pelotas, bicis y cometas", color: "#0f7b8a" },
-};
+export { MUNDO_IDS, MUNDO_INFO, type MundoId } from "./mundosDatos";
+import type { MundoId } from "./mundosDatos";
 
 export type ItemFoto = { clave: string; singular: string; plural: string; src: string; autor: string; licencia: string; fuente: string };
 export type Catalogo = { temas: Record<string, { items: ItemFoto[] }>; companeros: { clave: string; src: string; autor: string }[] };
@@ -60,12 +48,6 @@ export function itemDe(c: Catalogo | null, mundo: MundoId | "casa" | null | unde
 
 export const portada = (c: Catalogo | null, mundo: MundoId): ItemFoto | null => c?.temas[mundo]?.items[0] ?? null;
 
-/** Compañeros: fotos de crías de animales. */
-export const COMPANEROS: { clave: string; nombre: string }[] = [
-  { clave: "perrito", nombre: "Perrito" }, { clave: "gatito", nombre: "Gatito" }, { clave: "conejo", nombre: "Conejo" },
-  { clave: "panda", nombre: "Panda" }, { clave: "buho", nombre: "Búho" }, { clave: "pinguino", nombre: "Pingüino" },
-  { clave: "zorro", nombre: "Zorro" }, { clave: "tortuga", nombre: "Tortuga" },
-];
-export const fotoCompanero = (clave: string) => urlFoto(`imagenes/companeros/${clave}.webp`);
+/** Los compañeros son mascotas animadas dibujadas en SVG (Mascota.tsx): ya no usan fotos. */
 
 export type EstadoCompanero = { animal: string | null; nombre: string | null; xp: number; etapa: number; etapa_nombre: string; siguiente_xp: number | null; progreso: number; permitido: boolean };

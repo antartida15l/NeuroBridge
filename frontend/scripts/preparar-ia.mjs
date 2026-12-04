@@ -3,6 +3,8 @@
 //  2) binarios WASM de MediaPipe            -> public/mediapipe/wasm/
 //  3) modelo de rostro (face_landmarker)    -> public/mediapipe/face_landmarker.task
 //  4) comprueba que esté el modelo de emociones en public/models/
+//  5) voz natural (Piper): fonetizador espeak-ng en WASM -> public/piper/
+//     y voces es_MX (claude: Apache-2.0, ald: Unlicense) -> public/models/voces/
 // Nunca falla la instalación: si algo no se puede hacer, avisa y sigue.
 import { access, copyFile, mkdir, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -57,4 +59,34 @@ if (!(await existe(tarea))) {
 
 if (!(await existe(path.join(pub, "models/enet_b0_8_best_vgaf.onnx")))) {
   console.warn("[preparar-ia] FALTA public/models/enet_b0_8_best_vgaf.onnx (modelo de emociones).");
+}
+
+// ---------- Voz natural (Piper): todo se sirve desde la app, nada sale a internet al hablar ----------
+const piper = await copiar(
+  path.join(raiz, "node_modules/@diffusionstudio/piper-wasm/build"),
+  path.join(pub, "piper"),
+  (f) => /^piper_phonemize\.(wasm|data)$/.test(f),
+);
+console.log(`[preparar-ia] fonetizador de Piper: ${piper} archivos`);
+
+const HF = "https://huggingface.co/rhasspy/piper-voices/resolve/main/es/es_MX";
+const VOCES = [
+  ["es_MX-claude-high", "claude/high"],
+  ["es_MX-ald-medium", "ald/medium"],
+];
+const dirVoces = path.join(pub, "models/voces");
+await mkdir(dirVoces, { recursive: true });
+for (const [id, ruta] of VOCES) {
+  for (const [archivo, destino] of [[`${id}.onnx`, `${id}.onnx`], [`${id}.onnx.json`, `${id}.onnx.json`], ["MODEL_CARD", `${id}.MODEL_CARD.txt`]]) {
+    const local = path.join(dirVoces, destino);
+    if (await existe(local)) continue;
+    try {
+      const r = await fetch(`${HF}/${ruta}/${archivo}`);
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      await writeFile(local, Buffer.from(await r.arrayBuffer()));
+      console.log(`[preparar-ia] voz descargada: ${destino}`);
+    } catch (e) {
+      console.warn(`[preparar-ia] no se pudo descargar la voz ${destino} (${e.message}). Sin ella se usa la voz del navegador.`);
+    }
+  }
 }

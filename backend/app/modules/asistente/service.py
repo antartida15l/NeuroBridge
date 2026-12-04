@@ -9,7 +9,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
-from app.modules.asistente import conocimiento, contexto, progreso, proveedores, seguridad
+from app.modules.asistente import conocimiento, contexto, perfil, progreso, proveedores, seguridad
 from app.modules.consentimientos.service import consentimiento_vigente
 from app.modules.ninos import service as ninos
 
@@ -121,10 +121,24 @@ def preguntar(db: Session, padre_id: str, pregunta: str, nino_id: str | None,
         return {"respuesta": conocimiento.RESPUESTA_SALUDO, "origen": "guia",
                 "restantes": restantes(), "sugerencias": list(conocimiento.SUGERENCIAS_INICIALES)}
 
-    # «¿Cómo le va?»: sus datos reales, al instante y sin IA (antes caía en el texto de «cómo leer el reporte»)
-    if not imagen and progreso.es_pregunta(pregunta):
-        texto = progreso.respuesta(db, padre_id, nino_id) if nino_id else progreso.ELEGIR_NINO
-        return {"respuesta": texto, "origen": "guia", "restantes": restantes(), "sugerencias": list(progreso.SUGERENCIAS)}
+    # «¿Cómo le va?» y «¿qué estilo le funciona?»: sus datos reales, al instante y sin IA (la IA inventaba
+    # estilos que el sistema no había medido). Si la pregunta trae las dos cosas, se responden las dos.
+    quiere_progreso = not imagen and progreso.es_pregunta(pregunta)
+    quiere_estilo = not imagen and perfil.es_pregunta(pregunta)
+    if quiere_progreso or quiere_estilo:
+        sugerencias = perfil.SUGERENCIAS if quiere_estilo and not quiere_progreso else progreso.SUGERENCIAS
+        if not nino_id:
+            texto = perfil.GENERAL if quiere_estilo and not quiere_progreso else progreso.ELEGIR_NINO
+            return {"respuesta": texto, "origen": "guia", "restantes": restantes(), "sugerencias": list(sugerencias)}
+        partes = []
+        if quiere_progreso:
+            partes.append(progreso.respuesta(db, padre_id, nino_id))
+        if quiere_estilo:
+            partes.append(perfil.respuesta(db, padre_id, ninos.obtener(db, padre_id, nino_id)))
+        if quiere_progreso and quiere_estilo:
+            sugerencias = ("Se distrae mucho, ¿qué hago?", "¿Cuánto tiempo debería jugar al día?")
+        return {"respuesta": "\n\n".join(partes), "origen": "datos", "restantes": restantes(),
+                "sugerencias": list(sugerencias)}
 
     tema = None if imagen else conocimiento.buscar(pregunta)
 

@@ -5,6 +5,8 @@ import unicodedata
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.modules.asistente import perfil
+from app.modules.ninos import service as ninos
 from app.modules.reportes import service as reportes
 from app.modules.reportes.calculo import _nombre
 
@@ -70,4 +72,13 @@ def resumen_anonimo(db: Session, padre_id: str, nino_id: str, dias: int = 30) ->
         if a["atencion_media"] is not None:
             lineas.append(f"Atención media aproximada (orientación de la cabeza): {round(a['atencion_media'] * 100)} %.")
         lineas.append(f"Expresiones de malestar: {round(a['pct_malestar'] * 100)} % de las lecturas. Avisos: {a['avisos']}. Pausas sugeridas: {a['pausas_sugeridas']}.")
+    # La semana, igual que la respuesta escrita «¿cómo le va?»: así la IA no contradice a la guía
+    r7 = reportes.reporte_para_padre(db, padre_id, nino_id, 7)
+    if r7 and r7["resumen"]["sesiones"]:
+        s7 = r7["resumen"]
+        nota7 = f", nota media {s7['nota_media']}" if s7["nota_media"] is not None else ""
+        lineas.append(f"Últimos 7 días: {s7['sesiones']} sesiones, {s7['minutos']} minutos{nota7}.")
+    nino = ninos.obtener(db, padre_id, nino_id)
+    if nino:
+        lineas.append(perfil.para_ia(perfil.datos(db, padre_id, nino)))
     return "\n".join(lineas)

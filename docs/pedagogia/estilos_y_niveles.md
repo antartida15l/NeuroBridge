@@ -47,11 +47,13 @@ Cada habilidad (sumas, restas, sílabas y lectura) tiene 3 niveles de dificultad
 | Nivel | Mundo | Ícono | Cuándo sube | Cuándo baja |
 |---|---|---|---|---|
 | 1 | Jardín | hoja | — | — |
-| 2 | Montaña | sol | ≥ 5 respuestas en su nivel, > 65 % de aciertos en las últimas 10 y 2 aciertos seguidos | 2 fallos seguidos |
+| 2 | Montaña | sol | ≥ 8 respuestas en su nivel, > 75 % de aciertos en las últimas 10 y 2 aciertos seguidos | 2 fallos seguidos |
 | 3 | Espacio | cohete | igual que arriba | igual que arriba |
 
+- **Solo cuenta acertar al primer intento.** Si falla y después acierta, la nota lo reconoce, pero para
+  el nivel no cuenta como dominado: así no sube de mundo sin manejar el tema.
 - **Barra de progreso** (`estimador.progreso`): 40 % por practicar lo suficiente y 60 % por acertar.
-  Sin una racha de aciertos al final se queda en un 90 %, así la barra nunca promete una subida que
+  Sin todas las condiciones de subida (8 respuestas, más del 75 % y una racha de 2) se queda en un 90 %, así la barra nunca promete una subida que
   no va a ocurrir. En el Espacio muestra cuánto lo domina.
 - **Al subir**: el mundo nuevo aparece con una animación, suena una estrella y la voz lo anuncia.
 - **Al bajar**: nunca se dice «bajaste». El mensaje es «Hoy practicamos en el Jardín».
@@ -67,10 +69,43 @@ esas fotos: «3 delfines + 2 delfines». No se usan personajes con marca (Disney
 derechos de autor; los mundos recogen esos gustos con animales, vehículos, espacio y héroes reales.
 
 ### Compañero que crece
-El niño elige una cría de animal (perrito, gatito, conejo, panda, búho, pingüino, zorro o tortuga) y
-le pone nombre. El compañero gana energía con su esfuerzo (10 por acierto y 5 por sesión) y pasa por
+El niño elige una mascota animada, dibujada para NeuroBridge (perrito, gatito, conejo, panda, búho,
+pingüino, zorro o tortuga), y le pone nombre. Respira y parpadea; salta y dice «¡Bien!» con cada
+acierto, inclina la cabeza y dice «¡Tú puedes!» cuando falla, y celebra con las rachas. Con cada etapa
+gana un accesorio: pañuelo (Explorador), insignia (Aventurero), capa (Héroe) y corona con brillo (Leyenda). El compañero gana energía con su esfuerzo (10 por acierto y 5 por sesión) y pasa por
 5 etapas: Bebé (0), Explorador (100), Aventurero (300), Héroe (700) y Leyenda (1500). **Nunca baja.**
 Durante la sesión salta de alegría con cada acierto y al final se muestra cuánto creció.
+
+### Entrada al mundo y aspecto de la sesión
+Al elegir un mundo se abre un portal con su color y su foto, suben sus decoraciones (burbujas,
+estrellas, hojas…) y la mascota entra saltando. Dura unos 3 segundos y se salta con «¡A jugar!».
+Durante la sesión el fondo lleva el color del mundo y sus decoraciones **quietas**: nada se mueve
+mientras el niño piensa. La pregunta va en una tarjeta con el color del mundo y cambia según el estilo:
+la escena primero (visual), un botón grande de escuchar con ondas (auditivo), una hoja de cuaderno
+(lectura y escritura) o respuestas grandes que se hunden al tocar (movimiento). Una etiqueta arriba
+recuerda el modo de hoy. Con «animaciones calmadas» o `prefers-reduced-motion`, todo queda quieto y la
+entrada es un fundido corto.
+
+### Película del mundo y Cine de mundos
+La primera vez que el niño entra a un mundo ve una película corta (unos 11 s): el portal, «¿Quién vive
+aquí?» con las fotos del mundo y «Tu misión», donde su mascota cuenta el cuento con voz y subtítulo.
+Las siguientes veces solo ve la entrada corta. En la zona de juegos, el **Cine de mundos** muestra un
+video de cada mundo permitido por la familia (sin sonido; la app lo presenta con su voz).
+
+### Juegos para responder
+La misma pregunta se puede responder jugando. Se valida igual que con los botones:
+
+| Juego | Para qué preguntas | Cómo se juega |
+|---|---|---|
+| Arrastra y cuenta | Sumas y restas hasta 10 | Pone (suma) o saca (resta) objetos del mundo en la canasta y responde «¡Son N!» |
+| Arma la palabra | «¿Con qué sílaba empieza/termina…?» | Lleva la sílaba al hueco de la palabra; al acertar, la palabra se arma entera |
+| Atrapa la respuesta | Cualquiera | Las respuestas flotan despacio como burbujas, planetas o globos; se toca la correcta |
+| Memoria del mundo | Pausas | Parejas de fotos del mundo, sin tiempo ni errores que cuenten |
+
+Cuál toca depende del estilo y nunca del azar. En movimiento se juega siempre. En visual, una pregunta
+sí y otra no. En mixto, por turnos. En auditivo y en lectura y escritura se usan los botones. Todo se
+puede arrastrar o tocar (también con teclado), y «Prefiero responder con botones» vuelve a los botones
+de siempre por el resto de la sesión. Con «animaciones calmadas», siempre botones.
 
 ### Dificultad dentro de la sesión
 - **Le cuestan 2 seguidas** (no acierta o necesita 2 intentos o más) o **se detecta frustración** → las preguntas que faltan pasan a un nivel más sencillo.
@@ -85,6 +120,12 @@ Durante la sesión salta de alegría con cada acierto y al final se muestra cuá
 ### Lo que decide la familia
 Mundos permitidos, mundo fijo, compañero sí o no, animaciones calmadas (sin saltos ni confeti) y si la
 dificultad se adapta durante la sesión.
+
+## 3b. Capa de juego
+- **Racha**: contador con cohete desde 2 aciertos; celebración a los 3, 5 y 8.
+- **Colección del día**: cada acierto deja su figura (patito, pez, objeto) en la pantalla final.
+- **Estrellas finales**: 3 con ≥ 80 % de aciertos, 2 con ≥ 50 % y 1 si lo intentó.
+- **Estrellas de concentración**: premio por mantener la atención (cámara).
 
 ## 3c. Calma antes de seguir
 Cuando se detecta frustración, o cuando el adulto envía «Respirar juntos», aparece una burbuja de
@@ -132,12 +173,6 @@ qué le ayuda (dibujos, pistas, pausas…), las distracciones y el nivel por act
 muestra al especialista, en un panel, a todos los niños cuya familia activó el monitoreo en vivo.
 Aparecen primero los que necesitan atención.
 
-## 3b. Capa de juego
-- **Racha**: contador con cohete desde 2 aciertos; celebración a los 3, 5 y 8.
-- **Colección del día**: cada acierto deja su figura (patito, pez, objeto) en la pantalla final.
-- **Estrellas finales**: 3 con ≥ 80 % de aciertos, 2 con ≥ 50 % y 1 si lo intentó.
-- **Estrellas de concentración**: premio por mantener la atención (cámara).
-
 ## 4. Ayuda de un adulto durante la sesión
 Además de hablarle (frases que se leen en voz alta), el adulto que lo acompaña puede:
 - **Darle una pista**: aparece la siguiente pista del ejercicio.
@@ -164,3 +199,8 @@ de investigación.
 ## 7. Accesibilidad
 Objetivos táctiles de 44 px o más, sin desbordes a 375 px, `prefers-reduced-motion` apaga las animaciones
 de escenas, mundos y carteles, y todas las escenas tienen texto alternativo y región `aria-live`.
+
+## Ver también
+- [`revision_contenido.md`](revision_contenido.md): cómo revisa un docente los ejercicios.
+- [`revision_perfiles_internos.md`](revision_perfiles_internos.md): umbrales de la cámara por perfil.
+- [`docs/decisiones/0005`](../decisiones/0005-reglas-explicables.md) y [`0007`](../decisiones/0007-niveles-como-mundos.md): por qué reglas explicables y por qué mundos.

@@ -20,24 +20,24 @@ def test_la_racha_cuenta_y_cambia_de_signo():
 
 
 def test_sube_con_racha_dominio_y_minimo_de_muestras():
-    e, c = _n(estado_inicial(), True, True, True, True)
-    assert e["nivel"] == 1 and c == []  # solo 4 muestras
+    e, c = _n(estado_inicial(), *[True] * 7)
+    assert e["nivel"] == 1 and c == []  # solo 7 muestras (hacen falta 8)
     e, c = _n(e, True)
     assert e["nivel"] == 2
     assert (c[0]["de"], c[0]["a"], c[0]["motivo"]) == (1, 2, "subida")
     assert e["ventana"] == [] and e["racha"] == 0 and e["dominio"] == 0.0
 
 
-def test_no_sube_si_el_dominio_no_supera_65():
-    e, _ = _n(estado_inicial(), *[False] * 4, *[True] * 6)
-    assert e["nivel"] == 1 and e["dominio"] == 0.6   # racha 6, pero 6/10 no supera 0.65
-    e, _ = _n(e, True)                                # la ventana pasa a 7/10
+def test_no_sube_si_el_dominio_no_supera_75():
+    e, _ = _n(estado_inicial(), *[False] * 3, *[True] * 7)
+    assert e["nivel"] == 1 and e["dominio"] == 0.7   # racha 7, pero 7/10 no supera 0.75
+    e, _ = _n(e, True)                                # la ventana pasa a 8/10
     assert e["nivel"] == 2
 
 
 def test_no_sube_con_racha_menor_a_2_aunque_el_dominio_sea_alto():
-    e, _ = _n(estado_inicial(), True, True, True, True, False, True)
-    assert e["nivel"] == 1 and e["racha"] == 1
+    e, _ = _n(estado_inicial(), *[True] * 6, False, True)
+    assert e["nivel"] == 1 and e["racha"] == 1   # 8 muestras y 7/8 de aciertos, pero sin racha
     e, _ = _n(e, True)
     assert e["nivel"] == 2
 

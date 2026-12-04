@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/cliente";
 import type { Nino } from "../api/tipos";
+import { ajustesDeVarias, NOMBRE_PERFIL, textoCondiciones } from "../avisos/condiciones";
 import { AJUSTE_NINO_INICIAL, PREF_INICIAL, SENSIBILIDAD, usePreferenciasAvisos, type AjusteNino, type Motivo, type PerfilDeteccion, type PreferenciasAvisos } from "../avisos/preferencias";
 import { avatarDe } from "../ninos/avatar";
 import { Icono, type NombreIcono } from "../marca/Iconos";
@@ -34,8 +35,16 @@ const PERFILES: { k: PerfilDeteccion; t: string; d: string }[] = [
 export default function Avisos() {
   const { pref, listo, guardar } = usePreferenciasAvisos();
   const [ninos, setNinos] = useState<Nino[]>([]);
+  // Condición declarada de cada niño (se descifra solo aquí, en la zona de padres) para recomendar el filtro
+  const [condiciones, setCondiciones] = useState<Record<string, string[]>>({});
   useEffect(() => {
-    api<Nino[]>("/ninos").then(setNinos, () => undefined);
+    api<Nino[]>("/ninos").then((l) => {
+      setNinos(l);
+      for (const n of l) {
+        api<{ condicion: string; condiciones?: string[] }>(`/ninos/${n.id}/condicion`, { zona: true })
+          .then((r) => setCondiciones((c) => ({ ...c, [n.id]: r.condiciones ?? [r.condicion] })), () => undefined);
+      }
+    }, () => undefined);
   }, []);
   const [borrador, setBorrador] = useState<PreferenciasAvisos>(pref);
   const [estado, setEstado] = useState<"" | "guardando" | "ok" | "error">("");
@@ -70,11 +79,13 @@ export default function Avisos() {
       {ninos.length > 0 && (
         <>
           <h3 className="av-titulo">Ajustes de cada niño</h3>
-          <p className="suave" style={{ marginTop: -6 }}>Si declaraste una condición en su perfil, elige aquí el mismo tipo. No es un diagnóstico: solo cambia cómo se interpreta su cámara.</p>
+          <p className="suave" style={{ marginTop: -6 }}>El filtro de la cámara se elige solo según la condición que declaraste en su perfil, y puedes cambiarlo aquí. No es un diagnóstico: solo cambia cómo se interpreta su cámara.</p>
           <div className="av-ninos">
             {ninos.map((n) => {
               const a = ajuste(n.id);
               const av = avatarDe(n.id);
+              const cond = condiciones[n.id];
+              const recomendado = cond ? ajustesDeVarias(cond).perfil : null;
               return (
                 <div key={n.id} className="av-nino" data-testid={`ajuste-${n.id}`}>
                   <div className="av-nino-cab">
@@ -83,10 +94,19 @@ export default function Avisos() {
                   </div>
                   <div className="segmento" role="radiogroup" aria-label={`Cómo leer la cámara de ${n.nombre}`} style={{ marginLeft: 0 }}>
                     {PERFILES.map((p) => (
-                      <button key={p.k} type="button" role="radio" aria-checked={a.perfil === p.k} className={a.perfil === p.k ? "activo" : ""} onClick={() => ponerNino(n.id, { perfil: p.k })}>{p.t}</button>
+                      <button key={p.k} type="button" role="radio" aria-checked={a.perfil === p.k} className={a.perfil === p.k ? "activo" : ""} onClick={() => ponerNino(n.id, { perfil: p.k })}>
+                        {p.t}{recomendado === p.k && <span className="av-tag"> · recomendado</span>}
+                      </button>
                     ))}
                   </div>
                   <p className="av-nino-txt">{PERFILES.find((p) => p.k === a.perfil)?.d}</p>
+                  {cond && recomendado && recomendado !== a.perfil && (
+                    <p className="av-recomendado" data-testid={`recomendado-${n.id}`}>
+                      <Icono nombre="chispa" tam={16} />
+                      <span>En su perfil declaraste {textoCondiciones(cond)}: el filtro recomendado es <strong>{NOMBRE_PERFIL[recomendado]}</strong>.</span>
+                      <button type="button" className="boton pequeno secundario" onClick={() => ponerNino(n.id, { perfil: recomendado })}>Usar {NOMBRE_PERFIL[recomendado]}</button>
+                    </p>
+                  )}
                   <label className="av-fila av-fila-sola" htmlFor={`sw-leer-${n.id}`}>
                     <span className="av-ico" aria-hidden="true"><Icono nombre="audio" tam={18} /></span>
                     <span className="av-txt" id={`leer-${n.id}`}><strong>Aún no lee: leerle todo en voz alta</strong><span>Lee sola cada pregunta, sus respuestas y las pistas, y le dice qué actividades puede elegir.</span></span>

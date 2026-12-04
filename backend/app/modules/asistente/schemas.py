@@ -27,7 +27,7 @@ class PreguntaIn(_Estricto):
 
 class RespuestaOut(BaseModel):
     respuesta: str
-    origen: Literal["guia", "ia", "emergencia"]
+    origen: Literal["guia", "datos", "ia", "emergencia"]  # datos = respuesta escrita con sus datos reales
     restantes: int
     sugerencias: list[str] = []
 

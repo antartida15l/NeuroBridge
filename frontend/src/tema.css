@@ -436,6 +436,19 @@ button.fila-item:hover { background: #f8faff; }
 .msg.msg-guia { align-self: flex-start; background: #f2f4fa; color: var(--tinta); border-bottom-left-radius: 6px; }
 .msg.msg-urgente { background: var(--sol-suave); border: 1px solid #f6cf7a; }
 .msg-origen { font-size: 0.75rem; font-weight: 700; color: var(--suave); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+.msg-origen.datos { color: var(--turquesa-oscuro); }
+.msg-origen.ia { color: var(--violeta); }
+/* Texto de la guía: negritas, cursivas y listas del Markdown mínimo (TextoGuia.tsx) */
+.gc-texto { overflow-wrap: anywhere; }
+.gc-texto p { margin: 0 0 8px; }
+.gc-texto p:last-child, .gc-texto ul:last-child, .gc-texto ol:last-child { margin-bottom: 0; }
+.gc-texto strong { font-weight: 700; color: var(--tinta); }
+.gc-texto em { color: var(--suave); font-size: 0.9em; }
+.gc-texto ul, .gc-texto ol { margin: 4px 0 10px; padding-left: 1.25em; display: grid; gap: 5px; }
+.gc-texto ul { list-style: none; padding-left: 0; }
+.gc-texto ul li { position: relative; padding-left: 1.1em; }
+.gc-texto ul li::before { content: ""; position: absolute; left: 0.2em; top: 0.62em; width: 6px; height: 6px; border-radius: 50%; background: var(--primario); }
+.gc-texto ol li::marker { color: var(--primario); font-weight: 700; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { font-family: var(--fuente); font-size: 0.88rem; font-weight: 600; border: 1px solid var(--borde); background: #fff; color: var(--tinta); border-radius: 999px; padding: 7px 14px; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
 .chip:hover:not(:disabled) { border-color: var(--primario); background: var(--primario-suave); }
@@ -1649,3 +1662,6 @@ a.boton { display: inline-flex; align-items: center; justify-content: center; }
 .aula-medidor meter { flex: 1; }
 .aula-aviso { margin: 0; font-size: 0.88rem; display: flex; gap: 6px; align-items: flex-start; color: #9b2c1f; }
 .aula-tarjeta .boton { justify-self: start; min-height: 44px; }
+/* Zona de juegos: el compañero saluda al niño */
+.actividades-masc { display: flex; flex-direction: column; align-items: center; margin-bottom: 6px; }
+.actividades-masc .comp-globo { order: -1; margin-bottom: 0; }

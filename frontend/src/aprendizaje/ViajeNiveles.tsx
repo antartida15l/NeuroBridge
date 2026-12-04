@@ -1,5 +1,6 @@
 import { Icono } from "../marca/Iconos";
 import { fraseAvance, MUNDOS, type AvanceNivel, type Modo } from "./niveles";
+import Mascota from "./Mascota";
 import "./aprendizaje.css";
 
 /** Camino de mundos al terminar: dónde está el niño y cuánto le falta para el siguiente. */
@@ -33,11 +34,13 @@ export function ViajeNiveles({ avance }: { avance: AvanceNivel }) {
 }
 
 /** Cartel del modo de juego de hoy (se ve en la primera pregunta): el niño sabe qué va a pasar. */
-export function ModoDeHoy({ modo, onCerrar }: { modo: Modo; onCerrar: () => void }) {
+export function ModoDeHoy({ modo, onCerrar, mascota }: { modo: Modo; onCerrar: () => void; mascota?: { animal: string; etapa: number } | null }) {
   return (
-    <div className={`modo-hoy ${modo.clase}`} data-testid="modo-hoy" role="note">
-      <span className="modo-ico" aria-hidden="true"><Icono nombre={modo.icono} tam={26} /></span>
-      <span className="modo-txt"><strong>Modo {modo.titulo}</strong><span>{modo.frase}</span></span>
+    <div className={`modo-hoy ${modo.clase} ${mascota ? "con-mascota" : ""}`} data-testid="modo-hoy" role="note">
+      {mascota
+        ? <span className="modo-masc"><Mascota animal={mascota.animal} etapa={mascota.etapa} estado="feliz" tam={64} /></span>
+        : <span className="modo-ico" aria-hidden="true"><Icono nombre={modo.icono} tam={26} /></span>}
+      <span className="modo-txt"><strong>{mascota && <Icono nombre={modo.icono} tam={18} />} Modo {modo.titulo}</strong><span>{modo.frase}</span></span>
       <button type="button" className="modo-cerrar" onClick={onCerrar} aria-label="Cerrar el cartel"><Icono nombre="x" tam={18} /></button>
     </div>
   );

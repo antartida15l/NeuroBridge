@@ -290,7 +290,7 @@ def test_progreso_sin_sesiones_anima_a_empezar(client, padre, modelo, nino_de):
     nino = nino_de(padre["base"])
     _dar_permiso(client, padre)
     r = preguntar(client, padre, "¿Cómo va su progreso?", nino_id=nino).json()
-    assert r["origen"] == "guia" and "no hizo sesiones" in r["respuesta"] and modelo == []
+    assert r["origen"] == "datos" and "no hizo sesiones" in r["respuesta"] and modelo == []
 
 
 def test_progreso_con_datos_sin_camara(client, padre, modelo, nino_de, db):
@@ -300,8 +300,8 @@ def test_progreso_con_datos_sin_camara(client, padre, modelo, nino_de, db):
     insertar_sesion(db, nino, 20, 2, habilidad="lectura_silabas")  # fuera de los 7 días: no cuenta
     _dar_permiso(client, padre)
     r = preguntar(client, padre, "¿Cómo le va?", nino_id=nino).json()
-    t = r["respuesta"]
-    assert r["origen"] == "guia" and modelo == []  # al instante, sin IA
+    t = r["respuesta"].replace("**", "")
+    assert r["origen"] == "datos" and modelo == []  # al instante, sin IA
     assert "Luis" in t and "2 sesiones" in t and "15 minutos" in t and "Nota media: 13 de 20" in t
     assert "Donde mejor le va: sumas" in t and "Lo que más le cuesta: sílabas" in t
     assert "cámara" not in t and "aviso" not in t
@@ -316,7 +316,7 @@ def test_progreso_con_camara_muestra_avisos_y_pausas(client, padre, modelo, nino
     for d in (3, 2):
         insertar_sesion(db, nino, d, 12, atencion=a)
     r = preguntar(client, padre, "¿Cómo está mi hijo?", nino_id=nino).json()
-    assert "Con la cámara (2 sesiones): 4 avisos y 2 pausas sugeridas" in r["respuesta"]
+    assert "Con la cámara (2 sesiones): 4 avisos y 2 pausas sugeridas" in r["respuesta"].replace("**", "")
     assert "tdah" not in r["respuesta"].lower()
 
 

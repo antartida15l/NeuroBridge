@@ -89,6 +89,23 @@ Cómo organizar un perfil de Chrome por rol (padre + niño, especialista, admin)
 
 ---
 
+## Extras, si sobra tiempo o hay preguntas
+
+| Qué | Dónde | Idea clave |
+|---|---|---|
+| Mundos con fotos reales y compañero | Al elegir actividad, el niño elige su mundo | 9 mundos con fotos de dominio público, sin personajes con marca. El compañero crece y nunca baja |
+| Dificultad que se adapta en plena sesión | Durante la sesión; luego *Zona de padres → Aprendizaje → Cambios de nivel* | Cada cambio queda con su motivo en palabras. Al niño nunca se le dice que bajó |
+| Calma guiada | Al detectarse frustración o con la ayuda «Respirar» | Respiración 4 s / 5 s; nunca le dice «estás enojado» |
+| Álbum permanente | `http://localhost:5173/album/<id de Luis>` o al terminar la sesión | Las cartas nunca se pierden y el servidor no acepta más cartas que aciertos |
+| Momento de oro y ficha «Así aprende» | *Zona de padres → Aprendizaje* | La hora y la duración en que mejor rinde, con su nivel de confianza |
+| Metas con recompensa | *Zona de padres → Aprendizaje* | El premio es una experiencia juntos, no una compra |
+| Informe para el colegio | *Zona de padres → Aprendizaje* | La familia elige qué incluir; nunca la condición ni imágenes |
+| Plan del especialista y modo aula | Portal del especialista | El plan manda sobre la elección automática y la familia lo puede quitar |
+
+Detalle de cada función: [`docs/pedagogia/estilos_y_niveles.md`](../pedagogia/estilos_y_niveles.md).
+
+---
+
 ## Plan B
 
 | Si pasa esto | Haz esto |

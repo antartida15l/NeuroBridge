@@ -10,11 +10,13 @@ from app.modules.reportes import service as reportes
 from app.modules.reportes.calculo import NOTA_BAJA, SESIONES_MIN_POR_SEMANA, _nombre
 
 DIAS = 7
-_PATRON = re.compile(r"\bcomo (le )?va\b|\bavances?\b|\bprogreso\b|\bcomo esta mi (hij|nin|peque)")
+_PATRON = re.compile(r"\bcomo (le )?va\b|\bcomo le fue\b|\bavances?\b|\bprogreso\b|\bcomo esta (mi )?(hij|nin|peque)")
 
 ELEGIR_NINO = ("Para contarte cómo le va, primero elige a tu hijo o hija en el menú «Sobre…» de arriba "
                "y vuelve a preguntarme.")
-SUGERENCIAS = ("¿Cómo leo el reporte?", "¿Qué hago si se distrae?")
+SUGERENCIAS = ("¿Qué estilo de aprendizaje le funciona?", "¿Qué hago si se distrae?")
+# Diferencia mínima de nota (0 a 20) para decir que algo «le cuesta más». Por debajo, le va parecido.
+DIFERENCIA_NOTA = 1.5
 
 _TENDENCIA = {
     "mejora": "sus notas van mejorando",
@@ -55,28 +57,32 @@ def respuesta(db: Session, padre_id: str, nino_id: str) -> str:
         return (f"{nombre} no hizo sesiones en los últimos {DIAS} días. ¡Es un buen momento para empezar! "
                 "Una sesión corta de 10 minutos basta: elijan juntos una actividad que le guste y celebren el intento.")
 
-    lineas = [f"Así le fue a {nombre} en los últimos {DIAS} días:",
-              f"• {_plural(res['sesiones'], 'sesión', 'sesiones')}, {_plural(res['minutos'], 'minuto', 'minutos')} en total."]
+    lineas = [f"**Así le fue a {nombre}** · últimos {DIAS} días",
+              f"- {_plural(res['sesiones'], 'sesión', 'sesiones')}, {_plural(res['minutos'], 'minuto', 'minutos')} en total."]
     if res["nota_media"] is not None:
-        lineas.append(f"• Nota media: {res['nota_media']:g} de 20 (solo cuenta sus aciertos); "
+        lineas.append(f"- **Nota media:** {res['nota_media']:g} de 20; "
                       f"{_TENDENCIA.get(res['tendencia'], res['tendencia'])}.")
 
     practicadas = sorted((h for h in r["habilidades"] if h["sesiones"] and h["nota_media"] is not None),
                          key=lambda h: (h["nota_media"], h["dominio"]))
     fuerte = practicadas[-1] if practicadas else None
     cuesta = practicadas[0] if len(practicadas) >= 2 else None
-    if fuerte and cuesta:
-        lineas.append(f"• Donde mejor le va: {_nombre(fuerte['habilidad'])} (nota {fuerte['nota_media']:g}).")
-        lineas.append(f"• Lo que más le cuesta: {_nombre(cuesta['habilidad'])} (nota {cuesta['nota_media']:g}).")
+    if fuerte and cuesta and fuerte["nota_media"] - cuesta["nota_media"] >= DIFERENCIA_NOTA:
+        lineas.append(f"- **Donde mejor le va:** {_nombre(fuerte['habilidad'])} (nota {fuerte['nota_media']:g}).")
+        lineas.append(f"- **Lo que más le cuesta:** {_nombre(cuesta['habilidad'])} (nota {cuesta['nota_media']:g}).")
+    elif fuerte and cuesta:
+        lineas.append("- **Le va parecido en todo:** " + ", ".join(
+            f"{_nombre(h['habilidad'])} {h['nota_media']:g}" for h in reversed(practicadas)) + ".")
+        cuesta = None  # sin una diferencia clara, el consejo no habla de «lo que le cuesta»
     elif fuerte:
-        lineas.append(f"• Practicó {_nombre(fuerte['habilidad'])} (nota {fuerte['nota_media']:g}).")
+        lineas.append(f"- Practicó {_nombre(fuerte['habilidad'])} (nota {fuerte['nota_media']:g}).")
 
     a = r.get("atencion")
     if a and a["sesiones_con_camara"]:
-        lineas.append(f"• Con la cámara ({_plural(a['sesiones_con_camara'], 'sesión', 'sesiones')}): "
+        lineas.append(f"- **Con la cámara** ({_plural(a['sesiones_con_camara'], 'sesión', 'sesiones')}): "
                       f"{_plural(a['avisos'], 'aviso', 'avisos')} y "
                       f"{_plural(a['pausas_sugeridas'], 'pausa sugerida', 'pausas sugeridas')}.")
 
-    lineas.append(f"\nConsejo: {_consejo(res, fuerte, cuesta)}")
-    lineas.append("Son datos orientativos de la práctica, no una evaluación.")
+    lineas.append(f"\n**Consejo:** {_consejo(res, fuerte, cuesta)}")
+    lineas.append("*Son datos orientativos de la práctica, no una evaluación.*")
     return "\n".join(lineas)

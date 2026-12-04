@@ -45,7 +45,7 @@ export default defineConfig({
             options: { cacheName: "nb-imagenes-v1", cacheableResponse: { statuses: [200] }, expiration: { maxEntries: 120 } },
           },
           {
-            urlPattern: ({ url }) => /\/(models|ort|mediapipe)\//.test(url.pathname),
+            urlPattern: ({ url }) => /\/(models|ort|mediapipe|piper)\//.test(url.pathname),
             handler: "CacheFirst",
             options: {
               cacheName: "nb-ia-v1",

@@ -1,8 +1,8 @@
 VENTANA = 10
-UMBRAL_SUBIDA = 0.65
+UMBRAL_SUBIDA = 0.75   # más del 75 % de aciertos en su ventana (antes 65 %: subía demasiado rápido)
 RACHA_SUBE = 2
 RACHA_BAJA = -2
-MIN_MUESTRAS = 5
+MIN_MUESTRAS = 8       # al menos 8 respuestas en su nivel antes de subir (antes 5)
 NIVEL_MIN, NIVEL_MAX = 1, 3
 
 
@@ -32,7 +32,8 @@ def progreso(e: dict) -> float:
     if int(e.get("nivel", NIVEL_MIN)) >= NIVEL_MAX:
         return round(min(1.0, dominio), 3)
     p = 0.4 * min(1.0, n / MIN_MUESTRAS) + 0.6 * min(1.0, dominio / UMBRAL_SUBIDA)
-    if int(e.get("racha", 0)) < RACHA_SUBE:
+    # Sin TODAS las condiciones de subida, nunca llega al 100 % (con justo 75 % todavía no sube)
+    if int(e.get("racha", 0)) < RACHA_SUBE or dominio <= UMBRAL_SUBIDA or n < MIN_MUESTRAS:
         p = min(p, 0.9)
     return round(p, 3)
 

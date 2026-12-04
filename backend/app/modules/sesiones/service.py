@@ -188,7 +188,10 @@ def cerrar(db: Session, padre_id: str, sesion_id: str,
         "objetivo": objetivo,
         **comp,
     }
-    kpi["dominio"] = dominio_srv.aplicar_sesion(db, s["nino_id"], habilidad, items)
+    # Para el NIVEL solo cuenta acertar al primer intento: con 3 opciones y reintentos casi todo termina
+    # «bien», y contar eso inflaba el dominio (subía de mundo sin dominar el tema). La nota no cambia.
+    kpi["dominio"] = dominio_srv.aplicar_sesion(
+        db, s["nino_id"], habilidad, [(nivel, ok and intentos == 1, intentos) for nivel, ok, intentos in items])
     # Cada cambio del nivel que queda se explica a la familia y al especialista
     from app.modules.aprendizaje import niveles
     for c in kpi["dominio"].get("cambios", []):

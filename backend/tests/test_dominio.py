@@ -42,13 +42,18 @@ def test_sin_sesiones_el_dominio_esta_vacio(client, registrar, nino_de):
     assert _dominio(client, h, nino_de(h)) == {}
 
 
-def test_sube_de_nivel_tras_dos_sesiones_correctas(client, registrar, nino_de, contenido_activo):
+def test_sube_de_nivel_tras_tres_sesiones_correctas(client, registrar, nino_de, contenido_activo):
+    """Hacen falta 8 respuestas en su nivel: con 3 por sesión, sube en la tercera."""
     h = registrar()
     nino = nino_de(h)
 
     _cerrar(client, h, _sesion(client, h, nino), contenido_activo, [True] * 3)
     est = _dominio(client, h, nino)[SUMA]
     assert (est["nivel"], est["muestras"], est["racha"]) == (1, 3, 3)
+
+    _cerrar(client, h, _sesion(client, h, nino), contenido_activo, [True] * 3)
+    est = _dominio(client, h, nino)[SUMA]
+    assert (est["nivel"], est["muestras"], est["racha"]) == (1, 6, 6)
 
     cierre = _cerrar(client, h, _sesion(client, h, nino), contenido_activo, [True] * 3)
     resumen = cierre["kpi"]["dominio"]

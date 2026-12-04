@@ -9,3 +9,12 @@ __pycache__/
 .DS_Store
 
 scripts/hoja_imagenes.jpg
+
+# Respaldos cifrados de la base (ops/backup/respaldo_cifrado.sh)
+ops/backup/respaldos/
+
+# Resultados de ml/ (modelos cuantizados, evaluaciones)
+ml/salida/
+
+# Voz natural (Piper): la generan scripts/preparar-ia.mjs al instalar
+frontend/public/piper/

@@ -31,6 +31,19 @@ def test_las_opciones_no_se_repiten():
         assert len(ops) == len(set(ops)), e["codigo"]
 
 
+def test_perfiles_apoyo_json_coincide_con_la_base(db):
+    """seeds/perfiles_apoyo.json es la referencia legible del catálogo que carga la migración 0001."""
+    from sqlalchemy import text
+    en_disco = {p["codigo"]: p for p in json.loads((SEEDS / "perfiles_apoyo.json").read_text(encoding="utf-8"))}
+    filas = db.execute(text("SELECT codigo, nombre, ajustes FROM perfiles_apoyo")).mappings().all()
+    assert set(en_disco) == {f["codigo"] for f in filas}
+    for f in filas:
+        p = en_disco[f["codigo"]]
+        assert p["nombre"] == f["nombre"]
+        for clave, valor in p["ajustes"].items():
+            assert f["ajustes"].get(clave) == valor, (f["codigo"], clave)
+
+
 def test_los_archivos_del_banco_estan_al_dia_con_el_generador():
     for nombre, fn in (("matematica", generar.banco_matematica), ("silabas", generar.banco_silabas),
                        ("comprension", generar.banco_comprension)):

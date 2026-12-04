@@ -41,13 +41,13 @@ NINOS = [
     dict(nombre="Luis", edad=7, condicion="tdah", habilidades=["matematica_suma", "lectura_silabas"],
          p0=0.30, p1=0.85, atencion=(0.45, 0.66), variacion=0.24, por_semana=3, pausa=0.5, sin_camara=0.1,
          emociones={"neutral": 0.50, "feliz": 0.18, "sorpresa": 0.05, "triste": 0.07, "enojo": 0.12, "miedo": 0.08}),
-    # Sofía: avance parejo, atención estable.
-    dict(nombre="Sofía", edad=8, condicion="dislexia", habilidades=["lectura_comprension", "lectura_silabas"],
+    # Sofía: avance parejo, atención estable. Tiene dos condiciones (TDAH y dislexia) para mostrar la combinación.
+    dict(nombre="Sofía", edad=8, condicion=["tdah", "dislexia"], habilidades=["lectura_comprension", "lectura_silabas"],
          p0=0.35, p1=0.75, atencion=(0.74, 0.78), variacion=0.14, por_semana=3, pausa=0.1, sin_camara=0.3,
          emociones={"neutral": 0.58, "feliz": 0.24, "sorpresa": 0.06, "triste": 0.05, "enojo": 0.03, "miedo": 0.04}),
     # Mateo: rinde bien desde el inicio; juega menos veces por semana.
     dict(nombre="Mateo", edad=6, condicion="ninguna", habilidades=["matematica_suma", "matematica_resta"],
-         p0=0.72, p1=0.82, atencion=(0.80, 0.84), variacion=0.12, por_semana=2, pausa=0.0, sin_camara=0.2,
+         p0=0.82, p1=0.93, atencion=(0.80, 0.84), variacion=0.12, por_semana=2, pausa=0.0, sin_camara=0.2,
          emociones={"neutral": 0.55, "feliz": 0.32, "sorpresa": 0.07, "triste": 0.02, "enojo": 0.02, "miedo": 0.02}),
 ]
 

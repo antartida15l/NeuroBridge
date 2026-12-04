@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ApiError, api, hayZona } from "../api/cliente";
 import type { CierreEnvio, CierreResultado, Ejercicio, PausaEnvio, RespuestaEnvio, LecturaEnvio, Sesion } from "../api/tipos";
@@ -6,7 +6,7 @@ import PanelAccesibilidad from "../accesibilidad/PanelAccesibilidad";
 import { useDialogo } from "../accesibilidad/useDialogo";
 import { leerAjustes, useAjustesAudio } from "../audio/ajustes";
 import { sonido } from "../audio/efectos";
-import { avisar, callarVoz, decir, hayVoz } from "../audio/voz";
+import { avisar, callarVoz, decir, hayVoz, precargarVoz } from "../audio/voz";
 import { Monitor, type Intervencion } from "../ia/monitor";
 import { camaraOmitida } from "../ia/camara";
 import { useVision, type LecturaVision } from "../ia/useVision";
@@ -36,7 +36,15 @@ import { escenaDe, escenaVisibleAlInicio, invitaATocar, type Adaptacion, type Es
 
 import ElegirMundo from "../aprendizaje/ElegirMundo";
 import { BurbujaCompanero, TarjetaCompanero } from "../aprendizaje/Companero";
-import { itemDe, urlFoto, useCatalogo, type EstadoCompanero, type MundoId } from "../aprendizaje/mundos";
+import EntradaMundo, { colorMundo, marcarPelicula, peliculaVista } from "../aprendizaje/EntradaMundo";
+import DecoMundo from "../aprendizaje/DecoMundo";
+import VideoMundo, { pedirPantallaCompleta, salirPantallaCompleta } from "../aprendizaje/VideoMundo";
+import { leerCuenta, leerHueco, modoJuego, NOMBRE_JUEGO } from "../aprendizaje/juegos/modoJuego";
+import ArrastrarContar from "../aprendizaje/juegos/ArrastrarContar";
+import AtrapaRespuesta from "../aprendizaje/juegos/AtrapaRespuesta";
+import ArmaPalabra from "../aprendizaje/juegos/ArmaPalabra";
+import MemoriaMundo from "../aprendizaje/juegos/MemoriaMundo";
+import { itemDe, portada, urlFoto, useCatalogo, type EstadoCompanero, type MundoId } from "../aprendizaje/mundos";
 import type { Meta } from "../padres/Metas";
 import { CUENTOS, pasoDe } from "../aprendizaje/cuentos";
 import { comoItems, leerMiMundo } from "../aprendizaje/miMundo";
@@ -128,6 +136,19 @@ export default function PantallaSesion() {
   const [companero, setCompanero] = useState<EstadoCompanero | null>(null);
   const [companeroFin, setCompaneroFin] = useState<EstadoCompanero | null>(null);
   const [felizComp, setFelizComp] = useState(0);
+  const [animoComp, setAnimoComp] = useState(0);
+  // El niño puede pedir responder con botones en vez de jugar (vale para toda la sesión)
+  const [soloBotones, setSoloBotones] = useState(false);
+  // Voz natural: se carga mientras se prepara la sesión (ver audio/piper.ts)
+  useEffect(() => { void precargarVoz(); }, []);
+  // Entrada animada al mundo elegido (portal, decoraciones y la mascota)
+  // completa = película entera (primera vez que este niño entra a este mundo)
+  const [entrando, setEntrando] = useState<{ mundo: MundoId | "casa"; amigo: string; completa: boolean } | null>(null);
+  // Antes de cada práctica, el video del mundo a pantalla completa (si no carga, la entrada animada)
+  const [videoFallo, setVideoFallo] = useState(false);
+  // La pantalla completa termina con la sesión
+  useEffect(() => () => salirPantallaCompleta(), []);
+  useEffect(() => { if (fase === "fin" || fase === "error") salirPantallaCompleta(); }, [fase]);
   const [calmado, setCalmado] = useState(false);
   // Metas que puso la familia: se ven al terminar, con su avance
   const [metasAntes, setMetasAntes] = useState<Meta[]>([]);
@@ -667,6 +688,7 @@ export default function PantallaSesion() {
     if (elegido && !pedirCompanero) {
       S.mundo = elegido;
       setMundo(elegido);
+      setEntrando({ mundo: elegido, amigo: comp?.nombre || "tu amigo", completa: !!ninoId && !peliculaVista(ninoId, elegido) });
     } else if (permitidos.length > 0 || pedirCompanero || hayCasa) {
       setEligiendo({ permitidos: fijo ? [fijo] : permitidos, pedirCompanero });
     }
@@ -677,8 +699,8 @@ export default function PantallaSesion() {
     S.mundo = r.mundo;
     setMundo(r.mundo);
     setEligiendo(null);
-    const c = CUENTOS[r.mundo];
-    window.setTimeout(() => void decir(c.intro(nombreNino || "Tú", r.companero?.nombre || companero?.nombre || "tu amigo")), 1600);
+    pedirPantallaCompleta(); // dentro del toque del niño: el navegador lo permite
+    setEntrando({ mundo: r.mundo, amigo: r.companero?.nombre || companero?.nombre || "tu amigo", completa: !!ninoId && !peliculaVista(ninoId, r.mundo) });
     // El tiempo del primer ejercicio empieza ahora, no mientras elegía
     S.ejActual = { ...S.ejActual, inicio_s: segundos() };
     if (r.companero && ninoId) {
@@ -799,6 +821,7 @@ export default function PantallaSesion() {
           if (audio.felicitarVoz) void decir("¡Muy bien!");
         } else {
           setIntentos(elecciones);
+          setAnimoComp((n) => n + 1);
           setRetro({ tipo: "siguiente", texto: "Vamos con otro. ¡Tú puedes!" });
           sonido("siguiente");
           if (audio.felicitarVoz) void decir("Vamos con otro. ¡Tú puedes!");
@@ -814,6 +837,7 @@ export default function PantallaSesion() {
       } else {
         setIntentos(elecciones);
         S.filtro.respuesta(false, segundos());
+        setAnimoComp((n) => n + 1);
         setRetro({ tipo: "reintento", texto: "Casi. Inténtalo otra vez" });
         // Si la pregunta tiene dibujo y no lo estaba viendo, aparece para ayudarle
         if (!verEscena && escenaDe(ej)) mostrarEscena("Falló un intento: se le mostró el dibujo");
@@ -1018,10 +1042,41 @@ export default function PantallaSesion() {
   const ej = ejercicios[indice];
   const cuento = mundo ? CUENTOS[mundo] : null;
   const escena = escenaDe(ej);
+  // Juego para responder esta pregunta (según el estilo; ver aprendizaje/juegos/modoJuego.ts)
+  const modoResp = ej ? modoJuego({ enunciado: ej.enunciado, opciones: ej.opciones, estilo, indice, calmado, soloBotones }) : "botones";
+  const cuentaJuego = ej ? leerCuenta(ej.enunciado, ej.opciones) : null;
+  const huecoJuego = ej ? leerHueco(ej.enunciado, ej.opciones) : null;
   const avance = ejercicios.length ? (indice / ejercicios.length) * 100 : 0;
+  const modo = MODOS[estilo];
+  const mEntrada = entrando?.mundo;
+  const fotoEntrada = mEntrada === "casa" ? propias[0]?.src ?? null
+    : mEntrada ? (portada(catalogo, mEntrada) ? urlFoto(portada(catalogo, mEntrada)!.src) : null) : null;
+  const fotosEntrada = mEntrada === "casa" ? propias : mEntrada ? catalogo?.temas[mEntrada]?.items ?? [] : [];
   return (
-    <main className={`ss ${calmado ? "calmado" : ""}`} data-testid="sesion">
+    <main className={`ss estilo-${estilo} ${mundo ? "con-mundo" : ""} ${companero?.animal ? "con-companero" : ""} ${calmado ? "calmado" : ""}`}
+      style={mundo ? ({ "--mundo": colorMundo(mundo) } as CSSProperties) : undefined} data-testid="sesion">
       <Cielo red={false} />
+      {/* Fondo del mundo: decoraciones QUIETAS (nada se mueve mientras el niño piensa) */}
+      {mundo && !eligiendo && <DecoMundo mundo={mundo} n={12} className="ss-deco" />}
+      {entrando && entrando.mundo !== "casa" && !calmado && !videoFallo && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? (
+        <VideoMundo mundo={entrando.mundo} animal={companero?.animal} etapa={companero?.etapa ?? 0} nombreNino={nombreNino || "amigo"}
+          decir={(t) => void decir(t)}
+          onFallo={() => setVideoFallo(true)}
+          onFin={() => {
+            if (ninoId) marcarPelicula(ninoId, entrando.mundo);
+            setEntrando(null);
+            S.ejActual = { ...S.ejActual, inicio_s: segundos() };
+          }} />
+      ) : entrando && (
+        <EntradaMundo mundo={entrando.mundo} foto={fotoEntrada} fotos={fotosEntrada} animal={companero?.animal} etapa={companero?.etapa ?? 0}
+          subtitulo={CUENTOS[entrando.mundo].titulo} narracion={CUENTOS[entrando.mundo].intro(nombreNino || "Tú", entrando.amigo)}
+          completa={entrando.completa} calmado={calmado} decir={(t) => void decir(t)}
+          onFin={() => {
+            if (ninoId) marcarPelicula(ninoId, entrando.mundo);
+            setEntrando(null);
+            S.ejActual = { ...S.ejActual, inicio_s: segundos() };
+          }} />
+      )}
       {confirmaFin && (
         <div className="modal-fondo">
           <div className="modal ss-confirmar" role="dialog" aria-modal="true" aria-labelledby="fin-t" tabIndex={-1} ref={modalFin}>
@@ -1043,6 +1098,9 @@ export default function PantallaSesion() {
           <div className="ss-pista"><span style={{ width: `${Math.max(4, avance)}%` }} /></div>
           <span className="ss-contador">{indice + 1} de {ejercicios.length}</span>
         </div>
+        <span className={`ss-modo-chip ${modo.clase}`} data-testid="modo-chip" title={modo.frase}>
+          <Icono nombre={modo.icono} tam={16} /> <span>{modo.titulo}</span>
+        </span>
         <div className="ss-acciones">
           {racha >= 2 && (
             <span className="ss-racha" data-testid="racha" aria-label={`Racha de ${racha} aciertos`}>
@@ -1070,13 +1128,17 @@ export default function PantallaSesion() {
       {(preparandoMundo || eligiendo) && (
         <section className="ss-centro">
           {eligiendo
-            ? <ElegirMundo permitidos={eligiendo.permitidos} pedirCompanero={eligiendo.pedirCompanero} onListo={listoMundo} decir={(t) => void decir(t)} casa={propias} />
+            ? <ElegirMundo permitidos={eligiendo.permitidos} pedirCompanero={eligiendo.pedirCompanero} onListo={listoMundo} decir={(t) => void decir(t)} casa={propias}
+                companero={companero?.animal ? { animal: companero.animal, nombre: companero.nombre, etapa: companero.etapa } : null} />
             : <Cargando variante="pantalla" texto="Preparando tu mundo…" />}
         </section>
       )}
-      {companero?.animal && !eligiendo && <BurbujaCompanero c={companero} feliz={felizComp} />}
+      {companero?.animal && !eligiendo && !entrando && <BurbujaCompanero c={companero} feliz={felizComp} animo={animoComp} racha={racha} />}
       <section className="ss-centro" hidden={preparandoMundo || !!eligiendo}>
-        {verModo && indice === 0 && acertada === null && <ModoDeHoy modo={MODOS[estilo]} onCerrar={() => setVerModo(false)} />}
+        {verModo && indice === 0 && acertada === null && (
+          <ModoDeHoy modo={modo} onCerrar={() => setVerModo(false)}
+            mascota={companero?.animal ? { animal: companero.animal, etapa: companero.etapa } : null} />
+        )}
         {cuento && verCuento && (
           <div className="cuento" data-testid="cuento" role="note">
             <span className="cuento-titulo">{cuento.titulo}</span>
@@ -1084,10 +1146,13 @@ export default function PantallaSesion() {
             <button type="button" className="modo-cerrar" onClick={() => setVerCuento(false)} aria-label="Ocultar el cuento"><Icono nombre="x" tam={16} /></button>
           </div>
         )}
-        <div className="ss-pregunta" key={ej.id}>
+        {/* Tarjeta de la pregunta: color del mundo y forma según el estilo (ver aprendizaje.css) */}
+        <div className="ss-tarjeta-preg" key={`tp-${ej.id}`} data-testid="tarjeta-pregunta">
+        <div className="ss-pregunta">
           {hayVozEs && (
-            <button className={`ss-escuchar ${hablando ? "hablando" : ""} ${leerNino ? "grande" : ""}`} onClick={() => leerEjercicio(true)} data-testid="leer" aria-label="Escuchar la pregunta y las respuestas">
-              <Icono nombre="audio" tam={28} />
+            <button className={`ss-escuchar ${hablando ? "hablando" : ""} ${leerNino || estilo === "auditivo" ? "grande" : ""}`} onClick={() => leerEjercicio(true)} data-testid="leer" aria-label="Escuchar la pregunta y las respuestas">
+              <Icono nombre="audio" tam={estilo === "auditivo" ? 36 : 28} />
+              {estilo === "auditivo" && <span className="ss-escuchar-txt" aria-hidden="true">{hablando ? "Escuchando…" : "Escuchar"}</span>}
             </button>
           )}
           <h1 className="ss-enunciado" data-testid="enunciado" ref={enunciadoRef} tabIndex={-1}>{ej.enunciado}</h1>
@@ -1096,14 +1161,38 @@ export default function PantallaSesion() {
           <ApoyoLectura key={`lec-${ej.id}`} enunciado={ej.enunciado} opciones={ej.opciones} bloqueado={verificando || fase !== "jugando"}
             onRespuesta={(k) => { if (!intentos.includes(k)) void elegir(k); }} />
         )}
-        {escena && verEscena && (
+        {/* En «Arrastra y cuenta» los objetos del juego ya son la escena: no se repite */}
+        {escena && verEscena && modoResp !== "arrastrar" && (
           <Escena key={`esc-${ej.id}`} escena={escena} invitar={invitar} decir={(t) => void decir(t)} onToque={() => { S.toques += 1; }} foto={itemDe(catalogo, mundo, ej.id, propias)} />
         )}
-        {escena && !verEscena && acertada === null && (
+        {escena && !verEscena && acertada === null && modoResp !== "arrastrar" && (
           <button type="button" className="esc-ver" onClick={() => mostrarEscena()} data-testid="ver-dibujo">
             <Icono nombre="ojo" tam={18} /> Ver con dibujos
           </button>
         )}
+        </div>
+        {modoResp !== "botones" ? (
+          <div className="ss-juego" key={`jg-${ej.id}`} ref={opcionesRef} data-modo={modoResp}>
+            <span className="juego-titulo"><Icono nombre="jugar" tam={14} /> {NOMBRE_JUEGO[modoResp]}</span>
+            {modoResp === "arrastrar" && cuentaJuego && (
+              <ArrastrarContar cuenta={cuentaJuego} opciones={ej.opciones} intentos={intentos} acertada={acertada} bloqueado={verificando || fase !== "jugando"}
+                onElegir={(i) => void elegir(i)} foto={itemDe(catalogo, mundo, ej.id, propias)} decir={(t) => void decir(t)} />
+            )}
+            {modoResp === "palabra" && huecoJuego && (
+              <ArmaPalabra hueco={huecoJuego} opciones={ej.opciones} intentos={intentos} acertada={acertada} descartadas={descartadas}
+                bloqueado={verificando || fase !== "jugando"} onElegir={(i) => void elegir(i)} decir={(t) => void decir(t)} />
+            )}
+            {modoResp === "atrapa" && (
+              <AtrapaRespuesta opciones={ej.opciones} intentos={intentos} acertada={acertada} descartadas={descartadas}
+                bloqueado={verificando || fase !== "jugando"} onElegir={(i) => void elegir(i)} mundo={mundo} />
+            )}
+            {acertada === null && (
+              <button type="button" className="juego-cambiar" onClick={() => setSoloBotones(true)} data-testid="solo-botones">
+                Prefiero responder con botones
+              </button>
+            )}
+          </div>
+        ) : (
         <div className="ss-opciones" role="group" aria-label="Respuestas" key={`op-${ej.id}`} ref={opcionesRef}>
           {ej.opciones.map((o, i) => {
             const estado = acertada === i ? "acierto" : intentos.includes(i) ? "fallo" : descartadas.includes(i) ? "descartada" : "";
@@ -1116,6 +1205,7 @@ export default function PantallaSesion() {
             );
           })}
         </div>
+        )}
         <p className={`ss-retro ${retro?.tipo ?? ""}`} aria-live="polite" data-testid="retro">{retro?.texto ?? ""}</p>
         {pista && acertada === null && (
           <div className="ss-pista-globo" role="status" data-testid="pista">
@@ -1243,7 +1333,13 @@ export default function PantallaSesion() {
           ) : pausa.mover ? (
             <Muevete ronda={S.rondasMovimiento} decir={(t) => void decir(t)} onListo={reanudar} />
           ) : pausa.juego ? (
-            <MiniJuego onTerminar={reanudar} />
+            (() => {
+              // Con fotos del mundo (o de «Mi casa»), el juego de la pausa es «Memoria del mundo»
+              const fotos = mundo === "casa" ? propias : mundo ? catalogo?.temas[mundo]?.items ?? [] : [];
+              return mundo && fotos.length >= 3
+                ? <MemoriaMundo fotos={fotos} onTerminar={reanudar} decir={(t) => void decir(t)} color={colorMundo(mundo)} />
+                : <MiniJuego onTerminar={reanudar} />;
+            })()
           ) : (
             <div>
               <h1>Hagamos una pausa</h1>

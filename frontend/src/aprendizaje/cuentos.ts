@@ -3,7 +3,7 @@
  * El nombre del niño solo se usa aquí, en su pantalla (no sale hacia ningún servicio).
  * Si falla, el cuento no retrocede: solo avanza con los aciertos, sin castigo.
  */
-import type { MundoId } from "./mundos";
+import { GUIA_VIDEO, type MundoId } from "./mundosDatos";
 
 export type Cuento = { titulo: string; intro: (yo: string, amigo: string) => string; pasos: string[]; final: (yo: string, amigo: string) => string };
 
@@ -72,3 +72,7 @@ export const CUENTOS: Record<MundoId | "casa", Cuento> = {
 
 /** El paso que toca según cuántos aciertos lleva (si hay más preguntas que pasos, se repite el último). */
 export const pasoDe = (c: Cuento, aciertos: number) => (aciertos <= 0 ? null : c.pasos[Math.min(aciertos, c.pasos.length) - 1]);
+
+/** La misión tal como aparece en el video del mundo (dos primeras frases, con su mascota guía). */
+export const misionDelVideo = (m: MundoId) =>
+  CUENTOS[m].intro("Tú", GUIA_VIDEO[m].nombre).split(/(?<=[.!?])\s+/).slice(0, 2).join(" ");

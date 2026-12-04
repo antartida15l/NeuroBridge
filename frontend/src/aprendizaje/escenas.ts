@@ -36,6 +36,20 @@ export const SUGERENCIA_POR_CONDICION: Record<string, { estilos: Estilo[]; porqu
   prefiero_no_decir: { estilos: ["mixto"], porque: "Empieza con un poco de todo; el sistema verá qué le funciona mejor." },
 };
 
+/**
+ * Sugerencia para una o varias condiciones: primero los estilos que sirven para TODAS (por ejemplo,
+ * TDAH y dislexia → visual), después el resto, sin repetir. Como mucho 3.
+ */
+export function sugerenciaPara(condiciones: string[]): { estilos: Estilo[]; porque: string } {
+  const lista = condiciones.map((c) => SUGERENCIA_POR_CONDICION[c]).filter(Boolean);
+  if (lista.length === 0) return SUGERENCIA_POR_CONDICION.ninguna;
+  if (lista.length === 1) return lista[0];
+  const todos = lista.flatMap((x) => x.estilos);
+  const comunes = todos.filter((e) => lista.every((x) => x.estilos.includes(e)));
+  const estilos = [...new Set([...comunes, ...todos])].slice(0, 3);
+  return { estilos, porque: [...new Set(lista.map((x) => x.porque))].join(" ") };
+}
+
 /** Juegos para contar: se alternan para que no se aburra. */
 export type Tema = "patos" | "peces" | "manzanas" | "globos";
 export const TEMAS: Record<Tema, { singular: string; plural: string; lugar: string; seVan: string; tocar: string }> = {

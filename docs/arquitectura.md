@@ -19,7 +19,7 @@ en el navegador y el servidor solo recibe números (atención, emociones agregad
                 │ SQL crudo (text())            │ REST, sin nombre ni condición
         ┌───────▼────────┐              ┌───────▼────────┐
         │ PostgreSQL     │              │ Gemini (opcional, con consentimiento)
-        │ Alembic 0001–14│              └────────────────┘
+        │ Alembic 0001–17│              └────────────────┘
         └────────────────┘
 ```
 
@@ -28,7 +28,7 @@ en el navegador y el servidor solo recibe números (atención, emociones agregad
 | Módulo | Responsabilidad | Quién lo usa |
 |---|---|---|
 | `cuentas` | Registro, inicio de sesión, Google, verificación de correo, recuperación, PIN | todos |
-| `consentimientos` | `asistente_ia`, `llamadas`, `video_en_vivo`; versión y fecha de cada aceptación | padre |
+| `consentimientos` | `terminos`, `camara`, `investigacion`, `especialista`, `asistente_ia`, `llamadas`, `video_en_vivo`; versión y fecha de cada aceptación | padre |
 | `ninos` | Perfil del niño; la condición se guarda cifrada con pgcrypto (`CONDICION_KEY`) | padre |
 | `preferencias` | Sensibilidad de avisos, estilo de aprendizaje, `estilo_auto`, lectura en voz | padre |
 | `contenido` | Banco de ejercicios: borrador → revisión docente → activo (auditado) | admin |
@@ -36,14 +36,17 @@ en el navegador y el servidor solo recibe números (atención, emociones agregad
 | `dominio` | Nivel 1–3 por habilidad y progreso hacia el siguiente (`estimador.py`) | sistema |
 | `atencion`, `emociones` | Resumen de atención y emociones por sesión (solo números) | sistema, padre |
 | `apoyo`, `admin_apoyo`, `perfiles_apoyo` | Niveles de apoyo 0–3 y pistas (admin → banco → automáticas) | sistema, admin |
-| `aprendizaje` | Historial, conclusiones por reglas, motor adaptativo, notas cifradas | padre, especialista |
+| `aprendizaje` | Historial, conclusiones por reglas, motor adaptativo (`adaptativo.py`), notas cifradas, momento de oro, ficha «Así aprende», álbum (`album.py`) | padre, especialista |
+| `metas` | Metas con recompensa que pone la familia; el avance sale de las sesiones | padre |
+| `planes` | Plan del especialista por actividad (estilo, `nivel_max`, preguntas); indicación cifrada; la familia lo puede quitar | especialista, padre |
 | `asistente` | Guía para padres; Gemini por REST con filtros | padre |
 | `reportes` | Informes de progreso | padre, especialista |
 | `especialistas` | Acceso que da la familia (alcance `resumen`/`completo`, caduca) | padre, especialista |
 | `supervision`, `video_vivo`, `comunicacion` | Supervisión en vivo, videollamada WebRTC, mensajes y citas | padre, especialista |
-| `monitoreo` | Monitoreo en vivo del especialista: estado, avisos, cámara y ayudas, solo si la familia lo activa | especialista |
+| `monitoreo` | Monitoreo en vivo del especialista: estado, avisos, cámara y ayudas, solo si la familia lo activa; modo aula (`/especialista/monitoreo/aula`) | especialista |
 | `admin/investigacion` | Dataset con seudónimos para investigación y entrenamiento (consentimiento `investigacion`, mínimo 3 familias) | admin |
-| `admin`, `gestion`, `operacion` | Panel con datos agregados, cuentas y operación | admin |
+| `admin`, `gestion` | Panel con datos agregados, cuentas, ejercicios y pistas | admin |
+| `operacion` | La familia descarga sus datos (`GET /cuenta/exportar`) o elimina su cuenta (`DELETE /cuenta`) | padre |
 
 ## Seguridad por capas
 
@@ -55,8 +58,10 @@ en el navegador y el servidor solo recibe números (atención, emociones agregad
 3. **Autorización.** `requiere_rol`, `padre_con_zona`, `usuario_actual`. Las familias están aisladas
    (cada consulta filtra por `padre_id`). El especialista necesita un acceso vigente dado por la
    familia; cada consulta suya queda en `auditoria_accesos`. El admin solo ve datos agregados.
-4. **Datos en reposo.** Condición del niño: pgcrypto. Notas de aprendizaje: AES-256-GCM en la
-   aplicación (`core/crypto.py`), atadas al id del niño; la clave nunca viaja en una consulta SQL.
+4. **Datos en reposo.** Condición del niño: pgcrypto (`CONDICION_KEY`). Notas de aprendizaje e
+   indicaciones del plan: AES-256-GCM en la aplicación (`core/crypto.py`, `CIFRADO_KEY` opcional),
+   atadas al id del niño; la clave nunca viaja en una consulta SQL. Las fotos de «Mi casa» se guardan
+   solo en el navegador.
 5. **Transporte y navegador.** CORS cerrado a los orígenes del `.env`. Cabeceras en la API
    (`core/cabeceras.py`): CSP `default-src 'none'`, `X-Frame-Options: DENY`, `nosniff`,
    `no-referrer`, `Cache-Control: no-store`, `Permissions-Policy` y HSTS con HTTPS. El frontend
@@ -77,9 +82,16 @@ en el navegador y el servidor solo recibe números (atención, emociones agregad
 
 1. El padre abre la sesión → `sesiones` congela ajustes (habilidad, nivel, estilo, n.º de preguntas).
 2. El navegador muestra el «modo de juego» del estilo y las escenas; la cámara alimenta el monitor.
-3. Si hay frustración, cansancio o fallos seguidos, el frontend se adapta (dibujos, voz, pista, pausa)
-   y lo anota en `adaptaciones`.
-4. Al cerrar, el backend calcula KPI, actualiza el dominio (nivel y progreso) y devuelve el avance.
+3. Si hay frustración, cansancio o fallos seguidos, el frontend se adapta (dibujos, voz, pista, pausa,
+   calma guiada) y lo anota en `adaptaciones`. Si la familia lo permite (`adaptar_en_sesion`), la
+   dificultad cambia en plena sesión (`POST /sesiones/{id}/ajustar-nivel`, máximo 3 veces) y queda en
+   `cambios_nivel` con su motivo. Un adulto puede mandar ayudas (pista, dibujo, pausa, respirar, estrella).
+4. Al cerrar, el backend calcula KPI, actualiza el dominio (nivel y progreso), el compañero, las metas
+   y el álbum (nunca más cartas que aciertos) y devuelve el avance.
 5. El niño ve su camino de mundos; la familia ve el historial, las conclusiones y la próxima sesión.
 
-Decisiones razonadas: `docs/decisiones/`. Estilos y niveles: `docs/pedagogia/estilos_y_niveles.md`.
+Más detalle:
+- Decisiones razonadas: [`docs/decisiones/`](decisiones/README.md).
+- Estilos, niveles, mundos y álbum: [`docs/pedagogia/estilos_y_niveles.md`](pedagogia/estilos_y_niveles.md).
+- Umbrales de la cámara por perfil: [`docs/pedagogia/revision_perfiles_internos.md`](pedagogia/revision_perfiles_internos.md).
+- Privacidad y consentimientos: [`docs/legal/`](legal/privacidad.md).

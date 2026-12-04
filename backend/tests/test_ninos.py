@@ -42,8 +42,7 @@ def test_condicion_va_cifrada_en_la_base(client, registrar, con_zona, db):
 
     crudo = db.execute(text("SELECT condicion_cifrada FROM ninos")).scalar_one()
     assert b"discalculia" not in bytes(crudo)
-    assert client.get(f"/ninos/{nino['id']}/condicion", headers=z).json() == {
-        "condicion": "discalculia"}
+    assert client.get(f"/ninos/{nino['id']}/condicion", headers=z).json() == {"condicion": "discalculia", "condiciones": ["discalculia"]}
 
     # Con otra clave no se puede descifrar
     with pytest.raises(Exception):
@@ -124,14 +123,14 @@ def test_actualizar_condicion_cambia_el_perfil(client, registrar, con_zona, db):
     r = client.patch(f"/ninos/{nino['id']}", json={"condicion": "dislexia"}, headers=z)
     assert r.status_code == 200 and "perfil" not in r.json()
     assert _perfil_en_bd(db, nino["id"]) == "dislexia"
-    assert client.get(f"/ninos/{nino['id']}/condicion", headers=z).json() == {"condicion": "dislexia"}
+    assert client.get(f"/ninos/{nino['id']}/condicion", headers=z).json() == {"condicion": "dislexia", "condiciones": ["dislexia"]}
 
 def test_actualizar_nombre_conserva_lo_demas(client, registrar, con_zona, db):
     z = con_zona(registrar())
     nino = _crear(client, z, condicion="tea").json()
     r = client.patch(f"/ninos/{nino['id']}", json={"nombre": "  Mateo "}, headers=z).json()
     assert (r["nombre"], r["edad"], _perfil_en_bd(db, nino["id"])) == ("Mateo", 8, "tea")
-    assert client.get(f"/ninos/{nino['id']}/condicion", headers=z).json() == {"condicion": "tea"}
+    assert client.get(f"/ninos/{nino['id']}/condicion", headers=z).json() == {"condicion": "tea", "condiciones": ["tea"]}
 
 def test_actualizar_sin_campos(client, registrar, con_zona):
     z = con_zona(registrar())

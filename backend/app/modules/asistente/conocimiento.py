@@ -78,7 +78,7 @@ TEMAS: tuple[Tema, ...] = (
     _t("camara", r"camara|imagen|foto|video|grab|privacidad de la camara",
        "La cámara es opcional. Si la activas en «Consentimientos», se analiza en el navegador la orientación de la cabeza y la "
        "expresión cada 3 segundos. Las imágenes nunca se guardan ni se envían: solo viajan etiquetas y números. El niño no ve la cámara; "
-       "tú sí, con tu PIN (candado 🔒). Sin cámara, todo funciona igual. Puedes retirar el permiso cuando quieras.",
+       "tú sí, con tu PIN (el botón del candado). Sin cámara, todo funciona igual. Puedes retirar el permiso cuando quieras.",
        producto=True, siguientes=("¿Qué datos guarda NeuroBridge?",)),
     _t("datos", r"datos|privacidad|seguridad|quien ve|borrar|eliminar|cuenta|guarda",
        "Solo tú ves los datos de tu familia. Nadie más, salvo un especialista al que tú le des acceso (máximo 90 días, y puedes quitarlo). "
@@ -131,10 +131,10 @@ RESPUESTA_SALUDO = (
     "¿Qué te gustaría saber?"
 )
 SUGERENCIAS_INICIALES = (
-    "¿Cuánto tiempo debería jugar al día?",
+    "¿Cómo le va esta semana?",
+    "¿Qué estilo de aprendizaje le funciona?",
     "Se distrae mucho, ¿qué hago?",
-    "¿Qué significan los avisos?",
-    "¿Cómo leo el reporte?",
+    "¿Cuánto tiempo debería jugar al día?",
 )
 RESPUESTA_GENERICA = (
     "No encontré una respuesta guiada para eso. Puedo ayudarte con: cuánto tiempo practicar, qué hacer si se distrae o se frustra, "
@@ -152,4 +152,6 @@ def buscar(pregunta: str) -> Tema | None:
 
 
 def es_saludo(pregunta: str) -> bool:
-    return bool(SALUDO.match(norm(pregunta).strip()))
+    """Solo un saludo suelto («hola», «gracias»): «Hola, ¿cómo le va?» es una pregunta y se responde."""
+    n = norm(pregunta).strip()
+    return bool(SALUDO.match(n)) and len(n.split()) <= 3

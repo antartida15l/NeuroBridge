@@ -3,6 +3,10 @@
 Cuenta usada: la demo (`demo.padre@example.com` / `demo.especialista@example.com`, PIN de la demo).
 Rama: `seguridad-y-accesibilidad`.
 
+> Es un **registro con fecha**: refleja el estado del 26/11/2026. Lo agregado después (mundos de fotos,
+> compañero, metas, plan del especialista, álbum, cuentos, «Mi casa», modo aula) se probó en el commit
+> `9432d70` y no está en esta tabla. Lo que sigue en ⬜ todavía hay que probarlo con una persona real.
+
 Leyenda: ✅ funcionó · ❌ falló · ⚠️ funciona con reparos · ⬜ pendiente (necesita a una persona frente a la cámara)
 
 ---
@@ -109,10 +113,9 @@ Medido cargando cada pantalla en un marco de ese ancho exacto: desborde horizont
 
 ## Cómo arrancar para repetir las pruebas
 
-```bash
-docker compose up -d db
-cd backend && unset DATABASE_URL DATABASE_URL_TEST && python -m uvicorn app.main:app --port 8000
-cd frontend && npm run dev        # http://localhost:5173/?sinintro
-```
+Sigue los pasos de **«Levantar el proyecto»** en el [README principal](README.md) (base, backend y
+frontend en tres terminales) y abre `http://localhost:5173/?sinintro`.
 
-Para probar en el celular, el celular y la PC deben estar en la misma red, y la cámara del navegador exige HTTPS: usa un túnel (`cloudflared tunnel --url http://localhost:5173`).
+Para probar en el celular, el celular y la PC deben estar en la misma red, y la cámara del navegador
+exige HTTPS: usa un túnel (`cloudflared tunnel --url http://localhost:5173`) con el frontend en modo
+de un solo origen (ver [`frontend/README.md`](frontend/README.md)).

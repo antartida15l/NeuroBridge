@@ -21,7 +21,7 @@ def listar(u: dict = Depends(solo_padres), db: Session = Depends(get_db)):
 
 @router.post("", response_model=NinoOut, status_code=201)
 def crear(datos: NinoIn, u: dict = Depends(zona_padres), db: Session = Depends(get_db)):
-    return service.crear(db, u["id"], datos.nombre, datos.edad, datos.condicion)
+    return service.crear(db, u["id"], datos.nombre, datos.edad, datos.condiciones or datos.condicion)
 
 
 @router.get("/{nino_id}", response_model=NinoOut)
@@ -47,7 +47,8 @@ def ver_condicion(nino_id: UUID, u: dict = Depends(zona_padres),
     condicion = service.leer_condicion(db, u["id"], str(nino_id))
     if condicion is None:
         raise _NO_ENCONTRADO
-    return CondicionOut(condicion=condicion)
+    lista = service.separar(condicion)
+    return CondicionOut(condicion=lista[0], condiciones=lista)
 
 
 @router.delete("/{nino_id}", status_code=204)

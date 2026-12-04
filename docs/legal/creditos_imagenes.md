@@ -1,6 +1,8 @@
 # Créditos de las imágenes
 
 Todas son de dominio público (CC0 o Public Domain Mark), obtenidas con `scripts/imagenes_libres.py`.
+Los videos de los mundos (`frontend/public/videos/mundos`, hechos con `video/`) usan estas mismas fotos.
+Las fotos de `companeros/` ya no se muestran: desde diciembre de 2026 los compañeros son mascotas dibujadas en SVG por el equipo.
 
 | Imagen | Autor | Licencia | Fuente |
 |---|---|---|---|

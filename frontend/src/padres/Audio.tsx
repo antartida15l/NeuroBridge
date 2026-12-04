@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useAjustesAudio, type AjustesAudio } from "../audio/ajustes";
 import { sonido } from "../audio/efectos";
-import { decir, vocesEspanol } from "../audio/voz";
+import { decir, precargarVoz, vocesEspanol } from "../audio/voz";
+import { PREFIJO, VOCES_NATURALES, vozDisponible } from "../audio/piper";
 import { Icono } from "../marca/Iconos";
 
 function Interruptor({ valor, onCambio, etiqueta }: { valor: boolean; onCambio: (v: boolean) => void; etiqueta: string }) {
@@ -12,8 +13,18 @@ function Interruptor({ valor, onCambio, etiqueta }: { valor: boolean; onCambio: 
 export default function AudioPadres() {
   const [a, cambiar] = useAjustesAudio();
   const [voces, setVoces] = useState<SpeechSynthesisVoice[] | null>(null);
+  // Voces naturales (Piper) presentes en la app: gratuitas y generadas en este navegador
+  const [naturales, setNaturales] = useState<string[]>([]);
+  const [probando, setProbando] = useState(false);
+  const probar = async () => {
+    setProbando(true);
+    await precargarVoz();
+    setProbando(false);
+    await decir("Hola. Así sonará la voz de NeuroBridge. ¡Tú puedes!", true);
+  };
   useEffect(() => {
     void vocesEspanol().then(setVoces);
+    void Promise.all(VOCES_NATURALES.map((v) => vozDisponible(v.id))).then((ok) => setNaturales(VOCES_NATURALES.filter((_, i) => ok[i]).map((v) => v.id)));
   }, []);
 
   const fila = (titulo: string, detalle: string, control: React.ReactNode) => (
@@ -32,7 +43,7 @@ export default function AudioPadres() {
         <p>Así suena NeuroBridge en este equipo, el que usa tu hijo o hija. Los cambios se aplican al instante, incluso en medio de una sesión.</p>
       </div>
 
-      {voces !== null && voces.length === 0 && (
+      {voces !== null && voces.length === 0 && naturales.length === 0 && (
         <p className="error" role="alert">
           Este equipo no tiene una voz en español instalada, así que solo se oirán sonidos. En Windows: Configuración → Hora e idioma → Voz → Agregar voces → Español.
         </p>
@@ -57,10 +68,19 @@ export default function AudioPadres() {
           <input type="range" min={0} max={1} step={0.05} value={a.volumenVoz} onChange={(e) => cambiar({ volumenVoz: Number(e.target.value) })} aria-label="Volumen de la voz" style={{ width: 180 }} />)}
         {fila("Volumen de los sonidos", `${Math.round(a.volumenSonidos * 100)} %`,
           <input type="range" min={0} max={1} step={0.05} value={a.volumenSonidos} onChange={(e) => cambiar({ volumenSonidos: Number(e.target.value) })} aria-label="Volumen de los sonidos" style={{ width: 180 }} />)}
-        {fila("Voz", "Solo voces instaladas en este equipo: el texto no sale a internet.",
-          <select value={a.voz} onChange={(e) => cambiar({ voz: e.target.value })} aria-label="Voz" style={{ width: 220 }} disabled={!voces?.length}>
-            <option value="">Automática</option>
-            {voces?.map((v) => <option key={v.voiceURI} value={v.voiceURI}>{v.name} ({v.lang})</option>)}
+        {fila("Voz", "Las voces naturales son gratuitas y se generan en este equipo: el texto nunca sale a internet.",
+          <select value={a.voz} onChange={(e) => cambiar({ voz: e.target.value })} aria-label="Voz" style={{ width: 240 }} data-testid="elegir-voz">
+            <option value="">{naturales.length ? "Automática (natural)" : "Automática"}</option>
+            {naturales.length > 0 && (
+              <optgroup label="Naturales (recomendadas)">
+                {VOCES_NATURALES.filter((v) => naturales.includes(v.id)).map((v) => <option key={v.id} value={`${PREFIJO}${v.id}`}>{v.nombre} · {v.detalle}</option>)}
+              </optgroup>
+            )}
+            {!!voces?.length && (
+              <optgroup label="Del equipo">
+                {voces.map((v) => <option key={v.voiceURI} value={v.voiceURI}>{v.name} ({v.lang})</option>)}
+              </optgroup>
+            )}
           </select>)}
       </div>
 
@@ -84,7 +104,9 @@ export default function AudioPadres() {
       </div>
 
       <div className="fila">
-        <button className="boton" onClick={() => void decir("Hola. Así sonará la voz de NeuroBridge. ¡Tú puedes!", true)}><Icono nombre="reproducir" tam={16} /> Probar voz</button>
+        <button className="boton" onClick={() => void probar()} disabled={probando} data-testid="probar-voz">
+          <Icono nombre="reproducir" tam={16} /> {probando ? "Preparando la voz…" : "Probar voz"}
+        </button>
         <button className="boton secundario" onClick={() => sonido("acierto", true)}><Icono nombre="audio" tam={16} /> Probar sonido</button>
       </div>
       <p className="suave" style={{ fontSize: "0.88rem", marginTop: 14 }}>

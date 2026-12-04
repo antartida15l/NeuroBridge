@@ -1,9 +1,11 @@
 import { leerAjustes, VELOCIDAD } from "./ajustes";
 import { sonido } from "./efectos";
+import { cargarVoz, detener, esNatural, PREFIJO, reproducir, sintetizar, vozDisponible, type VozNatural } from "./piper";
 
 /**
  * Voz para leerle al niño. Reglas:
- *  - Solo voces en español INSTALADAS en el equipo (localService): el texto no sale a internet.
+ *  - Primero la voz NATURAL (Piper, generada en este navegador; ver piper.ts). Si no está o falla,
+ *    las voces en español INSTALADAS en el equipo (localService). En ningún caso el texto sale a internet.
  *  - Frases cortas, una tras otra (algunos navegadores cortan las frases largas).
  *  - Una sola voz a la vez: lo nuevo interrumpe lo anterior.
  *  - Si no hay voz en español, se usa un sonido suave en su lugar.
@@ -33,8 +35,33 @@ export async function vocesEspanol(): Promise<SpeechSynthesisVoice[]> {
   return es.sort((a, b) => peso(a) - peso(b));
 }
 
+// Si la voz natural falla una vez (equipo muy antiguo, sin WASM…), no se reintenta en esta visita
+let naturalRota = false;
+
+/** Qué voz natural usar ahora, o null si toca la del navegador. */
+async function vozNatural(): Promise<VozNatural | null> {
+  if (naturalRota) return null;
+  const pedida = leerAjustes().voz;
+  const id = esNatural(pedida) ? (pedida.slice(PREFIJO.length) as VozNatural) : pedida === "" ? "es_MX-claude-high" : null;
+  return id && (await vozDisponible(id)) ? id : null;
+}
+
+/** Carga la voz natural en segundo plano (al entrar a la zona de juegos o a una sesión). */
+export async function precargarVoz(): Promise<void> {
+  const id = await vozNatural();
+  if (!id) return;
+  try {
+    await cargarVoz(id);
+    // Las frases de siempre quedan listas para sonar al instante (decir() las parte por oraciones)
+    const vel = VELOCIDAD[leerAjustes().velocidad];
+    for (const f of ["¡Muy bien!", "Casi.", "Inténtalo otra vez.", "Vamos con otro.", "¡Tú puedes!"]) await sintetizar(f, id, vel);
+  } catch {
+    naturalRota = true;
+  }
+}
+
 export async function hayVoz(): Promise<boolean> {
-  return (await vocesEspanol()).length > 0;
+  return (await vozNatural()) !== null || (await vocesEspanol()).length > 0;
 }
 
 async function elegirVoz(): Promise<SpeechSynthesisVoice | null> {
@@ -51,18 +78,44 @@ function trocear(textos: string | string[]): string[] {
 export function callarVoz(): void {
   turno++;
   sintesis()?.cancel();
+  detener();
+}
+
+/** Voz natural: genera la frase siguiente mientras suena la actual, para que no haya silencios largos. */
+async function decirNatural(frases: string[], id: VozNatural, mio: number): Promise<boolean> {
+  const a = leerAjustes();
+  const vel = VELOCIDAD[a.velocidad];
+  try {
+    let proxima = sintetizar(frases[0], id, vel);
+    for (let i = 0; i < frases.length; i++) {
+      const audio = await proxima;
+      if (mio !== turno) return true;
+      if (i + 1 < frases.length) proxima = sintetizar(frases[i + 1], id, vel);
+      await reproducir(audio, a.volumenVoz);
+      if (mio !== turno) return true;
+    }
+    return true;
+  } catch {
+    naturalRota = true; // desde ahora, la voz del navegador
+    return false;
+  }
 }
 
 /** Lee en voz alta. `forzar` ignora el silencio (para el botón «Probar voz» del adulto). */
 export async function decir(textos: string | string[], forzar = false): Promise<void> {
   const s = sintesis();
   const a = leerAjustes();
-  if (!s || (a.silencio && !forzar)) return;
-  const voz = await elegirVoz();
-  if (!voz) return;
+  if (a.silencio && !forzar) return;
+  const frases = trocear(textos);
+  if (!frases.length) return;
+  const natural = await vozNatural();
   callarVoz();
   const mio = turno;
-  for (const frase of trocear(textos)) {
+  if (natural && (await decirNatural(frases, natural, mio))) return;
+  if (mio !== turno || !s) return;
+  const voz = await elegirVoz();
+  if (!voz) return;
+  for (const frase of frases) {
     if (mio !== turno) return;
     await new Promise<void>((fin) => {
       const u = new SpeechSynthesisUtterance(frase);

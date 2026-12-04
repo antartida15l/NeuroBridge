@@ -25,7 +25,7 @@ def test_familia_b_no_ve_ni_toca_ninos_de_familia_a(client, registrar, con_zona)
     # El niño de A sigue intacto
     intacto = client.get(f"/ninos/{nid}", headers=ha).json()
     assert intacto["nombre"] == "Luis"
-    assert client.get(f"/ninos/{nid}/condicion", headers=za).json() == {"condicion": "tdah"}
+    assert client.get(f"/ninos/{nid}/condicion", headers=za).json() == {"condicion": "tdah", "condiciones": ["tdah"]}
 
 
 def test_token_de_zona_de_otra_familia_no_sirve(client, registrar, con_zona):

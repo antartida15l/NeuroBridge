@@ -3,6 +3,7 @@ import { ApiError, api } from "../api/cliente";
 import type { Nino } from "../api/tipos";
 import { Icono } from "../marca/Iconos";
 import { PREGUNTAS } from "./preguntas";
+import TextoGuia from "./TextoGuia";
 import { desplazamiento } from "../accesibilidad/movimiento";
 
 interface Estado {
@@ -15,7 +16,7 @@ interface Estado {
 }
 interface Respuesta {
   respuesta: string;
-  origen: "guia" | "ia" | "emergencia";
+  origen: "guia" | "datos" | "ia" | "emergencia";
   restantes: number;
   sugerencias: string[];
 }
@@ -28,7 +29,7 @@ interface Mensaje {
 }
 interface Foto { tipo: "image/jpeg"; datos: string; vista: string }
 
-const ORIGEN: Record<Respuesta["origen"], string> = { guia: "Guía escrita", ia: "Con IA · orientativo", emergencia: "Importante" };
+const ORIGEN: Record<Respuesta["origen"], string> = { guia: "Guía escrita", datos: "Con sus datos reales", ia: "Con IA · orientativo", emergencia: "Importante" };
 const hora = () => new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
 
 /** Reduce la foto en el navegador (máx. 1280 px, JPEG) para que pese poco. Nada se guarda. */
@@ -99,7 +100,10 @@ function Chat() {
       },
       (e) => setError(e instanceof Error ? e.message : "No se pudo cargar la guía"),
     );
-    api<Nino[]>("/ninos").then(setNinos, () => undefined);
+    api<Nino[]>("/ninos").then((ns) => {
+      setNinos(ns);
+      if (ns.length === 1) setNinoId(ns[0].id); // con un solo hijo, las respuestas ya usan sus datos
+    }, () => undefined);
   }, []);
 
   useEffect(() => {
@@ -194,9 +198,9 @@ function Chat() {
             {m.de === "guia" && <span className="gc-avatar chico"><Icono nombre="chispa" tam={14} /></span>}
             <div className="gc-contenido">
               <div className={`msg ${m.de === "yo" ? "msg-mio" : "msg-guia"} ${m.origen === "emergencia" ? "msg-urgente" : ""}`} data-testid={m.de === "yo" ? "msg-mio" : "msg-guia"}>
-                {m.de === "guia" && m.origen && <div className="msg-origen">{ORIGEN[m.origen]}</div>}
+                {m.de === "guia" && m.origen && <div className={`msg-origen ${m.origen}`}>{ORIGEN[m.origen]}</div>}
                 {m.foto && <img src={m.foto} alt="Imagen enviada" className="gc-foto" />}
-                {m.texto.split("\n").map((l, k) => <p key={k}>{l}</p>)}
+                {m.de === "guia" ? <TextoGuia texto={m.texto} /> : m.texto.split("\n").map((l, k) => <p key={k}>{l}</p>)}
               </div>
               <span className="gc-hora">{m.hora}</span>
             </div>

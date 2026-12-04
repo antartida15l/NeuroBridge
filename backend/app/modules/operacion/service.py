@@ -22,6 +22,7 @@ def exportar(db: Session, usuario_id: str) -> dict:
                                  perfil, dominio, creado_en
                           FROM ninos WHERE padre_id = CAST(:u AS uuid) ORDER BY creado_en""", p)
     for n in ninos:
+        n["condiciones"] = [c for c in (n["condicion"] or "").split(",") if c]  # «tdah,dislexia» → lista
         q = {"n": n["id"]}
         n["sesiones"] = _filas(db, """SELECT id::text AS id, inicio, fin, ajustes, kpi, detalle, nota
                                       FROM sesiones WHERE nino_id = CAST(:n AS uuid) ORDER BY inicio""", q)

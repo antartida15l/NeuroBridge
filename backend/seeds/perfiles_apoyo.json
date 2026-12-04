@@ -1,0 +1,7 @@
+[
+  {"codigo": "general", "nombre": "Base general", "ajustes": {"sesion_min": 15, "pausa_cada_min": 10, "pausa_seg": 30}},
+  {"codigo": "tdah", "nombre": "Apoyo TDAH", "ajustes": {"sesion_min": 10, "pausa_cada_min": 5, "pausa_seg": 30}},
+  {"codigo": "tea", "nombre": "Apoyo TEA", "ajustes": {"sesion_min": 15, "pausa_cada_min": 10, "pausa_seg": 30}},
+  {"codigo": "dislexia", "nombre": "Apoyo dislexia", "ajustes": {"sesion_min": 15, "pausa_cada_min": 8, "pausa_seg": 30}},
+  {"codigo": "discalculia", "nombre": "Apoyo discalculia", "ajustes": {"sesion_min": 15, "pausa_cada_min": 8, "pausa_seg": 30}}
+]

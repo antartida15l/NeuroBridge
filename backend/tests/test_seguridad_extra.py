@@ -83,9 +83,12 @@ def test_progreso_de_nivel():
     e = estimador.estado_inicial()
     assert estimador.progreso(e) == 0.0
     # Sin racha final no llega al 100 % aunque acierte mucho
-    casi = {"nivel": 1, "dominio": 0.8, "racha": 1, "ventana": [1, 1, 0, 1, 1]}
+    casi = {"nivel": 1, "dominio": 0.875, "racha": 1, "ventana": [1, 1, 0, 1, 1, 1, 1, 1]}
     assert estimador.progreso(casi) == 0.9
     listo = {**casi, "racha": 2}
     assert estimador.progreso(listo) == 1.0
+    # Pocas respuestas, o justo 75 % (hace falta MÁS), tampoco llegan al 100 %
+    assert estimador.progreso({**listo, "ventana": [1] * 5, "dominio": 1.0}) <= 0.9
+    assert estimador.progreso({**listo, "ventana": [1, 1, 1, 1, 1, 1, 0, 0], "dominio": 0.75}) == 0.9
     # En el último nivel muestra el dominio
     assert estimador.progreso({"nivel": estimador.NIVEL_MAX, "dominio": 0.7, "racha": 0, "ventana": [1] * 7 + [0] * 3}) == 0.7

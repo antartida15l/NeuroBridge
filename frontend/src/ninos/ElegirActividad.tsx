@@ -4,11 +4,15 @@ import { api } from "../api/cliente";
 import type { Nino } from "../api/tipos";
 import { leerAjustes } from "../audio/ajustes";
 import { ajusteNino, cargarPreferencias } from "../avisos/preferencias";
-import { callarVoz, decir } from "../audio/voz";
+import { callarVoz, decir, precargarVoz } from "../audio/voz";
 import { HABILIDADES } from "../config";
 import { Icono, type NombreIcono } from "../marca/Iconos";
 import { avatarDe } from "./avatar";
 import Cielo from "./Cielo";
+import CineMundos from "../aprendizaje/CineMundos";
+import Mascota from "../aprendizaje/Mascota";
+import { MUNDO_IDS, type MundoId } from "../aprendizaje/mundosDatos";
+import type { EstadoCompanero } from "../aprendizaje/mundos";
 
 const ESTILO: Record<string, { ico: NombreIcono; color: string; pista: string }> = {
   matematica_suma: { ico: "suma", color: "linear-gradient(150deg,#4d7bff 0%,#2f5bea 100%)", pista: "Juntar números" },
@@ -24,6 +28,23 @@ export default function ElegirActividad() {
   const { ninoId } = useParams();
   const navegar = useNavigate();
   const [nino, setNino] = useState<Nino | null>(null);
+  const [mundos, setMundos] = useState<MundoId[]>([]);
+  const [companero, setCompanero] = useState<EstadoCompanero | null>(null);
+
+  // La voz natural se prepara mientras el niño elige (así la primera frase de la sesión sale enseguida)
+  useEffect(() => { void precargarVoz(); }, []);
+
+  // Mundos que la familia permite (para el cine) y el compañero del niño (para saludarlo)
+  useEffect(() => {
+    if (!ninoId) return;
+    let vivo = true;
+    void cargarPreferencias().then((p) => {
+      const permitidos = (ajusteNino(p, ninoId).mundos ?? []) as MundoId[];
+      if (vivo) setMundos(permitidos.length ? MUNDO_IDS.filter((m) => permitidos.includes(m)) : MUNDO_IDS);
+    }).catch(() => vivo && setMundos(MUNDO_IDS));
+    api<EstadoCompanero>(`/aprendizaje/ninos/${ninoId}/companero`).then((c) => vivo && setCompanero(c.permitido && c.animal ? c : null), () => undefined);
+    return () => { vivo = false; };
+  }, [ninoId]);
 
   useEffect(() => {
     api<Nino[]>("/ninos").then((l) => setNino(l.find((n) => n.id === ninoId) ?? null), () => undefined);
@@ -56,7 +77,12 @@ export default function ElegirActividad() {
       <Cielo />
       <Link to="/" className="volver"><Icono nombre="atras" tam={18} /> Cambiar de jugador</Link>
       <div className="actividades-cab">
-        {avatar && (
+        {companero?.animal ? (
+          <span className="actividades-masc" data-testid="saludo-companero">
+            <Mascota animal={companero.animal} etapa={companero.etapa} estado="feliz" tam={104} />
+            <span className="comp-globo feliz estatico">¡Hola! Soy {companero.nombre}</span>
+          </span>
+        ) : avatar && (
           <span className="actividades-avatar" aria-hidden="true" style={{ background: avatar.fondo }}>
             <Icono nombre={avatar.ico} tam={34} />
           </span>
@@ -87,6 +113,7 @@ export default function ElegirActividad() {
           );
         })}
       </div>
+      <CineMundos mundos={mundos} decir={(t) => void decir(t, true)} />
     </main>
   );
 }

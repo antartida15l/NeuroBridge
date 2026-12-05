@@ -1,11 +1,15 @@
 # NeuroBridge · videos de los mundos
 
-Videos de presentación de los 9 mundos (14 s, 1280×720, sin audio), hechos con [Remotion](https://www.remotion.dev).
+Videos-historia de los 9 mundos (≈30 s, 1280×720, **con narración, música y efectos propios**), hechos con
+[Remotion](https://www.remotion.dev). También se pregraba aquí la **voz premium** de la app.
 Se ven en el **Cine de mundos** de la zona de juegos (`frontend/src/aprendizaje/CineMundos.tsx`), y
 sirven también para la presentación del congreso.
 
-Cada video tiene 4 escenas: **Portal** (el mundo y su frase), **¿Quién vive aquí?** (sus 5 fotos),
-**Tu misión** (la mascota cuenta el cuento) y **¡A jugar!**.
+Cada historia tiene 6 escenas (`src/HistoriaMundo.tsx`): **Había una vez** (portal y título letra por
+letra), **el guía** (la mascota se presenta y mueve la boca al hablar), **los habitantes** (cada foto
+aparece cuando se nombra), **el problema** (se oscurece y tiembla), **la misión** (estrellas que se
+encienden) y **¡A jugar!** (chispas). La música baja cuando alguien habla; subtítulos tipo karaoke.
+La versión anterior, sin sonido, sigue como `Mundo-<mundo>` (`VIDEO=viejo npm run render`).
 
 Reutiliza el frontend, así que el video y la app se ven igual:
 
@@ -14,6 +18,32 @@ Reutiliza el frontend, así que el video y la app se ven igual:
 - cuentos: `cuentos.ts`
 - datos de los mundos: `mundosDatos.ts`
 - fotos: `catalogo.json`
+
+## Cómo se hace (de cero)
+
+```bash
+# 1) Guion, desde los datos de la app (frontend/)
+cd ../frontend && npx vite-node scripts/exportar-historias.ts && cd ../video
+# 2) Narración (Supertonic 3), música compuesta por código y efectos  → public/audio, src/audio.json
+python audio/generar_audio.py            # o: python audio/generar_audio.py oceano
+# 3) Render                                → frontend/public/videos/mundos/<mundo>.mp4 y .jpg
+npm run render
+```
+
+Python necesita `numpy` y `onnxruntime` (`pip install -r voz/requirements.txt`). El modelo Supertonic
+(≈400 MB) se descarga solo a `voz/modelo/` y no se sube a Git.
+
+## Voz premium de la app
+
+```bash
+cd ../frontend && npx vite-node scripts/exportar-frases.ts && cd ../video   # frases fijas → voz/frases.json
+python voz/pregrabar.py --muestras      # una frase con cada una de las 10 voces, en voz/muestras/
+python voz/pregrabar.py --voz F1        # todas las frases → frontend/public/audio/voz/F1 (incremental)
+```
+
+Para cambiar de voz: pregrabar con otra (`--voz F3`) y cambiar `VOZ_PREMIUM` en
+`frontend/src/audio/premium.ts`. Supertonic 3 usa la licencia OpenRAIL-M: uso libre, con
+restricciones de uso dañino; es voz generada por IA.
 
 ## Comandos
 

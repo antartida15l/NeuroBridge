@@ -4,7 +4,7 @@ import { Patito } from "./Dibujos";
 import "./aprendizaje.css";
 
 // Retos cortos y tranquilos: se pueden hacer sentados, sin saltos ni carreras (seguros en casa).
-const RETOS = [
+export const RETOS = [
   ["Estira los brazos hacia el cielo como una jirafa", "Ahora tócate los pies", "Respira hondo y suelta el aire despacio"],
   ["Aplaude tres veces", "Mueve los hombros en círculos", "Sacude las manos como un patito que sale del agua"],
   ["Ponte de pie y marcha en tu sitio", "Gira la cabeza despacio a un lado y al otro", "Siéntate y respira tranquilo"],

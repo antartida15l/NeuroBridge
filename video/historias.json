@@ -1,0 +1,587 @@
+{
+ "oceano": {
+  "nombre": "Océano",
+  "color": "#1d8fd1",
+  "titulo": "El faro del arrecife",
+  "guia": {
+   "animal": "pinguino",
+   "nombre": "Polo",
+   "etapa": 1
+  },
+  "vozGuia": "M2",
+  "escenas": [
+   {
+    "id": "apertura",
+    "voz": "narrador",
+    "texto": "Había una vez, en el mundo Océano…"
+   },
+   {
+    "id": "guia",
+    "voz": "guia",
+    "texto": "¡Hola! Soy Polo. ¡Qué bueno que llegaste a mi mundo!"
+   },
+   {
+    "id": "habitantes",
+    "voz": "narrador",
+    "texto": "Aquí viven peces, delfines y tortugas.",
+    "fotos": [
+     {
+      "src": "imagenes/oceano/pez.webp",
+      "nombre": "peces"
+     },
+     {
+      "src": "imagenes/oceano/delfin.webp",
+      "nombre": "delfines"
+     },
+     {
+      "src": "imagenes/oceano/tortuga.webp",
+      "nombre": "tortugas"
+     },
+     {
+      "src": "imagenes/oceano/pulpo.webp",
+      "nombre": "pulpos"
+     },
+     {
+      "src": "imagenes/oceano/estrella.webp",
+      "nombre": "estrellas de mar"
+     }
+    ]
+   },
+   {
+    "id": "problema",
+    "voz": "narrador",
+    "texto": "Pero un día, ¡el faro del arrecife se apagó! Los peces no encuentran el camino a casa."
+   },
+   {
+    "id": "mision",
+    "voz": "guia",
+    "texto": "Cada respuesta correcta junta una estrella de mar para encenderlo. ¿Me ayudas?"
+   },
+   {
+    "id": "final",
+    "voz": "narrador",
+    "texto": "¡Vamos! ¡A jugar!"
+   }
+  ]
+ },
+ "granja": {
+  "nombre": "Granja",
+  "color": "#4f9d2d",
+  "titulo": "El gran desayuno de la granja",
+  "guia": {
+   "animal": "perrito",
+   "nombre": "Pipo",
+   "etapa": 1
+  },
+  "vozGuia": "M2",
+  "escenas": [
+   {
+    "id": "apertura",
+    "voz": "narrador",
+    "texto": "Había una vez, en el mundo Granja…"
+   },
+   {
+    "id": "guia",
+    "voz": "guia",
+    "texto": "¡Hola! Soy Pipo. ¡Qué bueno que llegaste a mi mundo!"
+   },
+   {
+    "id": "habitantes",
+    "voz": "narrador",
+    "texto": "Aquí viven perritos, gatitos y pollitos.",
+    "fotos": [
+     {
+      "src": "imagenes/granja/perrito.webp",
+      "nombre": "perritos"
+     },
+     {
+      "src": "imagenes/granja/gatito.webp",
+      "nombre": "gatitos"
+     },
+     {
+      "src": "imagenes/granja/pollito.webp",
+      "nombre": "pollitos"
+     },
+     {
+      "src": "imagenes/granja/conejo.webp",
+      "nombre": "conejos"
+     },
+     {
+      "src": "imagenes/granja/vaca.webp",
+      "nombre": "vacas"
+     }
+    ]
+   },
+   {
+    "id": "problema",
+    "voz": "narrador",
+    "texto": "Hoy los animales despertaron con mucha hambre, ¡y el desayuno no está listo!"
+   },
+   {
+    "id": "mision",
+    "voz": "guia",
+    "texto": "Cada respuesta correcta llena un plato. ¿Me ayudas?"
+   },
+   {
+    "id": "final",
+    "voz": "narrador",
+    "texto": "¡Vamos! ¡A jugar!"
+   }
+  ]
+ },
+ "frutas": {
+  "nombre": "Frutas",
+  "color": "#e0532b",
+  "titulo": "La feria de las frutas",
+  "guia": {
+   "animal": "conejo",
+   "nombre": "Copo",
+   "etapa": 2
+  },
+  "vozGuia": "F3",
+  "escenas": [
+   {
+    "id": "apertura",
+    "voz": "narrador",
+    "texto": "Había una vez, en el mundo Frutas…"
+   },
+   {
+    "id": "guia",
+    "voz": "guia",
+    "texto": "¡Hola! Soy Copo. ¡Qué bueno que llegaste a mi mundo!"
+   },
+   {
+    "id": "habitantes",
+    "voz": "narrador",
+    "texto": "Aquí encontrarás manzanas, plátanos y fresas.",
+    "fotos": [
+     {
+      "src": "imagenes/frutas/manzana.webp",
+      "nombre": "manzanas"
+     },
+     {
+      "src": "imagenes/frutas/platano.webp",
+      "nombre": "plátanos"
+     },
+     {
+      "src": "imagenes/frutas/fresa.webp",
+      "nombre": "fresas"
+     },
+     {
+      "src": "imagenes/frutas/naranja.webp",
+      "nombre": "naranjas"
+     },
+     {
+      "src": "imagenes/frutas/uvas.webp",
+      "nombre": "racimos de uvas"
+     }
+    ]
+   },
+   {
+    "id": "problema",
+    "voz": "narrador",
+    "texto": "Hoy es la gran feria de las frutas, ¡pero la canasta está vacía!"
+   },
+   {
+    "id": "mision",
+    "voz": "guia",
+    "texto": "Por cada respuesta correcta, recogemos una fruta. ¿Me ayudas?"
+   },
+   {
+    "id": "final",
+    "voz": "narrador",
+    "texto": "¡Vamos! ¡A jugar!"
+   }
+  ]
+ },
+ "espacio": {
+  "nombre": "Espacio",
+  "color": "#4b3fa8",
+  "titulo": "Misión a Saturno",
+  "guia": {
+   "animal": "buho",
+   "nombre": "Lumi",
+   "etapa": 2
+  },
+  "vozGuia": "F3",
+  "escenas": [
+   {
+    "id": "apertura",
+    "voz": "narrador",
+    "texto": "Había una vez, en el mundo Espacio…"
+   },
+   {
+    "id": "guia",
+    "voz": "guia",
+    "texto": "¡Hola! Soy Lumi. ¡Qué bueno que llegaste a mi mundo!"
+   },
+   {
+    "id": "habitantes",
+    "voz": "narrador",
+    "texto": "Aquí encontrarás astronautas, cohetes y lunas.",
+    "fotos": [
+     {
+      "src": "imagenes/espacio/astronauta.webp",
+      "nombre": "astronautas"
+     },
+     {
+      "src": "imagenes/espacio/cohete.webp",
+      "nombre": "cohetes"
+     },
+     {
+      "src": "imagenes/espacio/luna.webp",
+      "nombre": "lunas"
+     },
+     {
+      "src": "imagenes/espacio/tierra.webp",
+      "nombre": "planetas"
+     },
+     {
+      "src": "imagenes/espacio/saturno.webp",
+      "nombre": "Saturnos"
+     }
+    ]
+   },
+   {
+    "id": "problema",
+    "voz": "narrador",
+    "texto": "Nuestro cohete quiere llegar hasta Saturno, ¡pero no tiene combustible!"
+   },
+   {
+    "id": "mision",
+    "voz": "guia",
+    "texto": "Cada respuesta correcta carga el tanque. ¿Me ayudas a despegar?"
+   },
+   {
+    "id": "final",
+    "voz": "narrador",
+    "texto": "¡Vamos! ¡A jugar!"
+   }
+  ]
+ },
+ "dinos": {
+  "nombre": "Dinosaurios",
+  "color": "#7a6a2b",
+  "titulo": "El huevo perdido",
+  "guia": {
+   "animal": "tortuga",
+   "nombre": "Tula",
+   "etapa": 2
+  },
+  "vozGuia": "F3",
+  "escenas": [
+   {
+    "id": "apertura",
+    "voz": "narrador",
+    "texto": "Había una vez, en el mundo Dinosaurios…"
+   },
+   {
+    "id": "guia",
+    "voz": "guia",
+    "texto": "¡Hola! Soy Tula. ¡Qué bueno que llegaste a mi mundo!"
+   },
+   {
+    "id": "habitantes",
+    "voz": "narrador",
+    "texto": "Aquí viven tiranosaurios, triceratops y estegosaurios.",
+    "fotos": [
+     {
+      "src": "imagenes/dinos/trex.webp",
+      "nombre": "tiranosaurios"
+     },
+     {
+      "src": "imagenes/dinos/triceratops.webp",
+      "nombre": "triceratops"
+     },
+     {
+      "src": "imagenes/dinos/estegosaurio.webp",
+      "nombre": "estegosaurios"
+     },
+     {
+      "src": "imagenes/dinos/diplodocus.webp",
+      "nombre": "cuellos largos"
+     },
+     {
+      "src": "imagenes/dinos/huevo.webp",
+      "nombre": "huevos de dino"
+     }
+    ]
+   },
+   {
+    "id": "problema",
+    "voz": "narrador",
+    "texto": "Una mamá dinosaurio perdió su huevo, ¡y está muy preocupada!"
+   },
+   {
+    "id": "mision",
+    "voz": "guia",
+    "texto": "Cada respuesta correcta nos acerca un paso al nido. ¿Me ayudas?"
+   },
+   {
+    "id": "final",
+    "voz": "narrador",
+    "texto": "¡Vamos! ¡A jugar!"
+   }
+  ]
+ },
+ "vehiculos": {
+  "nombre": "Vehículos",
+  "color": "#c2412d",
+  "titulo": "La gran carrera",
+  "guia": {
+   "animal": "gatito",
+   "nombre": "Miso",
+   "etapa": 1
+  },
+  "vozGuia": "M2",
+  "escenas": [
+   {
+    "id": "apertura",
+    "voz": "narrador",
+    "texto": "Había una vez, en el mundo Vehículos…"
+   },
+   {
+    "id": "guia",
+    "voz": "guia",
+    "texto": "¡Hola! Soy Miso. ¡Qué bueno que llegaste a mi mundo!"
+   },
+   {
+    "id": "habitantes",
+    "voz": "narrador",
+    "texto": "Aquí encontrarás autos, trenes y aviones.",
+    "fotos": [
+     {
+      "src": "imagenes/vehiculos/auto.webp",
+      "nombre": "autos"
+     },
+     {
+      "src": "imagenes/vehiculos/tren.webp",
+      "nombre": "trenes"
+     },
+     {
+      "src": "imagenes/vehiculos/avion.webp",
+      "nombre": "aviones"
+     },
+     {
+      "src": "imagenes/vehiculos/bus.webp",
+      "nombre": "buses escolares"
+     },
+     {
+      "src": "imagenes/vehiculos/velero.webp",
+      "nombre": "veleros"
+     }
+    ]
+   },
+   {
+    "id": "problema",
+    "voz": "narrador",
+    "texto": "¡Empieza la gran carrera! Pero el auto necesita un buen piloto."
+   },
+   {
+    "id": "mision",
+    "voz": "guia",
+    "texto": "Cada respuesta correcta nos hace avanzar. ¿Me ayudas a llegar a la meta?"
+   },
+   {
+    "id": "final",
+    "voz": "narrador",
+    "texto": "¡Vamos! ¡A jugar!"
+   }
+  ]
+ },
+ "selva": {
+  "nombre": "Selva",
+  "color": "#2e7d4f",
+  "titulo": "El rey de la selva busca amigos",
+  "guia": {
+   "animal": "panda",
+   "nombre": "Bambú",
+   "etapa": 2
+  },
+  "vozGuia": "M2",
+  "escenas": [
+   {
+    "id": "apertura",
+    "voz": "narrador",
+    "texto": "Había una vez, en el mundo Selva…"
+   },
+   {
+    "id": "guia",
+    "voz": "guia",
+    "texto": "¡Hola! Soy Bambú. ¡Qué bueno que llegaste a mi mundo!"
+   },
+   {
+    "id": "habitantes",
+    "voz": "narrador",
+    "texto": "Aquí viven leones, elefantes y jirafas.",
+    "fotos": [
+     {
+      "src": "imagenes/selva/leon.webp",
+      "nombre": "leones"
+     },
+     {
+      "src": "imagenes/selva/elefante.webp",
+      "nombre": "elefantes"
+     },
+     {
+      "src": "imagenes/selva/jirafa.webp",
+      "nombre": "jirafas"
+     },
+     {
+      "src": "imagenes/selva/mono.webp",
+      "nombre": "monos"
+     },
+     {
+      "src": "imagenes/selva/tigre.webp",
+      "nombre": "tigres"
+     }
+    ]
+   },
+   {
+    "id": "problema",
+    "voz": "narrador",
+    "texto": "El león está solito, ¡y quiere hacer una fiesta con todos sus amigos!"
+   },
+   {
+    "id": "mision",
+    "voz": "guia",
+    "texto": "Cada respuesta correcta suma un invitado. ¿Me ayudas?"
+   },
+   {
+    "id": "final",
+    "voz": "narrador",
+    "texto": "¡Vamos! ¡A jugar!"
+   }
+  ]
+ },
+ "heroes": {
+  "nombre": "Héroes",
+  "color": "#b3261e",
+  "titulo": "Equipo de rescate",
+  "guia": {
+   "animal": "zorro",
+   "nombre": "Rayo",
+   "etapa": 3
+  },
+  "vozGuia": "M2",
+  "escenas": [
+   {
+    "id": "apertura",
+    "voz": "narrador",
+    "texto": "Había una vez, en el mundo Héroes…"
+   },
+   {
+    "id": "guia",
+    "voz": "guia",
+    "texto": "¡Hola! Soy Rayo. ¡Qué bueno que llegaste a mi mundo!"
+   },
+   {
+    "id": "habitantes",
+    "voz": "narrador",
+    "texto": "Aquí encontrarás cascos de bombero, camiones de bomberos y transbordadores.",
+    "fotos": [
+     {
+      "src": "imagenes/heroes/bombero.webp",
+      "nombre": "cascos de bombero"
+     },
+     {
+      "src": "imagenes/heroes/camion.webp",
+      "nombre": "camiones de bomberos"
+     },
+     {
+      "src": "imagenes/heroes/astronauta2.webp",
+      "nombre": "transbordadores"
+     },
+     {
+      "src": "imagenes/heroes/rescate.webp",
+      "nombre": "helicópteros"
+     },
+     {
+      "src": "imagenes/heroes/robot.webp",
+      "nombre": "robots"
+     }
+    ]
+   },
+   {
+    "id": "problema",
+    "voz": "narrador",
+    "texto": "¡Alerta en la ciudad! Alguien necesita ayuda."
+   },
+   {
+    "id": "mision",
+    "voz": "guia",
+    "texto": "Cada respuesta correcta prepara una parte del rescate. ¿Me ayudas?"
+   },
+   {
+    "id": "final",
+    "voz": "narrador",
+    "texto": "¡Vamos! ¡A jugar!"
+   }
+  ]
+ },
+ "deportes": {
+  "nombre": "Deportes",
+  "color": "#0f7b8a",
+  "titulo": "La copa del campeonato",
+  "guia": {
+   "animal": "perrito",
+   "nombre": "Toby",
+   "etapa": 2
+  },
+  "vozGuia": "M2",
+  "escenas": [
+   {
+    "id": "apertura",
+    "voz": "narrador",
+    "texto": "Había una vez, en el mundo Deportes…"
+   },
+   {
+    "id": "guia",
+    "voz": "guia",
+    "texto": "¡Hola! Soy Toby. ¡Qué bueno que llegaste a mi mundo!"
+   },
+   {
+    "id": "habitantes",
+    "voz": "narrador",
+    "texto": "Aquí encontrarás pelotas de fútbol, pelotas de básquet y bicicletas.",
+    "fotos": [
+     {
+      "src": "imagenes/deportes/futbol.webp",
+      "nombre": "pelotas de fútbol"
+     },
+     {
+      "src": "imagenes/deportes/basquet.webp",
+      "nombre": "pelotas de básquet"
+     },
+     {
+      "src": "imagenes/deportes/bici.webp",
+      "nombre": "bicicletas"
+     },
+     {
+      "src": "imagenes/deportes/cometa.webp",
+      "nombre": "cometas"
+     },
+     {
+      "src": "imagenes/deportes/trofeo.webp",
+      "nombre": "trofeos"
+     }
+    ]
+   },
+   {
+    "id": "problema",
+    "voz": "narrador",
+    "texto": "¡Llegó el gran campeonato! Nuestro equipo quiere ganar la copa."
+   },
+   {
+    "id": "mision",
+    "voz": "guia",
+    "texto": "Cada respuesta correcta es un punto para el equipo. ¿Me ayudas?"
+   },
+   {
+    "id": "final",
+    "voz": "narrador",
+    "texto": "¡Vamos! ¡A jugar!"
+   }
+  ]
+ }
+}

@@ -164,7 +164,13 @@ function Ojos({ estado, ave, claros }: { estado: EstadoMascota; ave?: boolean; c
   );
 }
 
-function Boca({ estado, ave }: { estado: EstadoMascota; ave?: boolean }) {
+function Boca({ estado, ave, abierta }: { estado: EstadoMascota; ave?: boolean; abierta?: number }) {
+  // Hablando (videos): la boca se abre según el volumen de la voz, sin cambiar los ojos
+  if (abierta !== undefined && abierta > 0.08) {
+    const a = Math.min(1, abierta);
+    if (ave) return <g><path d="M53 59 L67 59 L60 64 Z" fill="#f39a2e" /><path d={`M54 ${64 + a * 2} L66 ${64 + a * 2} L60 ${69 + a * 6} Z`} fill="#e07f18" /></g>;
+    return <g><ellipse cx="60" cy={67 + a * 2} rx={5 + a * 2} ry={1.5 + a * 5.5} fill="#6b2632" />{a > 0.4 && <ellipse cx="60" cy={69 + a * 4} rx={3 + a} ry={1.5 + a} fill="#ff8fa3" />}</g>;
+  }
   if (ave) {
     const abierto = estado === "feliz" || estado === "celebra";
     return abierto
@@ -184,7 +190,7 @@ export const NOMBRE_ANIMAL: Record<Animal, string> = {
 export const ANIMALES = Object.keys(ESPECIES) as Animal[];
 export const esAnimal = (a: string | null | undefined): a is Animal => !!a && a in ESPECIES;
 
-export default function Mascota({ animal, estado = "quieto", etapa = 0, tam = 96, etiqueta, className = "" }: {
+export default function Mascota({ animal, estado = "quieto", etapa = 0, tam = 96, etiqueta, className = "", boca }: {
   animal: string;
   estado?: EstadoMascota;
   etapa?: number;
@@ -192,6 +198,8 @@ export default function Mascota({ animal, estado = "quieto", etapa = 0, tam = 96
   /** Si se da, la mascota se anuncia como imagen; si no, es decorativa. */
   etiqueta?: string;
   className?: string;
+  /** Apertura de la boca de 0 a 1 mientras habla (videos con narración) */
+  boca?: number;
 }) {
   const e = ESPECIES[esAnimal(animal) ? animal : "perrito"];
   const brazos = e.brazos ?? e.piel;
@@ -224,7 +232,7 @@ export default function Mascota({ animal, estado = "quieto", etapa = 0, tam = 96
           {e.cara}
           <Ojos estado={estado} ave={e.ave} claros={e.ojosClaros} />
           {!e.ave && <><ellipse cx="41" cy="63" rx="5" ry="3" fill="#ff8fa3" opacity="0.45" /><ellipse cx="79" cy="63" rx="5" ry="3" fill="#ff8fa3" opacity="0.45" /></>}
-          <Boca estado={estado} ave={e.ave} />
+          <Boca estado={estado} ave={e.ave} abierta={boca} />
           {etapa >= 4 && <Corona />}
         </g>
       </g>

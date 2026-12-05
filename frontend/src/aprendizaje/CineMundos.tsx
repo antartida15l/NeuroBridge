@@ -35,7 +35,7 @@ function Cartelera({ mundos, onVer }: { mundos: MundoId[]; onVer: (m: MundoId) =
       <div className="cartelera-texto" key={`t-${m}`}>
         <span className="cartelera-etiqueta">Ahora en el cine · {info.nombre}</span>
         <button type="button" className="boton claro cartelera-ver" onClick={() => onVer(m)} data-testid="cartelera-ver">
-          <Icono nombre="jugar" tam={18} relleno /> Ver con voz
+          <Icono nombre="jugar" tam={18} relleno /> Ver el video
         </button>
       </div>
       <div className="cartelera-puntos" role="tablist" aria-label="Elegir mundo de la cartelera">
@@ -66,7 +66,8 @@ function Cartel({ m, i, onVer, onFalta }: { m: MundoId; i: number; onVer: () => 
   );
 }
 
-export default function CineMundos({ mundos, decir }: { mundos: MundoId[]; decir: (t: string) => void }) {
+/** `decir` ya no se usa: los videos traen su propia narración (se mantiene por compatibilidad). */
+export default function CineMundos({ mundos }: { mundos: MundoId[]; decir?: (t: string) => void }) {
   const [viendo, setViendo] = useState<MundoId | null>(null);
   const [faltan, setFaltan] = useState<MundoId[]>([]);
   const disponibles = mundos.filter((m) => !faltan.includes(m));
@@ -81,14 +82,13 @@ export default function CineMundos({ mundos, decir }: { mundos: MundoId[]; decir
           <Cartel key={m} m={m} i={i} onVer={() => setViendo(m)} onFalta={() => setFaltan((f) => [...f, m])} />
         ))}
       </div>
-      {viendo && <SalaCine mundo={viendo} decir={decir} onCerrar={() => setViendo(null)} />}
+      {viendo && <SalaCine mundo={viendo} onCerrar={() => setViendo(null)} />}
     </section>
   );
 }
 
-function SalaCine({ mundo, decir, onCerrar }: { mundo: MundoId; decir: (t: string) => void; onCerrar: () => void }) {
+function SalaCine({ mundo, onCerrar }: { mundo: MundoId; onCerrar: () => void }) {
   const cerrar = useRef<HTMLButtonElement>(null);
-  const narrado = useRef(false);
   const info = MUNDO_INFO[mundo];
 
   useEffect(() => {
@@ -98,12 +98,6 @@ function SalaCine({ mundo, decir, onCerrar }: { mundo: MundoId; decir: (t: strin
     return () => window.removeEventListener("keydown", tecla);
   }, [onCerrar]);
 
-  // El video es mudo: la app lo presenta con su voz la primera vez que se reproduce
-  const alReproducir = () => {
-    if (narrado.current) return;
-    narrado.current = true;
-    decir(`Mundo ${info.nombre}. ${info.frase}. Tu misión: ${CUENTOS[mundo].titulo}.`);
-  };
 
   return (
     <div className="modal-fondo cine-sala" role="dialog" aria-modal="true" aria-label={`Video del mundo ${info.nombre}`} data-testid="sala-cine"
@@ -115,7 +109,7 @@ function SalaCine({ mundo, decir, onCerrar }: { mundo: MundoId; decir: (t: strin
             <Icono nombre="x" tam={20} />
           </button>
         </div>
-        <video src={videoMundo(mundo)} poster={posterMundo(mundo)} controls playsInline autoPlay={!sinMovimiento()} onPlay={alReproducir}
+        <video src={videoMundo(mundo)} poster={posterMundo(mundo)} controls playsInline autoPlay={!sinMovimiento()}
           data-testid="video-mundo" aria-label={`Presentación del mundo ${info.nombre}: ${info.frase}`} />
         <p className="cine-desc">{info.frase} · <em>{CUENTOS[mundo].titulo}</em></p>
       </div>

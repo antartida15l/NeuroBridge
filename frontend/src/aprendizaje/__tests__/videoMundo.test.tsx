@@ -10,16 +10,15 @@ beforeEach(() => { vi.useFakeTimers(); div = document.createElement("div"); docu
 afterEach(() => { act(() => raiz.unmount()); div.remove(); vi.useRealTimers(); });
 
 describe("Video del mundo antes de la práctica", () => {
-  it("saluda al niño, narra la misión del video al llegar a esa escena y se salta con «¡A jugar!»", () => {
-    const decir = vi.fn(); const onFin = vi.fn();
-    act(() => raiz.render(<VideoMundo mundo="oceano" animal="zorro" nombreNino="Luis" decir={decir} onFin={onFin} onFallo={() => {}} />));
-    act(() => vi.advanceTimersByTime(500));
-    expect(decir).toHaveBeenCalledWith("¡Mira, Luis! ¡Vamos al mundo Océano!");
+  it("el video suena solo (trae su narración): la app no habla encima y la mascota del niño anima", () => {
+    const onFin = vi.fn();
+    act(() => raiz.render(<VideoMundo mundo="oceano" animal="zorro" nombreNino="Luis" onFin={onFin} onFallo={() => {}} />));
+    expect(div.textContent).toContain("¡Mira, Luis! ¡Vamos al mundo Océano!");
     const v = div.querySelector("video")!;
-    Object.defineProperty(v, "duration", { value: 14, configurable: true });
-    Object.defineProperty(v, "currentTime", { value: 9, configurable: true });
+    expect(v.muted).toBe(false);
+    Object.defineProperty(v, "duration", { value: 32, configurable: true });
+    Object.defineProperty(v, "currentTime", { value: 22, configurable: true });
     act(() => { v.dispatchEvent(new Event("timeupdate")); });
-    expect(decir).toHaveBeenLastCalledWith(misionDelVideo("oceano"));
     expect(div.textContent).toContain("¡Ayudemos a Polo, Luis!");
     act(() => (div.querySelector("[data-testid=video-jugar]") as HTMLButtonElement).click());
     expect(onFin).toHaveBeenCalled();
@@ -27,7 +26,7 @@ describe("Video del mundo antes de la práctica", () => {
 
   it("si el video no carga, avisa para usar la entrada animada", () => {
     const onFallo = vi.fn();
-    act(() => raiz.render(<VideoMundo mundo="espacio" nombreNino="Ana" decir={() => {}} onFin={() => {}} onFallo={onFallo} />));
+    act(() => raiz.render(<VideoMundo mundo="espacio" nombreNino="Ana" onFin={() => {}} onFallo={onFallo} />));
     act(() => { div.querySelector("video")!.dispatchEvent(new Event("error")); });
     expect(onFallo).toHaveBeenCalled();
   });

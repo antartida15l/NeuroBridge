@@ -1,5 +1,5 @@
 import path from "node:path";
-import type { WebpackOverrideFn } from "@remotion/bundler";
+import type { BundlerOverrideFn as WebpackOverrideFn } from "@remotion/bundler";
 
 /**
  * Los videos reutilizan componentes del frontend (mascotas, decoraciones, cuentos). El frontend usa

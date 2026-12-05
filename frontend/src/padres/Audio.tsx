@@ -3,6 +3,7 @@ import { useAjustesAudio, type AjustesAudio } from "../audio/ajustes";
 import { sonido } from "../audio/efectos";
 import { decir, precargarVoz, vocesEspanol } from "../audio/voz";
 import { PREFIJO, VOCES_NATURALES, vozDisponible } from "../audio/piper";
+import { hayPremium } from "../audio/premium";
 import { Icono } from "../marca/Iconos";
 
 function Interruptor({ valor, onCambio, etiqueta }: { valor: boolean; onCambio: (v: boolean) => void; etiqueta: string }) {
@@ -15,6 +16,7 @@ export default function AudioPadres() {
   const [voces, setVoces] = useState<SpeechSynthesisVoice[] | null>(null);
   // Voces naturales (Piper) presentes en la app: gratuitas y generadas en este navegador
   const [naturales, setNaturales] = useState<string[]>([]);
+  const [premium, setPremium] = useState(false);
   const [probando, setProbando] = useState(false);
   const probar = async () => {
     setProbando(true);
@@ -24,6 +26,7 @@ export default function AudioPadres() {
   };
   useEffect(() => {
     void vocesEspanol().then(setVoces);
+    void hayPremium().then(setPremium);
     void Promise.all(VOCES_NATURALES.map((v) => vozDisponible(v.id))).then((ok) => setNaturales(VOCES_NATURALES.filter((_, i) => ok[i]).map((v) => v.id)));
   }, []);
 
@@ -70,7 +73,7 @@ export default function AudioPadres() {
           <input type="range" min={0} max={1} step={0.05} value={a.volumenSonidos} onChange={(e) => cambiar({ volumenSonidos: Number(e.target.value) })} aria-label="Volumen de los sonidos" style={{ width: 180 }} />)}
         {fila("Voz", "Las voces naturales son gratuitas y se generan en este equipo: el texto nunca sale a internet.",
           <select value={a.voz} onChange={(e) => cambiar({ voz: e.target.value })} aria-label="Voz" style={{ width: 240 }} data-testid="elegir-voz">
-            <option value="">{naturales.length ? "Automática (natural)" : "Automática"}</option>
+            <option value="">{premium ? "Premium: la más natural (recomendada)" : naturales.length ? "Automática (natural)" : "Automática"}</option>
             {naturales.length > 0 && (
               <optgroup label="Naturales (recomendadas)">
                 {VOCES_NATURALES.filter((v) => naturales.includes(v.id)).map((v) => <option key={v.id} value={`${PREFIJO}${v.id}`}>{v.nombre} · {v.detalle}</option>)}

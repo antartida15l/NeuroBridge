@@ -1060,7 +1060,6 @@ export default function PantallaSesion() {
       {mundo && !eligiendo && <DecoMundo mundo={mundo} n={12} className="ss-deco" />}
       {entrando && entrando.mundo !== "casa" && !calmado && !videoFallo && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? (
         <VideoMundo mundo={entrando.mundo} animal={companero?.animal} etapa={companero?.etapa ?? 0} nombreNino={nombreNino || "amigo"}
-          decir={(t) => void decir(t)}
           onFallo={() => setVideoFallo(true)}
           onFin={() => {
             if (ninoId) marcarPelicula(ninoId, entrando.mundo);

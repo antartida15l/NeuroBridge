@@ -1,6 +1,8 @@
 import { leerAjustes, VELOCIDAD } from "./ajustes";
 import { sonido } from "./efectos";
-import { cargarVoz, detener, esNatural, PREFIJO, reproducir, sintetizar, vozDisponible, type VozNatural } from "./piper";
+import { frasesParaVoz } from "./normalizar";
+import { cargarVoz, detener, esNatural, PREFIJO, reproducir, sintetizar, vozDisponible, type Audio, type VozNatural } from "./piper";
+import { clipPremium, hayPremium } from "./premium";
 
 /**
  * Voz para leerle al niño. Reglas:
@@ -60,8 +62,13 @@ export async function precargarVoz(): Promise<void> {
   }
 }
 
+/** Voz premium pregrabada: con la voz «Automática» (la que viene por defecto). */
+async function usarPremium(): Promise<boolean> {
+  return leerAjustes().voz === "" && (await hayPremium());
+}
+
 export async function hayVoz(): Promise<boolean> {
-  return (await vozNatural()) !== null || (await vocesEspanol()).length > 0;
+  return (await usarPremium()) || (await vozNatural()) !== null || (await vocesEspanol()).length > 0;
 }
 
 async function elegirVoz(): Promise<SpeechSynthesisVoice | null> {
@@ -70,33 +77,37 @@ async function elegirVoz(): Promise<SpeechSynthesisVoice | null> {
   return lista.find((v) => v.voiceURI === pedida) ?? lista[0] ?? null;
 }
 
-function trocear(textos: string | string[]): string[] {
-  const lista = Array.isArray(textos) ? textos : [textos];
-  return lista.flatMap((t) => t.split(/(?<=[.!?¿¡:;])\s+/)).map((t) => t.trim()).filter(Boolean);
-}
-
 export function callarVoz(): void {
   turno++;
   sintesis()?.cancel();
   detener();
 }
 
-/** Voz natural: genera la frase siguiente mientras suena la actual, para que no haya silencios largos. */
-async function decirNatural(frases: string[], id: VozNatural, mio: number): Promise<boolean> {
+/**
+ * Voz natural: cada frase suena pregrabada (premium) si existe; si no, la genera Piper en vivo.
+ * La frase siguiente se prepara mientras suena la actual, para que no haya silencios largos.
+ */
+async function decirNatural(frases: string[], id: VozNatural | null, premium: boolean, mio: number): Promise<boolean> {
   const a = leerAjustes();
   const vel = VELOCIDAD[a.velocidad];
+  const obtener = async (f: string): Promise<Audio> => {
+    const clip = premium ? await clipPremium(f) : null;
+    if (clip) return clip;
+    if (!id) throw new Error("sin voz para esta frase");
+    return sintetizar(f, id, vel);
+  };
   try {
-    let proxima = sintetizar(frases[0], id, vel);
+    let proxima = obtener(frases[0]);
     for (let i = 0; i < frases.length; i++) {
       const audio = await proxima;
       if (mio !== turno) return true;
-      if (i + 1 < frases.length) proxima = sintetizar(frases[i + 1], id, vel);
+      if (i + 1 < frases.length) proxima = obtener(frases[i + 1]);
       await reproducir(audio, a.volumenVoz);
       if (mio !== turno) return true;
     }
     return true;
   } catch {
-    naturalRota = true; // desde ahora, la voz del navegador
+    if (id) naturalRota = true; // desde ahora, la voz del navegador
     return false;
   }
 }
@@ -106,12 +117,12 @@ export async function decir(textos: string | string[], forzar = false): Promise<
   const s = sintesis();
   const a = leerAjustes();
   if (a.silencio && !forzar) return;
-  const frases = trocear(textos);
+  const frases = frasesParaVoz(textos);
   if (!frases.length) return;
-  const natural = await vozNatural();
+  const [natural, premium] = await Promise.all([vozNatural(), usarPremium()]);
   callarVoz();
   const mio = turno;
-  if (natural && (await decirNatural(frases, natural, mio))) return;
+  if ((natural || premium) && (await decirNatural(frases, natural, premium, mio))) return;
   if (mio !== turno || !s) return;
   const voz = await elegirVoz();
   if (!voz) return;

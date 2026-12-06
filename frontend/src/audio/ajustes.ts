@@ -36,7 +36,8 @@ export const POR_DEFECTO: AjustesAudio = {
   segundosInactividad: 30,
 };
 
-export const VELOCIDAD: Record<AjustesAudio["velocidad"], number> = { lenta: 0.8, normal: 0.95, rapida: 1.1 };
+// Más tranquila para niños: la «normal» ya es un poco pausada y la «lenta» se nota bien
+export const VELOCIDAD: Record<AjustesAudio["velocidad"], number> = { lenta: 0.72, normal: 0.88, rapida: 1.05 };
 
 const CLAVE = "nb-audio-v2";
 const EVENTO = "nb-audio";

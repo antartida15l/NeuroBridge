@@ -36,6 +36,13 @@ def a_mp3(audio: np.ndarray, sr: int, destino: Path, kbps: int = 128) -> None:
                     "-b:a", f"{kbps}k", str(destino)], input=pcm, check=True, cwd=FFMPEG.parent)
 
 
+def nivelar(a: np.ndarray, rms_objetivo: float = 0.16, pico: float = 0.95) -> np.ndarray:
+    """Supertonic sale con poco volumen (pico ~0,4): la narración se lleva a un nivel parejo y claro."""
+    voz = a[np.abs(a) > 0.01]
+    rms = float(np.sqrt(np.mean(voz ** 2))) if voz.size else 0.0
+    return a if rms == 0 else a * min(rms_objetivo / rms, pico / float(np.abs(a).max()))
+
+
 # ---------- Música ----------
 # (tempo, tónica MIDI, modo, instrumento del arpegio, batería)
 ESTILO = {
@@ -190,7 +197,7 @@ def main() -> int:
         escenas = {}
         for e in h["escenas"]:
             voz = NARRADOR if e["voz"] == "narrador" else h["vozGuia"]
-            audio = recortar(tts.texto(e["texto"], voz, pasos=10, velocidad=0.95, pausa=0.35), SR)
+            audio = nivelar(recortar(tts.texto(e["texto"], voz, pasos=10, velocidad=0.95, pausa=0.35), SR))
             a_mp3(audio, SR, carpeta / f"{e['id']}.mp3", 96)
             escenas[e["id"]] = {"duracion": round(len(audio) / SR, 3), "boca": boca(audio)}
         # Cada escena dura su narración + aire; la música cubre todo el video

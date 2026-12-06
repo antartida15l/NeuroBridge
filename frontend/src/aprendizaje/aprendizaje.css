@@ -695,3 +695,8 @@
 .cine-cartel.vivo .cine-play { opacity: 0; }
 .cine-play { transition: opacity 0.3s; }
 @media (prefers-reduced-motion: reduce) { .cartelera-video, .cartelera-texto { animation: none !important; } }
+
+.cartelera .cartelera-sonido { position: absolute; z-index: 2; top: 14px; right: 14px; min-width: 48px; min-height: 48px; padding: 0 14px; border-radius: 999px;
+  color: color-mix(in srgb, var(--mundo) 80%, #000); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25); }
+.cartelera .cartelera-sonido.pide { animation: vm-latido 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .cartelera .cartelera-sonido.pide { animation: none; } }

@@ -2,7 +2,7 @@ import { leerAjustes, VELOCIDAD } from "./ajustes";
 import { sonido } from "./efectos";
 import { frasesParaVoz } from "./normalizar";
 import { cargarVoz, detener, esNatural, PREFIJO, reproducir, sintetizar, vozDisponible, type Audio, type VozNatural } from "./piper";
-import { clipPremium, hayPremium } from "./premium";
+import { clipPremium, detenerPremium, hayPremium, reproducirPremium } from "./premium";
 
 /**
  * Voz para leerle al niño. Reglas:
@@ -81,7 +81,18 @@ export function callarVoz(): void {
   turno++;
   sintesis()?.cancel();
   detener();
+  detenerPremium();
 }
+
+/**
+ * Pausa entre frases: entre la pregunta y cada respuesta hace falta aire para entenderlas.
+ * Más larga después de una pregunta y más larga aún con la velocidad «lenta».
+ */
+export function pausaEntre(frase: string, velocidad: number): number {
+  const base = /[?¿]$/.test(frase) ? 650 : /[.!]$/.test(frase) ? 420 : 250;
+  return Math.round(base / velocidad);
+}
+const esperar = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
 
 /**
  * Voz natural: cada frase suena pregrabada (premium) si existe; si no, la genera Piper en vivo.
@@ -90,11 +101,12 @@ export function callarVoz(): void {
 async function decirNatural(frases: string[], id: VozNatural | null, premium: boolean, mio: number): Promise<boolean> {
   const a = leerAjustes();
   const vel = VELOCIDAD[a.velocidad];
-  const obtener = async (f: string): Promise<Audio> => {
+  type Pieza = { clip: HTMLAudioElement } | { pcm: Audio };
+  const obtener = async (f: string): Promise<Pieza> => {
     const clip = premium ? await clipPremium(f) : null;
-    if (clip) return clip;
+    if (clip) return { clip };
     if (!id) throw new Error("sin voz para esta frase");
-    return sintetizar(f, id, vel);
+    return { pcm: await sintetizar(f, id, vel) };
   };
   try {
     let proxima = obtener(frases[0]);
@@ -102,7 +114,12 @@ async function decirNatural(frases: string[], id: VozNatural | null, premium: bo
       const audio = await proxima;
       if (mio !== turno) return true;
       if (i + 1 < frases.length) proxima = obtener(frases[i + 1]);
-      await reproducir(audio, a.volumenVoz);
+      // Pregrabada: la velocidad del adulto se aplica al reproducir (sin cambiar el tono).
+      // Piper: ya viene generada a esa velocidad.
+      if ("clip" in audio) await reproducirPremium(audio.clip, vel * 0.96, a.volumenVoz);
+      else await reproducir(audio.pcm, a.volumenVoz);
+      if (mio !== turno) return true;
+      if (i + 1 < frases.length) await esperar(pausaEntre(frases[i], vel));
       if (mio !== turno) return true;
     }
     return true;
@@ -126,8 +143,9 @@ export async function decir(textos: string | string[], forzar = false): Promise<
   if (mio !== turno || !s) return;
   const voz = await elegirVoz();
   if (!voz) return;
-  for (const frase of frases) {
+  for (const [k, frase] of frases.entries()) {
     if (mio !== turno) return;
+    if (k > 0) await esperar(pausaEntre(frases[k - 1], VELOCIDAD[a.velocidad]));
     await new Promise<void>((fin) => {
       const u = new SpeechSynthesisUtterance(frase);
       u.voice = voz;

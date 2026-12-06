@@ -26,8 +26,14 @@ Reutiliza el frontend, así que el video y la app se ven igual:
 cd ../frontend && npx vite-node scripts/exportar-historias.ts && cd ../video
 # 2) Narración (Supertonic 3), música compuesta por código y efectos  → public/audio, src/audio.json
 python audio/generar_audio.py            # o: python audio/generar_audio.py oceano
-# 3) Render                                → frontend/public/videos/mundos/<mundo>.mp4 y .jpg
-npm run render
+# 3) Render + masterización del audio       → frontend/public/videos/mundos/<mundo>.mp4 y .jpg
+npm run render     # incluye audio/masterizar.py: sube el audio a volumen de video normal (~-16 dB)
+```
+
+Si se vuelven a renderizar los videos, cambia `VERSION` en `frontend/src/aprendizaje/CineMundos.tsx`
+para que el navegador no use los guardados.
+
+```bash
 ```
 
 Python necesita `numpy` y `onnxruntime` (`pip install -r voz/requirements.txt`). El modelo Supertonic

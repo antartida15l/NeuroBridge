@@ -30,7 +30,7 @@
     "upgrade": "remotion upgrade",
     "lint": "eslint src && tsc",
     "preparar": "node preparar.mjs",
-    "render": "node preparar.mjs && node --experimental-strip-types render.mjs"
+    "render": "node preparar.mjs && node --experimental-strip-types render.mjs && python audio/masterizar.py"
   },
   "allowScripts": {
     "esbuild": false

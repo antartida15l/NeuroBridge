@@ -16,3 +16,12 @@ describe("texto para hablar", () => {
     expect(frasesParaVoz(["3 + 2 = ?", "A: 4.", "B: 5."])).toEqual(["¿Cuánto es 3 más 2?", "A, 4.", "B, 5."]);
   });
 });
+
+import { pausaEntre } from "./voz";
+
+describe("pausas entre frases", () => {
+  it("deja más aire después de una pregunta y más aún con la velocidad lenta", () => {
+    expect(pausaEntre("¿Cuánto es 2 más 3?", 1)).toBeGreaterThan(pausaEntre("A, 4.", 1));
+    expect(pausaEntre("A, 4.", 0.72)).toBeGreaterThan(pausaEntre("A, 4.", 0.88));
+  });
+});
